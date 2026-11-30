@@ -28,7 +28,17 @@ $ProgressPreference = "SilentlyContinue"
 $VARIANT = "gpu-windows"
 $PYTHON_VERSION = "3.12.10"
 $GIT_VERSION = "2.45.2"
-$RUNNER_VERSION = "2.336.0"   # keep in sync with runner-image-provision.sh
+# Resolve the latest actions/runner release at bake time: GitHub deprecates old
+# runner versions and JIT runners can't self-update, so a stale pin silently
+# breaks every ephemeral runner. The pin is only a fallback.
+$RUNNER_VERSION_FALLBACK = "2.338.2"   # keep in sync with runner-image-provision.sh
+try {
+    $RUNNER_VERSION = (Invoke-RestMethod -UseBasicParsing -TimeoutSec 30 -Uri "https://api.github.com/repos/actions/runner/releases/latest").tag_name.TrimStart("v")
+    if ($RUNNER_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "unexpected tag '$RUNNER_VERSION'" }
+} catch {
+    Write-Output "WARNING: could not resolve latest actions/runner release ($_); using fallback v$RUNNER_VERSION_FALLBACK"
+    $RUNNER_VERSION = $RUNNER_VERSION_FALLBACK
+}
 
 $MARKER_DIR = "C:\provision-markers"
 $READY_FILE = "C:\runner-image-ready"
@@ -230,7 +240,7 @@ try {
     # ================= GitHub Actions runner ==============================
     if (-not (Phase-Done "runner")) {
         Ck "phase: actions runner v$RUNNER_VERSION"
-        $zip = "$WORK\actions-runner.zip"
+        $zip = "$WORK\actions-runner-$RUNNER_VERSION.zip"
         Download "https://github.com/actions/runner/releases/download/v$RUNNER_VERSION/actions-runner-win-x64-$RUNNER_VERSION.zip" $zip
         New-Item -ItemType Directory -Force -Path "C:\actions-runner" | Out-Null
         Expand-Archive -Path $zip -DestinationPath "C:\actions-runner" -Force
