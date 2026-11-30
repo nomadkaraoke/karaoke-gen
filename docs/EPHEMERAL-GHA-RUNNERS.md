@@ -494,8 +494,11 @@ Savings realised: ~$220/mo (7×200GB pd-ssd at $32/mo each).
   <https://github.com/actions/runner/releases/latest>, then re-run
   `build-runner-images.yml` (workflow_dispatch — runs on GitHub-hosted runners, so
   it's not blocked by the broken self-hosted ones). The monthly rebuild cron
-  (`0 2 1 * *`) is too slow vs. GitHub's deprecation pace — consider resolving
-  "latest" at build time and/or alerting on deprecation 403s.
+  (`0 2 1 * *`) alone was too slow vs. GitHub's deprecation pace. **Recurred
+  2026-11-29** (v2.336.0 deprecated; GPU integration jobs queued for hours). Since
+  then the bake scripts resolve the latest release from the GitHub API at build
+  time and only fall back to the pinned `RUNNER_VERSION_FALLBACK`, so the monthly
+  rebuild keeps images current. If it happens again, just re-run the build workflow.
 * **Source-bundle replacement doesn't auto-redeploy the Cloud Function** (fixed
   forward, but worth knowing). The original code uploaded a new source bundle
   via `BucketObject` replace, but the `cloudfunctionsv2.Function` resource

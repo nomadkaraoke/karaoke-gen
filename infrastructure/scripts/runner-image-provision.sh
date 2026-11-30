@@ -389,9 +389,19 @@ visudo -cf /etc/sudoers.d/runner
 # the broker poll — and ephemeral/JIT runners run with disableUpdate, so they
 # CANNOT self-update. A stale pin silently breaks every ephemeral runner: it
 # registers, gets rejected, and self-halts, leaving CI jobs queued forever.
-# When bumping, check https://github.com/actions/runner/releases/latest.
+# So the bake resolves the latest release at build time (the monthly rebuild
+# then keeps images current); the pin below is only a fallback if the GitHub
+# API is unreachable. When bumping it, check
+# https://github.com/actions/runner/releases/latest.
 ck "phase: github actions runner binary"
-RUNNER_VERSION="2.336.0"
+RUNNER_VERSION_FALLBACK="2.338.2"   # keep in sync with runner-image-provision.ps1
+RUNNER_VERSION="$(curl -fsSL --retry 3 https://api.github.com/repos/actions/runner/releases/latest \
+    | grep -m1 '"tag_name"' | sed -E 's/.*"v?([0-9]+\.[0-9]+\.[0-9]+)".*/\1/' || true)"
+if [[ ! "$RUNNER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "WARNING: could not resolve latest actions/runner release; using fallback v$RUNNER_VERSION_FALLBACK"
+    RUNNER_VERSION="$RUNNER_VERSION_FALLBACK"
+fi
+echo "Using actions/runner v$RUNNER_VERSION"
 RUNNER_DIR="/home/runner/actions-runner"
 mkdir -p "$RUNNER_DIR"
 
