@@ -240,7 +240,7 @@ try {
     # ================= GitHub Actions runner ==============================
     if (-not (Phase-Done "runner")) {
         Ck "phase: actions runner v$RUNNER_VERSION"
-        $zip = "$WORK\actions-runner.zip"
+        $zip = "$WORK\actions-runner-$RUNNER_VERSION.zip"
         Download "https://github.com/actions/runner/releases/download/v$RUNNER_VERSION/actions-runner-win-x64-$RUNNER_VERSION.zip" $zip
         New-Item -ItemType Directory -Force -Path "C:\actions-runner" | Out-Null
         Expand-Archive -Path $zip -DestinationPath "C:\actions-runner" -Force
