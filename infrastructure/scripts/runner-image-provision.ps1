@@ -33,7 +33,7 @@ $GIT_VERSION = "2.45.2"
 # breaks every ephemeral runner. The pin is only a fallback.
 $RUNNER_VERSION_FALLBACK = "2.338.2"   # keep in sync with runner-image-provision.sh
 try {
-    $RUNNER_VERSION = (Invoke-RestMethod -UseBasicParsing -Uri "https://api.github.com/repos/actions/runner/releases/latest").tag_name.TrimStart("v")
+    $RUNNER_VERSION = (Invoke-RestMethod -UseBasicParsing -TimeoutSec 30 -Uri "https://api.github.com/repos/actions/runner/releases/latest").tag_name.TrimStart("v")
     if ($RUNNER_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "unexpected tag '$RUNNER_VERSION'" }
 } catch {
     Write-Output "WARNING: could not resolve latest actions/runner release ($_); using fallback v$RUNNER_VERSION_FALLBACK"

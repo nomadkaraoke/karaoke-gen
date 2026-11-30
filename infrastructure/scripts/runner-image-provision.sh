@@ -395,7 +395,7 @@ visudo -cf /etc/sudoers.d/runner
 # https://github.com/actions/runner/releases/latest.
 ck "phase: github actions runner binary"
 RUNNER_VERSION_FALLBACK="2.338.2"   # keep in sync with runner-image-provision.ps1
-RUNNER_VERSION="$(curl -fsSL --retry 3 https://api.github.com/repos/actions/runner/releases/latest \
+RUNNER_VERSION="$(curl -fsSL --connect-timeout 10 --max-time 30 --retry 3 https://api.github.com/repos/actions/runner/releases/latest \
     | grep -m1 '"tag_name"' | sed -E 's/.*"v?([0-9]+\.[0-9]+\.[0-9]+)".*/\1/' || true)"
 if [[ ! "$RUNNER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "WARNING: could not resolve latest actions/runner release; using fallback v$RUNNER_VERSION_FALLBACK"
