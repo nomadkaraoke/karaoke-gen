@@ -625,7 +625,7 @@ class TestRedispatchStalledJobs:
 
     def test_given_up_job_pages_once_not_every_tick(self, capsys):
         # 4 abandoned jobs paged 32 times (one ERROR per job per 5-min tick).
-        # Only the first tick past the limit pages; later ticks just log a WARNING.
+        # Only the first tick that sees it past the limit pages; later ticks log a WARNING.
         ep = _fresh_module()
         self._run(ep, [_queued_job(1, BUILD_LABELS, age_minutes=61)])
         first = [m for m in _error_messages(capsys.readouterr().out) if "Not re-dispatching" in m]
@@ -636,6 +636,20 @@ class TestRedispatchStalledJobs:
         assert [m for m in _error_messages(out) if "Not re-dispatching" in m] == []
         assert any("Not re-dispatching" in m for m in _warning_messages(out))
         assert result["given_up"] == [1]
+
+    def test_given_up_job_still_pages_when_first_seen_late(self, capsys):
+        # A skipped or delayed tick must not cost the alert: the first tick that
+        # sees the job past the limit pages, whatever its age by then.
+        ep = _fresh_module()
+        self._run(ep, [_queued_job(1, BUILD_LABELS, age_minutes=95)])
+        errors = [m for m in _error_messages(capsys.readouterr().out) if "Not re-dispatching" in m]
+        assert len(errors) == 1
+
+    def test_given_up_memory_forgets_jobs_no_longer_queued(self, capsys):
+        ep = _fresh_module()
+        self._run(ep, [_queued_job(1, BUILD_LABELS, age_minutes=61)])
+        self._run(ep, [_queued_job(2, BUILD_LABELS, age_minutes=8)])
+        assert ep._GIVE_UP_ALERTED == set()
 
     def test_idle_registered_runner_covers_the_stalled_job(self):
         ep = _fresh_module()

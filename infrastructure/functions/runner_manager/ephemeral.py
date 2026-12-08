@@ -55,10 +55,8 @@ MAX_REDISPATCH_PER_TICK = int(os.environ.get("MAX_REDISPATCH_PER_TICK", "5"))
 # re-dispatching would launch a doomed VM per job every tick. Past this age a
 # human needs to look; the existing dispatcher alerts cover that.
 REDISPATCH_GIVE_UP_MINUTES = int(os.environ.get("REDISPATCH_GIVE_UP_MINUTES", "60"))
-# Cloud Scheduler cadence of the cleanup tick (RunnerManagerConfig
-# IDLE_CHECK_SCHEDULE). Exactly one tick lands in [give-up, give-up + tick),
-# so that tick alone pages for an abandoned job.
-CLEANUP_TICK_MINUTES = int(os.environ.get("CLEANUP_TICK_MINUTES", "5"))
+# Abandoned jobs that have already paged (see redispatch_stalled_jobs).
+_GIVE_UP_ALERTED: set[str] = set()
 
 # Max seconds to block confirming the VM *insert operation* succeeded (NOT VM
 # boot — just that the API accepted and fulfilled instance creation). A timeout
@@ -944,6 +942,8 @@ def redispatch_stalled_jobs(
         return result
 
     now = datetime.now(timezone.utc)
+    # Forget jobs that are no longer queued, so the set stays small.
+    _GIVE_UP_ALERTED.intersection_update(f"{j['repo']}:{j.get('id')}" for j in queued)
     demand: dict[str, int] = {}
     stalled: dict[str, list[dict]] = {}
     for job in queued:
@@ -956,14 +956,20 @@ def redispatch_stalled_jobs(
             # Excluded from demand too, so a job we've abandoned doesn't make
             # every later stalled job in its family look under-supplied.
             # Fixed text (no live age) so every tick groups into one error pattern.
-            # Page only on the first tick past the limit; later ticks would
-            # repeat the same alert every 5 min for as long as the job sits.
+            # Page once per job: the first time this instance sees it past the
+            # limit, however late that tick runs. Later ticks would repeat the
+            # alert every 5 min for as long as the job sits. In-memory, so a new
+            # instance may page a still-stuck job once more: never zero times.
             message = (
                 f"Not re-dispatching {job['repo']} job {job.get('id')}: "
                 f"queued longer than the {REDISPATCH_GIVE_UP_MINUTES}min give-up limit"
             )
-            first_tick_past_limit = age < REDISPATCH_GIVE_UP_MINUTES + CLEANUP_TICK_MINUTES
-            (_log_error if first_tick_past_limit else _log_warning)(message)
+            job_key = f"{job['repo']}:{job.get('id')}"
+            if job_key in _GIVE_UP_ALERTED:
+                _log_warning(message)
+            else:
+                _GIVE_UP_ALERTED.add(job_key)
+                _log_error(message)
             result["given_up"].append(job.get("id"))
             continue
         demand[family] = demand.get(family, 0) + 1
