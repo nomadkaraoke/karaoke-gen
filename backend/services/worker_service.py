@@ -19,6 +19,7 @@ import asyncio
 import logging
 import os
 import json
+from datetime import datetime, timezone
 from typing import Optional
 import httpx
 from google.api_core import exceptions as gcp_exceptions
@@ -1077,6 +1078,9 @@ class WorkerService:
                 payload = {"brand_code": brand_code, "expect_cdg": expect_cdg}
                 if job_id:
                     payload["job_id"] = job_id
+                    # Lets the endpoint tell an edit made after publish (outputs
+                    # deleted later than this) from an earlier edit.
+                    payload["scheduled_at"] = datetime.now(timezone.utc).isoformat()
                 body_bytes = json.dumps(payload).encode("utf-8")
 
             # Build task payload

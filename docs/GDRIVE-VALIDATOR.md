@@ -11,10 +11,12 @@ max. This surfaces a silent partial publish (e.g. NOMAD-1632's missing 720p vari
 same-run (~5 min post-job) as a `missing_for_track` issue, instead of up to 24h later.
 The `brand_code` is optional; absent → full-scan behaviour as before.
 
-The task also carries the publishing `job_id`. When it fires, the backend endpoint drops
-the per-track check if that job no longer holds the brand code: the customer re-opened
-the track for editing (or it was deleted) within the 5 minutes, which deletes its Drive
-files on purpose and recycles the code. The global scan still runs. This was the
+The task also carries the publishing `job_id` and `scheduled_at`. When it fires, the
+backend endpoint drops the per-track check if the track was withdrawn on purpose: the
+job was deleted, it now holds a different brand code, or its `outputs_deleted_at` (set
+when the customer reopens the track for editing, which deletes the Drive files and
+recycles the code) is later than `scheduled_at`. A job with no stored brand code yet keeps
+the check, because the orchestrator writes `state_data.brand_code` after scheduling. The global scan still runs. This was the
 NOMAD-1955 false "PARTIAL PUBLISH" on 2026-12-07 (job c6457055 edited 4 min after publish).
 
 ## Overview
