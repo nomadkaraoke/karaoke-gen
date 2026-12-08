@@ -11,6 +11,12 @@ max. This surfaces a silent partial publish (e.g. NOMAD-1632's missing 720p vari
 same-run (~5 min post-job) as a `missing_for_track` issue, instead of up to 24h later.
 The `brand_code` is optional; absent → full-scan behaviour as before.
 
+The task also carries the publishing `job_id`. When it fires, the backend endpoint drops
+the per-track check if that job no longer holds the brand code: the customer re-opened
+the track for editing (or it was deleted) within the 5 minutes, which deletes its Drive
+files on purpose and recycles the code. The global scan still runs. This was the
+NOMAD-1955 false "PARTIAL PUBLISH" on 2026-12-07 (job c6457055 edited 4 min after publish).
+
 ## Overview
 
 The public share folder (`1laRKAyxo0v817SstfM5XkpbWiNKNAMSX`) contains all published karaoke tracks organized into subfolders:

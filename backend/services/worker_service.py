@@ -1006,6 +1006,7 @@ class WorkerService:
         delay_seconds: int = GDRIVE_VALIDATION_DELAY_SECONDS,
         brand_code: Optional[str] = None,
         expect_cdg: bool = False,
+        job_id: Optional[str] = None,
     ) -> bool:
         """
         Schedule a delayed GDrive validation check.
@@ -1018,6 +1019,9 @@ class WorkerService:
             brand_code: Optional brand code of the just-published track. When set,
                 the validator additionally checks this track is present in all
                 expected folders same-run (incident-hardening D2).
+            job_id: The job that published ``brand_code``. When the task fires,
+                the per-track check is skipped if this job no longer holds that
+                brand code (edited or deleted in the meantime).
 
         Returns:
             True if task was scheduled successfully, False otherwise
@@ -1070,9 +1074,10 @@ class WorkerService:
             # expect_cdg tells the validator whether to require the CDG folder.
             body_bytes = b"{}"
             if brand_code:
-                body_bytes = json.dumps(
-                    {"brand_code": brand_code, "expect_cdg": expect_cdg}
-                ).encode("utf-8")
+                payload = {"brand_code": brand_code, "expect_cdg": expect_cdg}
+                if job_id:
+                    payload["job_id"] = job_id
+                body_bytes = json.dumps(payload).encode("utf-8")
 
             # Build task payload
             task = {

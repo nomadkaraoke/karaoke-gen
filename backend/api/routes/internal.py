@@ -948,6 +948,22 @@ async def community_handoffs_endpoint(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _job_still_holds_brand_code(job_id: str, brand_code: str) -> bool:
+    """True if ``job_id`` still exists and still owns ``brand_code``.
+
+    Fails open (True) on lookup errors so a Firestore blip never hides a real
+    partial publish.
+    """
+    try:
+        job = JobManager().get_job(job_id)
+    except Exception:  # noqa: BLE001
+        logger.warning(f"Could not load job {job_id} for GDrive validation; keeping per-track check")
+        return True
+    if job is None:
+        return False
+    return (job.state_data or {}).get("brand_code") == brand_code
+
+
 @router.post("/trigger-gdrive-validation")
 async def trigger_gdrive_validation_endpoint(
     http_request: Request,
@@ -969,12 +985,30 @@ async def trigger_gdrive_validation_endpoint(
     # whether that track produced a CDG (so the validator requires the CDG folder).
     brand_code = None
     expect_cdg = False
+    job_id = None
     try:
         body = await http_request.json()
         if isinstance(body, dict):
             brand_code = body.get("brand_code")
             expect_cdg = bool(body.get("expect_cdg", False))
+            job_id = body.get("job_id")
     except Exception:  # noqa: BLE001 - empty/non-JSON body is the normal case
+        brand_code = None
+        expect_cdg = False
+        job_id = None
+
+    # The task fires 5 min after publish. If the customer re-opened the track
+    # for editing (or it was deleted) in that window, its outputs were removed
+    # on purpose and the brand code recycled, so the per-track check would be a
+    # false PARTIAL PUBLISH alarm (NOMAD-1955, 2026-12-07). The global scan
+    # still runs.
+    if brand_code and job_id and not await asyncio.to_thread(
+        _job_still_holds_brand_code, job_id, brand_code
+    ):
+        logger.info(
+            f"GDRIVE_VALIDATION_TRIGGER: job {job_id} no longer holds {brand_code} "
+            "(edited or deleted since publish); skipping per-track check"
+        )
         brand_code = None
         expect_cdg = False
 
