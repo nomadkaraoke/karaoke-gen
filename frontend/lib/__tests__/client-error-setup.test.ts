@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { installGlobalErrorHandlers, isOpaqueCrossOriginError } from '@/lib/client-error-setup'
+import { describeRejectionReason, installGlobalErrorHandlers, isOpaqueCrossOriginError } from '@/lib/client-error-setup'
 import { reportClientError } from '@/lib/crash-reporter'
 
 jest.mock('@/lib/crash-reporter', () => ({
@@ -77,5 +77,23 @@ describe('installGlobalErrorHandlers window error listener', () => {
     await flush()
     expect(mockReport).toHaveBeenCalledTimes(1)
     expect(mockReport.mock.calls[0][0]).toMatchObject({ source: 'unhandledrejection', synthetic: true })
+  })
+
+  it('describes plain-object rejection reasons instead of "[object Object]"', async () => {
+    mockReport.mockClear()
+    const ev = new Event('unhandledrejection') as Event & { reason: unknown }
+    ev.reason = { status: 401, detail: 'Token expired' }
+    window.dispatchEvent(ev)
+    await flush()
+    expect(mockReport).toHaveBeenCalledTimes(1)
+    const message = (mockReport.mock.calls[0][0].error as Error).message
+    expect(message).not.toContain('[object Object]')
+    expect(message).toContain('Token expired')
+    expect(message).toContain('401')
+  })
+
+  it('never throws while describing a hostile rejection reason', () => {
+    const hostile = new Proxy({}, { get() { throw new Error('nope') }, ownKeys() { throw new Error('nope') } })
+    expect(describeRejectionReason(hostile)).toBe('Unserialisable rejection')
   })
 })

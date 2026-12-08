@@ -700,6 +700,36 @@ class TestValidateStateTransitionRaisesBehavior:
 
         assert result is False
 
+    def test_same_state_transition_logs_warning_not_error(self, job_manager, mock_firestore_service, caplog):
+        """A same-state request (in_review -> in_review) is a duplicate or race-losing
+        caller, e.g. two sessions opening review at once (2026-11-27). Callers such as
+        ensure_in_review tolerate it, so it must not page #alerts via an ERROR log."""
+        import logging
+        mock_firestore_service.get_job.return_value = Job(
+            job_id="test123",
+            status=JobStatus.IN_REVIEW,
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC)
+        )
+        with caplog.at_level(logging.WARNING):
+            with pytest.raises(InvalidStateTransitionError):
+                job_manager.validate_state_transition("test123", JobStatus.IN_REVIEW)
+        records = [r for r in caplog.records if "Invalid state transition" in r.getMessage()]
+        assert records and all(r.levelno == logging.WARNING for r in records)
+
+    def test_different_state_invalid_transition_still_logs_error(self, job_manager, mock_firestore_service, caplog):
+        import logging
+        mock_firestore_service.get_job.return_value = Job(
+            job_id="test123",
+            status=JobStatus.PENDING,
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC)
+        )
+        with caplog.at_level(logging.WARNING):
+            with pytest.raises(InvalidStateTransitionError):
+                job_manager.validate_state_transition("test123", JobStatus.GENERATING_SCREENS)
+        assert any(r.levelno == logging.ERROR and "Invalid state transition" in r.getMessage() for r in caplog.records)
+
     def test_valid_transition_returns_true(self, job_manager, mock_firestore_service):
         """Test that valid transition returns True."""
         mock_firestore_service.get_job.return_value = Job(

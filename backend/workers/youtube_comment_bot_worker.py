@@ -57,7 +57,19 @@ class ServiceBoard:
         self.service = service
 
     def canonicalize(self, artist: str, title: str):
-        return asyncio.run(self.service._canonicalize(artist, title))
+        # Own loop, never the thread's current one: this runs on a pooled
+        # executor thread, and once nest_asyncio is applied asyncio.run reuses
+        # whatever loop the thread has set, even a closed one (2026-12-07:
+        # every hourly run on one instance failed with "Event loop is closed").
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(self.service._canonicalize(artist, title))
+        except Exception:
+            # Tidy-up only: a failure here must not cost the whole run.
+            logger.warning("YOUTUBE_COMMENT_BOT canonicalize failed; using the comment's artist/title", exc_info=True)
+            return artist, title
+        finally:
+            loop.close()
 
     def find_open_or_published(self, artist: str, title: str) -> Optional[bot.BoardMatch]:
         req = self.service.find_active_by_key(bot.song_key(artist, title))
