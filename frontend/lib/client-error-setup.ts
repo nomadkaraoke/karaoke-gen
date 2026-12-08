@@ -128,7 +128,12 @@ export function describeRejectionReason(reason: unknown): string {
   } catch {
     /* circular or otherwise unserialisable */
   }
-  const name = (reason as { constructor?: { name?: string } }).constructor?.name
-  const keys = Object.keys(reason).slice(0, 10).join(', ')
-  return `${name || 'Object'} rejection${keys ? ` {${keys}}` : ''}`
+  try {
+    const name = (reason as { constructor?: { name?: string } }).constructor?.name
+    const keys = Object.keys(reason).slice(0, 10).join(', ')
+    return `${name || 'Object'} rejection${keys ? ` {${keys}}` : ''}`
+  } catch {
+    // Hostile getters/proxies: never let describing the error break the handler.
+    return 'Unserialisable rejection'
+  }
 }

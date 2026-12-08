@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { installGlobalErrorHandlers, isOpaqueCrossOriginError } from '@/lib/client-error-setup'
+import { describeRejectionReason, installGlobalErrorHandlers, isOpaqueCrossOriginError } from '@/lib/client-error-setup'
 import { reportClientError } from '@/lib/crash-reporter'
 
 jest.mock('@/lib/crash-reporter', () => ({
@@ -90,5 +90,10 @@ describe('installGlobalErrorHandlers window error listener', () => {
     expect(message).not.toContain('[object Object]')
     expect(message).toContain('Token expired')
     expect(message).toContain('401')
+  })
+
+  it('never throws while describing a hostile rejection reason', () => {
+    const hostile = new Proxy({}, { get() { throw new Error('nope') }, ownKeys() { throw new Error('nope') } })
+    expect(describeRejectionReason(hostile)).toBe('Unserialisable rejection')
   })
 })
