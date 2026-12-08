@@ -23,9 +23,12 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Iterable
+from typing import Callable, Iterable, TypeVar
 
+from google.api_core import exceptions as google_exceptions
 from google.cloud import compute_v1
+
+T = TypeVar("T")
 
 PROJECT_ID = os.environ.get("GCP_PROJECT", "nomadkaraoke")
 PRIMARY_ZONE = os.environ.get("GCP_ZONE", "us-central1-a")
@@ -52,6 +55,10 @@ MAX_REDISPATCH_PER_TICK = int(os.environ.get("MAX_REDISPATCH_PER_TICK", "5"))
 # re-dispatching would launch a doomed VM per job every tick. Past this age a
 # human needs to look; the existing dispatcher alerts cover that.
 REDISPATCH_GIVE_UP_MINUTES = int(os.environ.get("REDISPATCH_GIVE_UP_MINUTES", "60"))
+# Cloud Scheduler cadence of the cleanup tick (RunnerManagerConfig
+# IDLE_CHECK_SCHEDULE). Exactly one tick lands in [give-up, give-up + tick),
+# so that tick alone pages for an abandoned job.
+CLEANUP_TICK_MINUTES = int(os.environ.get("CLEANUP_TICK_MINUTES", "5"))
 
 # Max seconds to block confirming the VM *insert operation* succeeded (NOT VM
 # boot — just that the API accepted and fulfilled instance creation). A timeout
@@ -183,6 +190,11 @@ def _log_error(message: str) -> None:
     so the net failing must page.
     """
     print(json.dumps({"severity": "ERROR", "message": message}), flush=True)
+
+
+def _log_warning(message: str) -> None:
+    """Log at WARNING: visible in Cloud Logging, but never pages #alerts."""
+    print(json.dumps({"severity": "WARNING", "message": message}), flush=True)
 
 
 def get_compute_client() -> compute_v1.InstancesClient:
@@ -567,21 +579,26 @@ def _list_all_ephemeral_vms() -> list[tuple[str, compute_v1.Instance]]:
     reconfiguring ``GCP_ZONE`` or ``GCP_FALLBACK_ZONE`` would orphan any VMs
     still running in the old zones.
     """
-    client = get_compute_client()
     request = compute_v1.AggregatedListInstancesRequest(
         project=PROJECT_ID,
         filter=f'labels.purpose="{VM_PURPOSE_LABEL}"',
     )
-    pairs: list[tuple[str, compute_v1.Instance]] = []
-    for zone_path, scoped in client.aggregated_list(request=request):
-        # zone_path is like "zones/us-central1-a"; aggregated_list also yields
-        # "global" / "regions/..." entries that don't contain instances.
-        if not zone_path.startswith("zones/"):
-            continue
-        zone = zone_path.removeprefix("zones/")
-        for instance in getattr(scoped, "instances", []) or []:
-            pairs.append((zone, instance))
-    return pairs
+
+    def _list() -> list[tuple[str, compute_v1.Instance]]:
+        # The pager fetches lazily, so a dropped connection can surface mid-
+        # iteration: retry the whole listing, not just the first call.
+        pairs: list[tuple[str, compute_v1.Instance]] = []
+        for zone_path, scoped in get_compute_client().aggregated_list(request=request):
+            # zone_path is like "zones/us-central1-a"; aggregated_list also yields
+            # "global" / "regions/..." entries that don't contain instances.
+            if not zone_path.startswith("zones/"):
+                continue
+            zone = zone_path.removeprefix("zones/")
+            for instance in getattr(scoped, "instances", []) or []:
+                pairs.append((zone, instance))
+        return pairs
+
+    return _retry_transient_once(_list, "ephemeral VM listing", _is_transient_gce_error)
 
 
 def _vm_age_minutes(instance: compute_v1.Instance) -> float:
@@ -651,7 +668,16 @@ def cleanup_orphans(pat: str) -> dict:
         "deregister_failed": [],
     }
 
-    vms = _list_all_ephemeral_vms()
+    try:
+        vms = _list_all_ephemeral_vms()
+    except Exception as exc:  # noqa: BLE001
+        if not _is_transient_gce_error(exc):
+            raise
+        # A GCE API blip twice in a row: the next tick (5 min) will catch up.
+        # Don't reconcile or re-dispatch blind, and don't 500 the scheduler.
+        _log_warning(f"Skipping cleanup tick: listing ephemeral VMs failed twice: {exc!r}")
+        result["skipped"] = f"vm listing failed: {exc!r}"
+        return result
     runners = list_org_runners(pat)
     runner_by_name = {r["name"]: r for r in runners}
     vm_names = {instance.name for _, instance in vms}
@@ -727,7 +753,10 @@ def cleanup_orphans(pat: str) -> dict:
         try:
             result["redispatch"] = redispatch_stalled_jobs(pat, live_vms, runner_by_name)
         except Exception as exc:  # noqa: BLE001
-            _log_error(f"redispatch_stalled_jobs failed: {exc!r}")
+            # A network blip that survived one retry is not the safety net
+            # failing; the next tick re-scans. Anything else pages.
+            log = _log_warning if _is_transient_github_error(exc) else _log_error
+            log(f"redispatch_stalled_jobs failed: {exc!r}")
             result["redispatch"] = {"error": str(exc)}
 
     return result
@@ -768,20 +797,20 @@ def list_queued_self_hosted_jobs(pat: str) -> list[dict]:
     without access) is logged and skipped rather than aborting the pass.
     """
     jobs: list[dict] = []
-    for repo in list_org_repos(pat):
-        # A one-off network blip (GitHub closing the connection, a timeout, a
-        # 5xx) gets one retry before it pages: a single dropped connection is
-        # not the safety net failing, but a repo that fails twice in a row is.
-        for attempt in (1, 2):
-            try:
-                jobs.extend(_queued_self_hosted_jobs_in_repo(repo, pat))
-                break
-            except Exception as exc:  # noqa: BLE001
-                if attempt == 1 and _is_transient_github_error(exc):
-                    print(f"Retrying {repo} in stalled-job scan after transient error: {exc!r}", flush=True)
-                    continue
-                _log_error(f"Skipping {repo} in stalled-job scan: {exc!r}")
-                break
+    # A one-off network blip (GitHub closing the connection, a timeout, a 5xx)
+    # gets one retry before it pages: a single dropped connection is not the
+    # safety net failing, but a call that fails twice in a row is.
+    repos = _retry_transient_once(lambda: list_org_repos(pat), "org repo listing")
+    for repo in repos:
+        try:
+            jobs.extend(
+                _retry_transient_once(
+                    lambda repo=repo: _queued_self_hosted_jobs_in_repo(repo, pat),
+                    f"{repo} in stalled-job scan",
+                )
+            )
+        except Exception as exc:  # noqa: BLE001
+            _log_error(f"Skipping {repo} in stalled-job scan: {exc!r}")
     return jobs
 
 
@@ -823,6 +852,43 @@ def _is_transient_github_error(exc: BaseException) -> bool:
     # URLError wraps DNS/connect failures; http.client.RemoteDisconnected is a
     # ConnectionResetError; socket timeouts are TimeoutError (both OSError).
     return isinstance(exc, (urllib.error.URLError, http.client.HTTPException, OSError))
+
+
+def _is_transient_gce_error(exc: BaseException) -> bool:
+    """True for network-level failures and GCE 5xx/429/deadline worth one retry.
+
+    The compute client's REST transport raises ``requests`` exceptions for a
+    dropped connection (``requests.exceptions.ConnectionError`` is an OSError)
+    and google.api_core errors for HTTP failures.
+    """
+    if isinstance(exc, (OSError, http.client.HTTPException)):
+        return True
+    return isinstance(
+        exc,
+        (
+            google_exceptions.ServerError,
+            google_exceptions.TooManyRequests,
+            google_exceptions.DeadlineExceeded,
+        ),
+    )
+
+
+def _retry_transient_once(
+    fn: Callable[[], T],
+    label: str,
+    is_transient: Callable[[BaseException], bool] = _is_transient_github_error,
+) -> T:
+    """Call ``fn``; on a transient error, retry exactly once.
+
+    Non-transient errors, and a second failure, propagate to the caller.
+    """
+    try:
+        return fn()
+    except Exception as exc:  # noqa: BLE001
+        if not is_transient(exc):
+            raise
+        print(f"Retrying {label} after transient error: {exc!r}", flush=True)
+    return fn()
 
 
 def _family_of_runner_name(name: str) -> str | None:
@@ -890,10 +956,14 @@ def redispatch_stalled_jobs(
             # Excluded from demand too, so a job we've abandoned doesn't make
             # every later stalled job in its family look under-supplied.
             # Fixed text (no live age) so every tick groups into one error pattern.
-            _log_error(
+            # Page only on the first tick past the limit; later ticks would
+            # repeat the same alert every 5 min for as long as the job sits.
+            message = (
                 f"Not re-dispatching {job['repo']} job {job.get('id')}: "
                 f"queued longer than the {REDISPATCH_GIVE_UP_MINUTES}min give-up limit"
             )
+            first_tick_past_limit = age < REDISPATCH_GIVE_UP_MINUTES + CLEANUP_TICK_MINUTES
+            (_log_error if first_tick_past_limit else _log_warning)(message)
             result["given_up"].append(job.get("id"))
             continue
         demand[family] = demand.get(family, 0) + 1

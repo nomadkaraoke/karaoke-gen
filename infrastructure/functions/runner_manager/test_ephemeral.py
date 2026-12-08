@@ -79,6 +79,19 @@ def _error_messages(out: str) -> list[str]:
             msgs.append(entry["message"])
     return msgs
 
+def _warning_messages(out: str) -> list[str]:
+    """Messages printed as structured WARNING logs (seen, but never paged)."""
+    msgs = []
+    for line in out.splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict) and entry.get("severity") == "WARNING":
+            msgs.append(entry["message"])
+    return msgs
+
+
 class TestResolveFamily:
     def test_gpu_label_wins(self):
         ep = _fresh_module()
@@ -599,7 +612,7 @@ class TestRedispatchStalledJobs:
         ep = _fresh_module()
         vms = [("us-central1-a", _make_instance("gha-build-idle", age_minutes=10))]
         runners = {"gha-build-idle": {"name": "gha-build-idle", "status": "online", "busy": False}}
-        jobs = [_queued_job(1, BUILD_LABELS, age_minutes=90), _queued_job(2, BUILD_LABELS, age_minutes=8)]
+        jobs = [_queued_job(1, BUILD_LABELS, age_minutes=62), _queued_job(2, BUILD_LABELS, age_minutes=8)]
         result, create = self._run(ep, jobs, vms=vms, runners=runners)
 
         create.assert_not_called()
@@ -608,7 +621,21 @@ class TestRedispatchStalledJobs:
         errors = [m for m in _error_messages(capsys.readouterr().out) if "Not re-dispatching" in m]
         assert errors
         # No live queue age in the text, so repeat ticks group into one alert pattern.
-        assert all("give-up limit" in m and "90min" not in m for m in errors)
+        assert all("give-up limit" in m and "62min" not in m for m in errors)
+
+    def test_given_up_job_pages_once_not_every_tick(self, capsys):
+        # 4 abandoned jobs paged 32 times (one ERROR per job per 5-min tick).
+        # Only the first tick past the limit pages; later ticks just log a WARNING.
+        ep = _fresh_module()
+        self._run(ep, [_queued_job(1, BUILD_LABELS, age_minutes=61)])
+        first = [m for m in _error_messages(capsys.readouterr().out) if "Not re-dispatching" in m]
+        assert len(first) == 1
+
+        result, _ = self._run(ep, [_queued_job(1, BUILD_LABELS, age_minutes=66)])
+        out = capsys.readouterr().out
+        assert [m for m in _error_messages(out) if "Not re-dispatching" in m] == []
+        assert any("Not re-dispatching" in m for m in _warning_messages(out))
+        assert result["given_up"] == [1]
 
     def test_idle_registered_runner_covers_the_stalled_job(self):
         ep = _fresh_module()
@@ -794,6 +821,35 @@ class TestListQueuedSelfHostedJobs:
         runs_calls = [c for c in req.call_args_list if "status=queued" in c.args[1]]
         assert len(runs_calls) == 1
 
+    def test_org_repo_listing_retries_one_tls_eof(self, capsys):
+        # 2026-12-02 02:10Z: one SSLEOFError listing org repos paged #alerts.
+        import ssl
+        import urllib.error
+
+        ep = _fresh_module()
+        failures = [urllib.error.URLError(ssl.SSLEOFError(8, "UNEXPECTED_EOF_WHILE_READING"))]
+
+        def fake_request(method, path, pat, body=None):
+            if path.startswith("/orgs/test-org/repos"):
+                if failures:
+                    raise failures.pop(0)
+                return [{"name": "karaoke-gen"}]
+            if "/actions/runs?status=queued" in path:
+                return {"workflow_runs": [{"id": 11}]}
+            if "/actions/runs?status=in_progress" in path:
+                return {"workflow_runs": []}
+            if "/actions/runs/11/jobs" in path:
+                return {"jobs": [{"id": 1, "status": "queued", "labels": BUILD_LABELS}]}
+            raise AssertionError(path)
+
+        with patch.object(ep, "_github_request", side_effect=fake_request):
+            jobs = ep.list_queued_self_hosted_jobs("ghp_test")
+
+        assert [(j["repo"], j["id"]) for j in jobs] == [("karaoke-gen", 1)]
+        out = capsys.readouterr().out
+        assert _error_messages(out) == []
+        assert "Retrying org repo listing" in out
+
     def test_github_5xx_is_transient(self):
         import urllib.error
 
@@ -832,6 +888,22 @@ class TestCleanupTriggersRedispatch:
         assert result["redispatch"] == {"error": "github down"}
         assert any("redispatch_stalled_jobs failed" in m for m in _error_messages(capsys.readouterr().out))
         assert result["deleted_vms"] == []
+
+    def test_persistent_transient_redispatch_error_warns_not_pages(self, capsys):
+        import ssl
+        import urllib.error
+
+        ep = _fresh_module()
+        eof = urllib.error.URLError(ssl.SSLEOFError(8, "UNEXPECTED_EOF_WHILE_READING"))
+        with patch.object(ep, "_list_all_ephemeral_vms", return_value=[]), patch.object(
+            ep, "list_org_runners", return_value=[]
+        ), patch.object(ep, "_github_request", side_effect=eof):
+            result = ep.cleanup_orphans("ghp_test")
+
+        out = capsys.readouterr().out
+        assert "error" in result["redispatch"]
+        assert _error_messages(out) == []
+        assert any("redispatch_stalled_jobs failed" in m for m in _warning_messages(out))
 
     def test_kill_switch_disables_redispatch(self):
         ep = _fresh_module(REDISPATCH_ENABLED="false")
@@ -1064,3 +1136,62 @@ class TestWebhookSkipsForeignSelfHostedJobs:
             body, status = main.handle_request(req)
         queued.assert_not_called()
         assert status == 200
+
+
+class TestListAllEphemeralVmsTransient:
+    """check_idle returned 500 on 12-04/05/08 from a RemoteDisconnected in aggregated_list."""
+
+    @staticmethod
+    def _scoped(*instances):
+        scoped = MagicMock()
+        scoped.instances = list(instances)
+        return scoped
+
+    def test_aggregated_list_retries_one_dropped_connection(self, capsys):
+        import requests
+
+        ep = _fresh_module()
+        inst = _make_instance("gha-build-a", age_minutes=3)
+        client = MagicMock()
+        client.aggregated_list.side_effect = [
+            requests.exceptions.ConnectionError("RemoteDisconnected('Remote end closed connection')"),
+            iter([("zones/us-central1-a", self._scoped(inst))]),
+        ]
+        with patch.object(ep, "get_compute_client", return_value=client):
+            pairs = ep._list_all_ephemeral_vms()
+
+        assert pairs == [("us-central1-a", inst)]
+        assert client.aggregated_list.call_count == 2
+        assert _error_messages(capsys.readouterr().out) == []
+
+    def test_aggregated_list_failing_twice_skips_tick_with_warning(self, capsys):
+        import requests
+
+        ep = _fresh_module()
+        client = MagicMock()
+        client.aggregated_list.side_effect = requests.exceptions.ConnectionError("RemoteDisconnected")
+        with patch.object(ep, "get_compute_client", return_value=client), patch.object(
+            ep, "list_org_runners"
+        ) as runners, patch.object(ep, "redispatch_stalled_jobs") as redispatch:
+            result = ep.cleanup_orphans("ghp_test")
+
+        assert client.aggregated_list.call_count == 2
+        assert "skipped" in result
+        runners.assert_not_called()
+        redispatch.assert_not_called()
+        out = capsys.readouterr().out
+        assert _error_messages(out) == []
+        assert any("Skipping cleanup tick" in m for m in _warning_messages(out))
+
+    def test_non_transient_gce_error_still_raises(self):
+        ep = _fresh_module()
+        client = MagicMock()
+        client.aggregated_list.side_effect = ValueError("bad filter")
+        with patch.object(ep, "get_compute_client", return_value=client):
+            try:
+                ep.cleanup_orphans("ghp_test")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("non-transient errors must still surface")
+        assert client.aggregated_list.call_count == 1
