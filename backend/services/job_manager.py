@@ -665,7 +665,13 @@ class JobManager:
                 f"{from_value} -> {to_value}. "
                 f"Valid transitions: {[s.value for s in valid_transitions]}"
             )
-            logger.error(error_msg)
+            if from_value == to_value:
+                # Same-state request: a duplicate or race-losing caller (e.g. two
+                # sessions opening review at once), not corrupted state. Still
+                # raised below so callers behave the same; just don't page.
+                logger.warning(error_msg)
+            else:
+                logger.error(error_msg)
 
             if raise_on_invalid:
                 raise InvalidStateTransitionError(

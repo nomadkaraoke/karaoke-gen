@@ -90,7 +90,7 @@ export function installGlobalErrorHandlers(getUserEmail: () => string | null) {
     // is still recognised as benign.
     if (isBenignError(event.reason)) return
     const synthetic = !(event.reason instanceof Error)
-    const err = synthetic ? new Error(String(event.reason)) : event.reason
+    const err = synthetic ? new Error(describeRejectionReason(event.reason)) : event.reason
     addBreadcrumb('error', `unhandledrejection: ${(err as Error).message}`)
     void (async () => {
       const reloaded = await maybeReloadForChunkError(err)
@@ -114,4 +114,21 @@ export function installGlobalErrorHandlers(getUserEmail: () => string | null) {
       /* ignore */
     }
   })
+}
+
+/**
+ * Turn a non-Error rejection reason into readable text. String(obj) gives
+ * "[object Object]", which made a 2026-12-07 alert impossible to diagnose.
+ */
+export function describeRejectionReason(reason: unknown): string {
+  if (reason === null || typeof reason !== 'object') return String(reason)
+  try {
+    const json = JSON.stringify(reason)
+    if (json && json !== '{}') return json.length > 500 ? `${json.slice(0, 500)}…` : json
+  } catch {
+    /* circular or otherwise unserialisable */
+  }
+  const name = (reason as { constructor?: { name?: string } }).constructor?.name
+  const keys = Object.keys(reason).slice(0, 10).join(', ')
+  return `${name || 'Object'} rejection${keys ? ` {${keys}}` : ''}`
 }

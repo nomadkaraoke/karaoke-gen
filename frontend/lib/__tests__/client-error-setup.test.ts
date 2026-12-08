@@ -78,4 +78,17 @@ describe('installGlobalErrorHandlers window error listener', () => {
     expect(mockReport).toHaveBeenCalledTimes(1)
     expect(mockReport.mock.calls[0][0]).toMatchObject({ source: 'unhandledrejection', synthetic: true })
   })
+
+  it('describes plain-object rejection reasons instead of "[object Object]"', async () => {
+    mockReport.mockClear()
+    const ev = new Event('unhandledrejection') as Event & { reason: unknown }
+    ev.reason = { status: 401, detail: 'Token expired' }
+    window.dispatchEvent(ev)
+    await flush()
+    expect(mockReport).toHaveBeenCalledTimes(1)
+    const message = (mockReport.mock.calls[0][0].error as Error).message
+    expect(message).not.toContain('[object Object]')
+    expect(message).toContain('Token expired')
+    expect(message).toContain('401')
+  })
 })

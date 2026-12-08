@@ -258,3 +258,54 @@ def test_poster_build_failure_leaves_comment_unclaimed(env, monkeypatch):
     monkeypatch.setattr(w.ytb, "build_youtube", build)
     summary = w.run_comment_bot_sync()
     assert summary["errors"] == 1 and "c1" not in _actions(env.db) and yt.inserted == []
+
+
+def _run_in_thread(fn):
+    """Run fn on a fresh thread (like asyncio.to_thread's pool) and return/raise its result."""
+    import threading
+
+    out = {}
+
+    def target():
+        try:
+            out["value"] = fn()
+        except BaseException as exc:  # noqa: BLE001 - re-raised below
+            out["error"] = exc
+
+    t = threading.Thread(target=target)
+    t.start()
+    t.join()
+    if "error" in out:
+        raise out["error"]
+    return out.get("value")
+
+
+def test_canonicalize_survives_a_closed_loop_left_on_the_thread(monkeypatch):
+    """2026-12-07: a pooled thread held a closed event loop (left by another
+    sync->async bridge), and nest_asyncio's asyncio.run reused it, so every
+    hourly run on that instance failed with 'Event loop is closed'."""
+    import asyncio
+
+    # nest_asyncio replaces asyncio.run with one that reuses the thread's
+    # current loop instead of creating a fresh one.
+    monkeypatch.setattr(asyncio, "run", lambda coro: asyncio.get_event_loop().run_until_complete(coro))
+
+    class FakeService:
+        async def _canonicalize(self, artist, title):
+            return artist.upper(), title.upper()
+
+    def call():
+        dead = asyncio.new_event_loop()
+        asyncio.set_event_loop(dead)
+        dead.close()
+        return w.ServiceBoard(FakeService()).canonicalize("abba", "sos")
+
+    assert _run_in_thread(call) == ("ABBA", "SOS")
+
+
+def test_canonicalize_failure_falls_back_to_input():
+    class BrokenService:
+        async def _canonicalize(self, artist, title):
+            raise RuntimeError("boom")
+
+    assert w.ServiceBoard(BrokenService()).canonicalize("abba", "sos") == ("abba", "sos")

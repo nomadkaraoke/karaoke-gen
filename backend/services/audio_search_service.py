@@ -397,6 +397,9 @@ class AudioSearchService:
                 )
             finally:
                 loop.close()
+                # Don't leave a closed loop as this (pooled) thread's current
+                # loop: nest_asyncio's asyncio.run would reuse it later.
+                asyncio.set_event_loop(None)
             
             # Check for empty results
             if not response.get("results"):
@@ -667,6 +670,9 @@ class AudioSearchService:
                 )
             finally:
                 loop.close()
+                # Don't leave a closed loop as this (pooled) thread's current
+                # loop: nest_asyncio's asyncio.run would reuse it later.
+                asyncio.set_event_loop(None)
 
             # Determine file path
             filepath = final_status.get("gcs_path") or final_status.get("output_path")
@@ -758,6 +764,9 @@ class AudioSearchService:
                 )
             finally:
                 loop.close()
+                # Don't leave a closed loop as this (pooled) thread's current
+                # loop: nest_asyncio's asyncio.run would reuse it later.
+                asyncio.set_event_loop(None)
             
             # Determine file path
             filepath = final_status.get("gcs_path") or final_status.get("output_path")
