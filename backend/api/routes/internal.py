@@ -15,6 +15,7 @@ Observability:
 import logging
 import asyncio
 import time
+from datetime import datetime, timezone
 from typing import Tuple, Optional
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, Request
 from pydantic import BaseModel
@@ -948,6 +949,44 @@ async def community_handoffs_endpoint(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+def _track_withdrawn_since_publish(
+    job_id: str, brand_code: str, scheduled_at: Optional[str] = None
+) -> bool:
+    """True if the job's published track was deliberately withdrawn since publish.
+
+    Withdrawn means: the job was deleted, the job now holds a *different* brand
+    code, or its outputs were deleted (track reopened for editing) after this
+    check was scheduled. A job with no brand code yet is NOT withdrawn: the
+    orchestrator stores ``state_data.brand_code`` only after scheduling this
+    check, so a slow publish tail must keep the per-track check.
+
+    Fails closed (False, keep the check) on lookup errors so a Firestore blip
+    never hides a real partial publish.
+    """
+    try:
+        job = JobManager().get_job(job_id)
+    except Exception:  # noqa: BLE001
+        logger.warning(f"Could not load job {job_id} for GDrive validation; keeping per-track check")
+        return False
+    if job is None:
+        return True
+    stored = (job.state_data or {}).get("brand_code")
+    if stored and stored != brand_code:
+        return True
+    deleted_at = getattr(job, "outputs_deleted_at", None)
+    if deleted_at and scheduled_at:
+        try:
+            scheduled = datetime.fromisoformat(scheduled_at)
+            if deleted_at.tzinfo is None:
+                deleted_at = deleted_at.replace(tzinfo=timezone.utc)
+            if scheduled.tzinfo is None:
+                scheduled = scheduled.replace(tzinfo=timezone.utc)
+            return deleted_at > scheduled
+        except (TypeError, ValueError):
+            return False
+    return False
+
+
 @router.post("/trigger-gdrive-validation")
 async def trigger_gdrive_validation_endpoint(
     http_request: Request,
@@ -969,12 +1008,33 @@ async def trigger_gdrive_validation_endpoint(
     # whether that track produced a CDG (so the validator requires the CDG folder).
     brand_code = None
     expect_cdg = False
+    job_id = None
+    scheduled_at = None
     try:
         body = await http_request.json()
         if isinstance(body, dict):
             brand_code = body.get("brand_code")
             expect_cdg = bool(body.get("expect_cdg", False))
+            job_id = body.get("job_id")
+            scheduled_at = body.get("scheduled_at")
     except Exception:  # noqa: BLE001 - empty/non-JSON body is the normal case
+        brand_code = None
+        expect_cdg = False
+        job_id = None
+        scheduled_at = None
+
+    # The task fires 5 min after publish. If the customer re-opened the track
+    # for editing (or it was deleted) in that window, its outputs were removed
+    # on purpose and the brand code recycled, so the per-track check would be a
+    # false PARTIAL PUBLISH alarm (NOMAD-1955, 2026-12-07). The global scan
+    # still runs.
+    if brand_code and job_id and await asyncio.to_thread(
+        _track_withdrawn_since_publish, job_id, brand_code, scheduled_at
+    ):
+        logger.info(
+            f"GDRIVE_VALIDATION_TRIGGER: job {job_id} no longer holds {brand_code} "
+            "(edited or deleted since publish); skipping per-track check"
+        )
         brand_code = None
         expect_cdg = False
 

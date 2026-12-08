@@ -99,6 +99,72 @@ class TestGdriveValidationEndpoint:
             assert "Connection refused" in data["message"]
 
 
+    def _post_with_job(self, client, auth_headers, job):
+        with patch(
+            'backend.services.gdrive_validator_client.trigger_gdrive_validation',
+            return_value={"status": "ok"},
+        ) as trig, patch('backend.api.routes.internal.JobManager') as jm:
+            if isinstance(job, Exception):
+                jm.return_value.get_job.side_effect = job
+            else:
+                jm.return_value.get_job.return_value = job
+            response = client.post(
+                "/api/internal/trigger-gdrive-validation",
+                headers=auth_headers,
+                json={
+                    "brand_code": "NOMAD-1955", "expect_cdg": True, "job_id": "c6457055",
+                    "scheduled_at": "2026-12-07T02:29:30+00:00",
+                },
+            )
+        assert response.status_code == 200
+        trig.assert_called_once()
+        return trig.call_args.kwargs
+
+    def test_forwards_brand_code_while_job_still_holds_it(self, client_and_mocks, auth_headers):
+        job = MagicMock(state_data={"brand_code": "NOMAD-1955"}, outputs_deleted_at=None)
+        kwargs = self._post_with_job(client_and_mocks, auth_headers, job)
+        assert kwargs == {"brand_code": "NOMAD-1955", "expect_cdg": True}
+
+    def test_drops_brand_code_after_track_reopened_for_edit(self, client_and_mocks, auth_headers):
+        """NOMAD-1955: customer hit edit within 5 min, brand code recycled → no false PARTIAL PUBLISH."""
+        from datetime import datetime, timezone
+        job = MagicMock(
+            state_data={},
+            outputs_deleted_at=datetime(2026, 12, 7, 2, 33, 16, tzinfo=timezone.utc),
+        )
+        kwargs = self._post_with_job(client_and_mocks, auth_headers, job)
+        assert kwargs == {"brand_code": None, "expect_cdg": False}
+
+    def test_drops_brand_code_when_job_now_holds_another_code(self, client_and_mocks, auth_headers):
+        job = MagicMock(state_data={"brand_code": "NOMAD-1960"}, outputs_deleted_at=None)
+        kwargs = self._post_with_job(client_and_mocks, auth_headers, job)
+        assert kwargs["brand_code"] is None
+
+    def test_keeps_brand_code_while_publish_tail_not_yet_stored(self, client_and_mocks, auth_headers):
+        """brand_code is persisted after scheduling; a slow tail must not lose the check."""
+        job = MagicMock(state_data={}, outputs_deleted_at=None)
+        kwargs = self._post_with_job(client_and_mocks, auth_headers, job)
+        assert kwargs["brand_code"] == "NOMAD-1955"
+
+    def test_keeps_brand_code_when_edit_predates_this_publish(self, client_and_mocks, auth_headers):
+        """An earlier edit (re-published since) must not suppress the new publish's check."""
+        from datetime import datetime, timezone
+        job = MagicMock(
+            state_data={},
+            outputs_deleted_at=datetime(2026, 12, 6, 10, 0, tzinfo=timezone.utc),
+        )
+        kwargs = self._post_with_job(client_and_mocks, auth_headers, job)
+        assert kwargs["brand_code"] == "NOMAD-1955"
+
+    def test_drops_brand_code_when_job_deleted(self, client_and_mocks, auth_headers):
+        kwargs = self._post_with_job(client_and_mocks, auth_headers, None)
+        assert kwargs["brand_code"] is None
+
+    def test_keeps_brand_code_when_job_lookup_fails(self, client_and_mocks, auth_headers):
+        kwargs = self._post_with_job(client_and_mocks, auth_headers, RuntimeError("firestore down"))
+        assert kwargs["brand_code"] == "NOMAD-1955"
+
+
 class TestScheduleGdriveValidation:
     """Tests for WorkerService.schedule_gdrive_validation()."""
 
@@ -160,6 +226,33 @@ class TestScheduleGdriveValidation:
             task_payload = create_call.kwargs.get('task', {})
             url = task_payload.get('http_request', {}).get('url', '')
             assert 'trigger-gdrive-validation' in url
+
+    def test_task_body_carries_brand_code_and_job_id(self):
+        import asyncio, json
+
+        mock_tasks_client = MagicMock()
+        mock_tasks_client.create_task.return_value = MagicMock(name="t")
+        with patch('backend.services.worker_service.get_settings') as mock_settings:
+            mock_settings.return_value.enable_cloud_tasks = True
+            mock_settings.return_value.google_cloud_project = "test-project"
+            mock_settings.return_value.gcp_region = "us-central1"
+            mock_settings.return_value.admin_tokens = "test-token"
+            mock_settings.return_value.cloud_run_url = "https://api.nomadkaraoke.com"
+            from backend.services.worker_service import WorkerService
+            service = WorkerService()
+            service._tasks_client = mock_tasks_client
+            loop = asyncio.new_event_loop()
+            try:
+                assert loop.run_until_complete(service.schedule_gdrive_validation(
+                    brand_code="NOMAD-1955", expect_cdg=True, job_id="c6457055"))
+            finally:
+                loop.close()
+        body = mock_tasks_client.create_task.call_args.kwargs['task']['http_request']['body']
+        payload = json.loads(body)
+        assert payload["brand_code"] == "NOMAD-1955"
+        assert payload["expect_cdg"] is True
+        assert payload["job_id"] == "c6457055"
+        assert "scheduled_at" in payload
 
     def test_returns_false_on_error(self):
         """Test that scheduling failure returns False (non-fatal)."""

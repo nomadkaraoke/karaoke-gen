@@ -1189,8 +1189,11 @@ class VideoWorkerOrchestrator:
             # lyric-less releases legitimately ship no CDG).
             brand_code = self.result.brand_code
             expect_cdg = bool(self.result.final_karaoke_cdg_zip)
+            # job_id lets the delayed check skip the per-track test if the
+            # customer re-opened the track for editing (outputs deleted, brand
+            # code recycled) during the 5-min delay.
             success = await worker_service.schedule_gdrive_validation(
-                brand_code=brand_code, expect_cdg=expect_cdg
+                brand_code=brand_code, expect_cdg=expect_cdg, job_id=self.config.job_id
             )
             if success:
                 self.job_log.info("Scheduled delayed GDrive validation (5 min)")
