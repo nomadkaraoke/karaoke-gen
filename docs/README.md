@@ -16,6 +16,7 @@
   reviewed lyrics. See [MEDLEYS.md](MEDLEYS.md).
 - **Backend API**: https://api.nomadkaraoke.com - FastAPI on Cloud Run
 - **CLI Tools**: `karaoke-gen` (local), `karaoke-gen-remote` (cloud)
+- **Customer-facing explainer**: [HOW-WE-USE-AI.md](HOW-WE-USE-AI.md) answers "do you use AI?" with the whole pipeline in plain English. Link buyers/users to it; keep it in sync with the pipeline and with fiverrbot's triage prompt (§ Use of AI).
 
 ## Current State
 
