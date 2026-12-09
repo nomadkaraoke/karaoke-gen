@@ -37,6 +37,8 @@ Both CLIs produce identical outputs: 4K karaoke videos, CDG+MP3 packages, audio 
 - **Video Rendering**: High-quality 4K karaoke videos with customizable styles
 - **Multiple Outputs**: MP4 (4K lossless/lossy, 720p), MKV, CDG+MP3, TXT+MP3
 
+Wondering whether this uses AI, and how? See [Does Nomad Karaoke use AI?](docs/HOW-WE-USE-AI.md) for a plain-English walkthrough.
+
 ### Distribution Features
 - **YouTube Upload**: Automatic upload to your YouTube channel
 - **Dropbox Integration**: Organize output in brand-coded folders
