@@ -210,13 +210,14 @@ class TestThemeService:
         mock_storage.download_json.return_value = published
         assert service.is_published("default") is True
 
-    def test_upsert_metadata_creates_and_updates(self, mock_storage, sample_metadata):
-        mock_storage.download_json.return_value = sample_metadata
-        service = ThemeService(storage=mock_storage)
+    def test_upsert_metadata_creates_and_updates(self, sample_metadata):
+        from backend.tests.test_admin_theme_service import FakeStorage
+
+        storage = FakeStorage({"themes/_metadata.json": json.dumps(sample_metadata)})
+        service = ThemeService(storage=storage)
 
         entry = service.upsert_metadata("xmas", name="Christmas", description="Snow", published=False)
-        written = mock_storage.upload_json.call_args[0][1]
-        ids = {t["id"]: t for t in written["themes"]}
+        ids = {t["id"]: t for t in json.loads(storage.files["themes/_metadata.json"])["themes"]}
         # Legacy entries are written back with their explicit published flag.
         assert ids["nomad"]["published"] is True
         assert ids["default"]["published"] is False
@@ -224,10 +225,10 @@ class TestThemeService:
         assert ids["xmas"]["published"] is False
         assert entry.created_at is not None and entry.updated_at is not None
 
-        mock_storage.download_json.return_value = written
         service.upsert_metadata("xmas", published=True)
-        written = mock_storage.upload_json.call_args[0][1]
-        assert next(t for t in written["themes"] if t["id"] == "xmas")["published"] is True
+        ids = {t["id"]: t for t in json.loads(storage.files["themes/_metadata.json"])["themes"]}
+        assert ids["xmas"]["published"] is True
+        assert service.is_published("xmas") is True
 
     def test_upsert_metadata_rejects_unknown_field(self, mock_storage, sample_metadata):
         mock_storage.download_json.return_value = sample_metadata

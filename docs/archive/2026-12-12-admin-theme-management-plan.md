@@ -117,5 +117,14 @@ real use.
   now set `audio_progress`/`lyrics_progress` `*_complete` like the real ones, so admin
   regenerate-screens works on the local stack.
 - E2E: `frontend/e2e/local-stack/admin-themes.spec.ts` (create → edit → save → publish →
-  unpublish → apply to a job in review). No production E2E: every step writes; verify in prod by
-  hand after deploy (list shows only `nomad` publicly).
+  unpublish → apply to a job in review) and a read-only production spec
+  `frontend/e2e/production/admin-themes.spec.ts` (public list has no portal themes; admin list +
+  editor preview, nothing saved).
+- Review fixes: every registry write (`theme_service.update_registry`, also used by tenant
+  create/delete) is a generation-checked read-modify-write that retries on a concurrent change and
+  never writes after a failed read; a legacy registry's implied `published` flags are written out
+  before any change. Applying a theme clears the job's `color_overrides` (kept in
+  `state_data.dropped_color_overrides`) so later re-snapshots can't restore them. If screens can't
+  be regenerated right away, `theme_screens_stale` is set so the render regenerates them.
+  Failed/cancelled jobs just take the snapshot (a restart uses it). `translation-preview` is a
+  reserved theme id.

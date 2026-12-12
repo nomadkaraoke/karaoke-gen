@@ -2630,14 +2630,21 @@ async def apply_job_theme(
             regen = await _regenerate_screens_for(refreshed or job, job_manager, admin_email)
             response.screens_regenerating = regen.worker_triggered
             response.error = regen.error
-            response.message = (
-                "Title and end screens are being regenerated."
-                if regen.worker_triggered
-                else "The title and end screens couldn't be regenerated. Use Regen Screens to retry."
-            )
         except HTTPException as e:
             response.error = str(e.detail)
-            response.message = "The title and end screens couldn't be regenerated. Use Regen Screens to retry."
+        if response.screens_regenerating:
+            response.message = "Title and end screens are being regenerated."
+        else:
+            # Safety net: the render worker regenerates stale screens before rendering,
+            # so the video never goes out with the old theme's screens.
+            from backend.services.theme_change_service import THEME_SCREENS_STALE_KEY
+            await asyncio.to_thread(
+                job_manager.update_job, job_id, {f"state_data.{THEME_SCREENS_STALE_KEY}": True}
+            )
+            response.message = (
+                "The title and end screens couldn't be regenerated now; "
+                "they will be regenerated when the video renders."
+            )
     elif outcome == APPLY_AT_RENDER:
         response.message = "Title and end screens will be regenerated when the video renders."
     elif outcome == APPLY_NEEDS_RERENDER:

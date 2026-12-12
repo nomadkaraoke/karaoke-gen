@@ -9,6 +9,7 @@ Uses an in-memory fake StorageService so no GCS access is needed. Verifies:
 """
 import io
 import json
+from types import SimpleNamespace
 
 import pytest
 from google.api_core.exceptions import PreconditionFailed
@@ -30,11 +31,25 @@ class FakeStorage:
     def __init__(self):
         self.blobs: dict[str, bytes] = {}
         self.cache_control: dict[str, str | None] = {}
+        self.generations: dict[str, int] = {}
+        self.bucket = self  # get_blob() for generation-checked registry writes
+
+    def get_blob(self, path):
+        if path not in self.blobs:
+            return None
+        storage = self
+        return SimpleNamespace(
+            generation=self.generations.get(path, 1),
+            download_as_bytes=lambda **_: storage.blobs[path],
+        )
 
     def upload_json(self, path, data, if_generation_match=None):
         if if_generation_match == 0 and path in self.blobs:
             raise PreconditionFailed("exists")
+        if if_generation_match and self.generations.get(path, 1) != if_generation_match:
+            raise PreconditionFailed("generation mismatch")
         self.blobs[path] = json.dumps(data).encode()
+        self.generations[path] = self.generations.get(path, 1) + 1
         return path
 
     def download_json(self, path):

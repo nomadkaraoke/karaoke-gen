@@ -14,32 +14,69 @@ from backend.services.theme_preview_service import PreviewImages
 from backend.services.theme_service import ThemeService
 
 
+class FakeBlob:
+    def __init__(self, storage, path):
+        self.storage, self.path = storage, path
+        self.generation = storage.generations[path]
+
+    def download_as_bytes(self, if_generation_match=None, **_):
+        data = self.storage.files[self.path]
+        return data if isinstance(data, bytes) else data.encode()
+
+
+class FakeBucket:
+    def __init__(self, storage):
+        self.storage = storage
+
+    def get_blob(self, path):
+        if self.storage.fail_reads:
+            raise RuntimeError("GCS blip")
+        return FakeBlob(self.storage, path) if path in self.storage.files else None
+
+
 class FakeStorage:
-    """Dict-backed stand-in for StorageService (only the calls these paths use)."""
+    """Dict-backed stand-in for StorageService (only the calls these paths use),
+    with GCS-style generations so conditional writes can be tested."""
 
     def __init__(self, files=None):
         self.files = dict(files or {})
+        self.generations = {path: 1 for path in self.files}
+        self.bucket = FakeBucket(self)
+        self.fail_reads = False
+        # Called before each conditional write (simulate a concurrent writer).
+        self.before_write = None
+
+    def _put(self, path, data):
+        self.files[path] = data
+        self.generations[path] = self.generations.get(path, 0) + 1
 
     def download_json(self, path):
         if path not in self.files:
             raise FileNotFoundError(path)
         return json.loads(self.files[path])
 
-    def upload_json(self, path, data, **_):
-        self.files[path] = json.dumps(data, default=str)
+    def upload_json(self, path, data, if_generation_match=None, **_):
+        from google.api_core.exceptions import PreconditionFailed
+
+        if self.before_write:
+            hook, self.before_write = self.before_write, None
+            hook()
+        if if_generation_match is not None and self.generations.get(path, 0) != if_generation_match:
+            raise PreconditionFailed("generation mismatch")
+        self._put(path, json.dumps(data, default=str))
 
     def file_exists(self, path):
         return path in self.files
 
     def copy_blob(self, src, dst):
-        self.files[dst] = self.files[src]
+        self._put(dst, self.files[src])
         return dst
 
     def list_files(self, prefix):
         return [p for p in self.files if p.startswith(prefix)]
 
     def upload_fileobj(self, fileobj, path, content_type=None, cache_control=None):
-        self.files[path] = fileobj.read()
+        self._put(path, fileobj.read())
         return path
 
     def generate_signed_url(self, path, expiration_minutes=60):
@@ -116,6 +153,7 @@ def test_create_theme_duplicates_a_given_source(themes, storage):
     ({"name": "x" * 81}, svc.ThemeAdminError),
     ({"name": "Ok", "theme_id": "Bad Id"}, svc.ThemeAdminError),
     ({"name": "Nomad"}, svc.ThemeConflictError),  # slug collides with an existing theme
+    ({"name": "Ok", "theme_id": "translation-preview"}, svc.ThemeAdminError),  # shadowed by a route
     ({"name": "Ok", "source_theme_id": "missing"}, svc.ThemeMissingError),
 ])
 def test_create_theme_rejects(themes, storage, kwargs, error):
@@ -165,3 +203,58 @@ def test_write_preview_images_is_best_effort(themes, storage):
     with patch("backend.services.theme_preview_service.render_theme_preview", side_effect=RuntimeError("ffmpeg")):
         assert svc.write_preview_images("nomad", {}, storage=storage) is False
     assert "themes/nomad/preview.png" not in storage.files
+
+
+# ---------------------------------------------------------------------------
+# Registry writes (theme_service.update_registry)
+# ---------------------------------------------------------------------------
+
+def _registry(storage):
+    return {t["id"]: t for t in json.loads(storage.files["themes/_metadata.json"])["themes"]}
+
+
+def test_registry_read_failure_never_writes(themes, storage):
+    """A GCS blip on read must not write a registry that lost every other theme."""
+    storage.fail_reads = True
+    before = storage.files["themes/_metadata.json"]
+    with pytest.raises(RuntimeError):
+        themes.upsert_metadata("xmas", name="Christmas")
+    assert storage.files["themes/_metadata.json"] == before
+
+
+def test_registry_write_retries_on_concurrent_change(themes, storage):
+    """Another instance writes between our read and write: re-read, keep both changes."""
+    def concurrent_writer():
+        reg = json.loads(storage.files["themes/_metadata.json"])
+        reg["themes"].append({"id": "singa", "name": "Singa", "description": "", "published": False})
+        storage._put("themes/_metadata.json", json.dumps(reg))
+
+    storage.before_write = concurrent_writer
+    themes.upsert_metadata("xmas", name="Christmas")
+    reg = _registry(storage)
+    assert {"nomad", "default", "randy-vild", "singa", "xmas"} <= set(reg)
+
+
+def test_tenant_registration_keeps_legacy_flags(storage):
+    """Adding a tenant theme (with an explicit published=false) to a legacy registry
+    keeps nomad published: the legacy flags are written out first."""
+    from backend.services.tenant_admin_service import _register_theme_metadata, _unregister_theme_metadata
+
+    _register_theme_metadata(storage, "new-portal", "New Portal")
+    reg = _registry(storage)
+    assert reg["nomad"]["published"] is True
+    assert reg["default"]["published"] is False
+    assert reg["new-portal"]["published"] is False
+    _register_theme_metadata(storage, "new-portal", "New Portal")  # idempotent
+    assert len(_registry(storage)) == 4
+
+    _unregister_theme_metadata(storage, "new-portal")
+    assert "new-portal" not in _registry(storage)
+
+
+def test_registry_created_when_missing():
+    from backend.services.theme_service import update_registry
+
+    storage = FakeStorage()
+    update_registry(storage, lambda reg: reg["themes"].append({"id": "nomad", "name": "N", "description": ""}))
+    assert list(_registry(storage)) == ["nomad"]

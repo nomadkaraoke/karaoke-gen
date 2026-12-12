@@ -24,6 +24,8 @@ from backend.services.theme_service import THEMES_PREFIX, get_theme_service
 logger = logging.getLogger(__name__)
 
 THEME_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$")
+# Static routes under /api/themes/ that a theme id would be shadowed by.
+RESERVED_THEME_IDS = frozenset({"translation-preview"})
 PREVIEW_SIZE = (1920, 1080)
 THUMBNAIL_SIZE = (480, 270)
 # Copied from the source theme when a theme is created / duplicated.
@@ -103,7 +105,7 @@ def create_theme(
     require_theme(source)
 
     new_id = (theme_id or slugify_theme_id(name)).strip().lower()
-    if not THEME_ID_RE.match(new_id):
+    if not THEME_ID_RE.match(new_id) or new_id in RESERVED_THEME_IDS:
         raise ThemeAdminError(
             "Theme ids are 3-40 lowercase letters, digits and dashes, starting and ending with a letter or digit."
         )

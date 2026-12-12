@@ -273,9 +273,11 @@ APPLY_AT_RENDER = "screens_at_render"  # screens remade when the render starts
 APPLY_NEEDS_RERENDER = "needs_rerender"  # finished: re-render to update the videos
 
 _REVIEW_STATUSES = frozenset({JobStatus.AWAITING_REVIEW, JobStatus.IN_REVIEW})
-# Finished (or stopped) jobs: the snapshot is what a re-render / restart uses.
-_FINISHED_STATUSES = frozenset({JobStatus.COMPLETE, JobStatus.FAILED, JobStatus.CANCELLED})
-ADMIN_APPLY_STATUSES = REFRESHABLE_STATUSES | _FINISHED_STATUSES
+# Finished: the videos exist, so only a re-render shows the new theme.
+_FINISHED_STATUSES = frozenset({JobStatus.COMPLETE})
+# Stopped: the snapshot is what a restart (or a later re-render) uses.
+_STOPPED_STATUSES = frozenset({JobStatus.FAILED, JobStatus.CANCELLED})
+ADMIN_APPLY_STATUSES = REFRESHABLE_STATUSES | _FINISHED_STATUSES | _STOPPED_STATUSES
 
 
 class ThemeApplyError(Exception):
@@ -298,6 +300,12 @@ def apply_theme_to_job(job, theme_id: str, applied_by: str,
             "Wait for it to finish, then apply the theme and re-render."
         )
     update = snapshot_theme_update(job, theme_id, keep_color_overrides=False)
+    overrides = getattr(job, "color_overrides", None) or {}
+    if overrides:
+        # Clear them so no later re-snapshot (bulk search, re-render, Edit)
+        # quietly puts them back; keep a record of what the customer picked.
+        update["color_overrides"] = {}
+        update["state_data.dropped_color_overrides"] = overrides
     if status in _REVIEW_STATUSES:
         outcome = APPLY_REGENERATE_SCREENS
     elif status in _SCREENS_MADE_STATUSES:

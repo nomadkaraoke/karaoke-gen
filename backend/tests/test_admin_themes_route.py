@@ -174,7 +174,8 @@ def snapshot():
     (JobStatus.IN_REVIEW, change.APPLY_REGENERATE_SCREENS, False),
     (JobStatus.GENERATING_SCREENS, change.APPLY_AT_RENDER, True),
     (JobStatus.COMPLETE, change.APPLY_NEEDS_RERENDER, False),
-    (JobStatus.FAILED, change.APPLY_NEEDS_RERENDER, False),
+    (JobStatus.FAILED, change.APPLY_SNAPSHOT_ONLY, False),  # a restart uses the snapshot
+    (JobStatus.CANCELLED, change.APPLY_SNAPSHOT_ONLY, False),
 ])
 def test_apply_theme_outcomes(snapshot, status, outcome, stale):
     snap, update = snapshot
@@ -184,6 +185,9 @@ def test_apply_theme_outcomes(snapshot, status, outcome, stale):
     assert fields["theme_id"] == "xmas"
     assert (f"state_data.{change.THEME_SCREENS_STALE_KEY}" in fields) is stale
     assert update.call_args.args[3] == {status}
+    # The customer's colours are cleared (kept aside) so no later re-snapshot restores them.
+    assert fields["color_overrides"] == {}
+    assert fields["state_data.dropped_color_overrides"] == {"title_color": "#ff0000"}
 
 
 def test_apply_theme_refuses_while_rendering(snapshot):
@@ -237,13 +241,21 @@ def test_apply_endpoint_regenerates_screens_in_review(client, apply_env):
     regen_fn.assert_awaited_once()
 
 
-def test_apply_endpoint_regen_failure_still_reports_applied(client, apply_env):
+@pytest.mark.parametrize("regen", [
+    AsyncMock(side_effect=HTTPException(status_code=400, detail="Audio not complete")),
+    AsyncMock(return_value=admin.RegenerateScreensResponse(
+        status="error", job_id="j1", message="x", previous_screens_deleted=True, worker_triggered=False,
+        error="Audio not complete")),
+])
+def test_apply_endpoint_regen_failure_flags_screens_for_render(client, apply_env, regen):
+    """If the screens can't be remade now, the render worker remakes them (stale flag)."""
+    _, jm = apply_env
     with patch.object(change, "apply_theme_to_job", return_value=change.APPLY_REGENERATE_SCREENS), \
-         patch.object(admin, "_regenerate_screens_for",
-                      AsyncMock(side_effect=HTTPException(status_code=400, detail="Audio not complete"))):
+         patch.object(admin, "_regenerate_screens_for", regen):
         resp = client().post("/api/admin/jobs/j1/theme", json={"theme_id": "xmas"})
     assert resp.status_code == 200
     assert resp.json()["screens_regenerating"] is False and resp.json()["error"] == "Audio not complete"
+    jm.update_job.assert_called_once_with("j1", {f"state_data.{change.THEME_SCREENS_STALE_KEY}": True})
 
 
 def test_apply_endpoint_complete_needs_rerender(client, apply_env):
