@@ -2362,11 +2362,45 @@ async def _regenerate_screens_for(
             detail="Lyrics processing must be complete before regenerating screens"
         )
 
+    # Claim the job first: move it to lyrics_complete only if it's still in the
+    # status we read (a customer may have just submitted review). Store the
+    # original status so the screens worker restores it after the regen. The
+    # regen uses the job's current style, so any theme-stale flag is cleared.
+    from google.cloud.firestore_v1 import DELETE_FIELD, ArrayUnion
+    from backend.services.theme_change_service import THEME_SCREENS_STALE_KEY
+    from backend.services.theme_rerender_service import RerenderConflictError, claim_for_rerender
+
+    original_status = job.status.value if hasattr(job.status, "value") else str(job.status)
+    try:
+        await asyncio.to_thread(
+            claim_for_rerender,
+            job_manager.firestore.db,
+            job_id,
+            {
+                "status": JobStatus.LYRICS_COMPLETE.value,
+                "state_data.screens_progress": DELETE_FIELD,
+                "state_data.audio_complete": True,
+                "state_data.lyrics_complete": True,
+                "state_data.regen_restore_status": original_status,
+                f"state_data.{THEME_SCREENS_STALE_KEY}": DELETE_FIELD,
+                "timeline": ArrayUnion([{
+                    "status": original_status,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "message": f"Admin {admin_email} triggered screen regeneration (will restore to {original_status})"
+                }]),
+            },
+            {original_status},
+        )
+    except RerenderConflictError:
+        raise HTTPException(
+            status_code=409,
+            detail="The job changed status before the screens could be regenerated. Reload and try again.",
+        )
+
     # Delete existing screen files from GCS
     storage = StorageService()
     screens_deleted = False
     try:
-        # Delete screen video and image files
         screen_paths = [
             f"jobs/{job_id}/screens/title.mov",
             f"jobs/{job_id}/screens/title.jpg",
@@ -2384,27 +2418,6 @@ async def _regenerate_screens_for(
         logger.info(f"Admin {admin_email} deleted existing screens for job {job_id}")
     except Exception as e:
         logger.warning(f"Error deleting screens for job {job_id}: {e}")
-
-    # Clear screens_progress to allow worker to run
-    from google.cloud.firestore_v1 import DELETE_FIELD, ArrayUnion
-    db = job_manager.firestore.db
-    job_ref = db.collection("jobs").document(job_id)
-
-    # Set status to lyrics_complete so screens worker can transition to generating_screens.
-    # Store original status so the worker can restore it after regen instead of going to awaiting_review.
-    original_status = job.status
-    job_ref.update({
-        "status": JobStatus.LYRICS_COMPLETE.value,
-        "state_data.screens_progress": DELETE_FIELD,
-        "state_data.audio_complete": True,
-        "state_data.lyrics_complete": True,
-        "state_data.regen_restore_status": original_status,
-        "timeline": ArrayUnion([{
-            "status": original_status,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "message": f"Admin {admin_email} triggered screen regeneration (will restore to {original_status})"
-        }])
-    })
 
     # Trigger screens worker
     worker_triggered = False
@@ -2637,12 +2650,8 @@ async def apply_job_theme(
         if response.screens_regenerating:
             response.message = "Title and end screens are being regenerated."
         else:
-            # Safety net: the render worker regenerates stale screens before rendering,
-            # so the video never goes out with the old theme's screens.
-            from backend.services.theme_change_service import THEME_SCREENS_STALE_KEY
-            await asyncio.to_thread(
-                job_manager.update_job, job_id, {f"state_data.{THEME_SCREENS_STALE_KEY}": True}
-            )
+            # The apply already flagged the screens stale (same guarded write as the
+            # style), so the render worker regenerates them before rendering.
             response.message = (
                 "The title and end screens couldn't be regenerated now; "
                 "they will be regenerated when the video renders."

@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 def main():
     """Verify all themes in GCS are complete."""
     theme_service = ThemeService()
-    themes = theme_service.list_themes()
+    themes = theme_service.list_themes(include_unpublished=True)
 
     logger.info(f"Checking {len(themes)} themes...")
     logger.info("")

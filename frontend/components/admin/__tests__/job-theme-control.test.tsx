@@ -44,9 +44,11 @@ it("lists every theme and applies the chosen one", async () => {
   render(<JobThemeControl job={job("awaiting_review")} onApplied={onApplied} />)
   const select = await screen.findByLabelText("Theme")
   await waitFor(() => expect(select).not.toBeDisabled())
-  expect(screen.queryByTestId("apply-theme")).toBeNull()
+  // The current theme can be reapplied (to pick up edits made since)
+  expect(screen.getByTestId("apply-theme")).toHaveTextContent("Reapply")
 
   fireEvent.change(select, { target: { value: "xmas" } })
+  expect(screen.getByTestId("apply-theme")).toHaveTextContent("Apply")
   await act(async () => { fireEvent.click(screen.getByTestId("apply-theme")) })
   expect(mockApply).toHaveBeenCalledWith("a3274203", "xmas")
   expect(onApplied).toHaveBeenCalled()
@@ -58,14 +60,33 @@ it("offers a re-render for a finished job, without emailing by default", async (
   mockApply.mockResolvedValue({ outcome: "needs_rerender", message: "Theme applied.", screens_regenerating: false,
     needs_rerender: true })
   mockRerender.mockResolvedValue({})
-  render(<JobThemeControl job={job("complete")} onApplied={jest.fn()} />)
+  const onApplied = jest.fn()
+  render(<JobThemeControl job={job("complete")} onApplied={onApplied} />)
   const select = await screen.findByLabelText("Theme")
   await waitFor(() => expect(select).not.toBeDisabled())
   fireEvent.change(select, { target: { value: "xmas" } })
   await act(async () => { fireEvent.click(screen.getByTestId("apply-theme")) })
   expect(await screen.findByText("Re-render with the new theme?")).toBeInTheDocument()
+  // The job isn't reloaded while the dialog is open (the reload unmounts this control)
+  expect(onApplied).not.toHaveBeenCalled()
   await act(async () => { fireEvent.click(screen.getByTestId("confirm-theme-rerender")) })
   expect(mockRerender).toHaveBeenCalledWith("a3274203", false)
+  expect(onApplied).toHaveBeenCalledTimes(1)
+})
+
+it("reapplies the current theme, and 'Not now' still reloads the job", async () => {
+  const onApplied = jest.fn()
+  mockApply.mockResolvedValue({ outcome: "needs_rerender", message: "Re-render the job to update its videos.",
+    screens_regenerating: false, needs_rerender: true })
+  render(<JobThemeControl job={job("complete", "xmas")} onApplied={onApplied} />)
+  const select = await screen.findByLabelText("Theme")
+  await waitFor(() => expect(select).not.toBeDisabled())
+  await act(async () => { fireEvent.click(screen.getByTestId("apply-theme")) })
+  expect(mockApply).toHaveBeenCalledWith("a3274203", "xmas")
+  await screen.findByText("Re-render with the new theme?")
+  fireEvent.click(screen.getByRole("button", { name: "Not now" }))
+  expect(onApplied).toHaveBeenCalledTimes(1)
+  expect(mockRerender).not.toHaveBeenCalled()
 })
 
 it("reports an apply failure", async () => {
@@ -85,4 +106,5 @@ it("keeps an unknown current theme selectable", async () => {
   const select = await screen.findByLabelText("Theme") as HTMLSelectElement
   await waitFor(() => expect(select).not.toBeDisabled())
   expect(select.value).toBe("old-theme")
+  expect(screen.queryByTestId("apply-theme")).toBeNull() // nothing to reapply
 })

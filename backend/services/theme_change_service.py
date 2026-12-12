@@ -307,6 +307,10 @@ def apply_theme_to_job(job, theme_id: str, applied_by: str,
         update["color_overrides"] = {}
         update["state_data.dropped_color_overrides"] = overrides
     if status in _REVIEW_STATUSES:
+        # Flag in the same guarded write as the style: if the customer submits
+        # review before the screens are remade, the render regenerates them first.
+        # A successful regeneration clears the flag.
+        update[f"state_data.{THEME_SCREENS_STALE_KEY}"] = True
         outcome = APPLY_REGENERATE_SCREENS
     elif status in _SCREENS_MADE_STATUSES:
         update[f"state_data.{THEME_SCREENS_STALE_KEY}"] = True
@@ -321,6 +325,15 @@ def apply_theme_to_job(job, theme_id: str, applied_by: str,
         "message": f"Admin {applied_by} applied theme '{theme_id}'",
     }])
     if not _update_if_status(job_manager, job.job_id, update, {status}):
+        # The style copy was already overwritten (it lives at a fixed path the job
+        # points to): put the job's own theme back so what renders matches the
+        # theme the job still records.
+        previous = getattr(job, "theme_id", None)
+        if previous:
+            try:
+                snapshot_theme_update(job, previous)
+            except Exception:
+                logger.exception(f"[job:{job.job_id}] Couldn't restore theme '{previous}' after a lost apply")
         raise ThemeApplyError("The job changed status while the theme was being applied. Try again.")
     logger.info(f"[job:{job.job_id}] Admin {applied_by} applied theme '{theme_id}' ({outcome})")
     return outcome

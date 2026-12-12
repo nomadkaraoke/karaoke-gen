@@ -170,8 +170,10 @@ def snapshot():
 
 @pytest.mark.parametrize("status,outcome,stale", [
     (JobStatus.TRANSCRIBING, change.APPLY_SNAPSHOT_ONLY, False),
-    (JobStatus.AWAITING_REVIEW, change.APPLY_REGENERATE_SCREENS, False),
-    (JobStatus.IN_REVIEW, change.APPLY_REGENERATE_SCREENS, False),
+    # Flagged in the guarded write: if review is submitted before the screens are
+    # remade, the render remakes them. A successful regeneration clears the flag.
+    (JobStatus.AWAITING_REVIEW, change.APPLY_REGENERATE_SCREENS, True),
+    (JobStatus.IN_REVIEW, change.APPLY_REGENERATE_SCREENS, True),
     (JobStatus.GENERATING_SCREENS, change.APPLY_AT_RENDER, True),
     (JobStatus.COMPLETE, change.APPLY_NEEDS_RERENDER, False),
     (JobStatus.FAILED, change.APPLY_SNAPSHOT_ONLY, False),  # a restart uses the snapshot
@@ -197,11 +199,14 @@ def test_apply_theme_refuses_while_rendering(snapshot):
     snap.assert_not_called()
 
 
-def test_apply_theme_reports_a_race(snapshot):
-    _, update = snapshot
+def test_apply_theme_reports_a_race_and_restores_the_old_style(snapshot):
+    snap, update = snapshot
     update.return_value = False
     with pytest.raises(change.ThemeApplyError, match="changed status"):
         change.apply_theme_to_job(_job(JobStatus.COMPLETE), "xmas", "a", MagicMock())
+    # The job's own theme (with its colours) is copied back over the new style.
+    assert snap.call_args_list[-1].args[1] == "nomad"
+    assert snap.call_args_list[-1].kwargs == {}
 
 
 def test_snapshot_can_drop_color_overrides():
@@ -247,15 +252,17 @@ def test_apply_endpoint_regenerates_screens_in_review(client, apply_env):
         status="error", job_id="j1", message="x", previous_screens_deleted=True, worker_triggered=False,
         error="Audio not complete")),
 ])
-def test_apply_endpoint_regen_failure_flags_screens_for_render(client, apply_env, regen):
-    """If the screens can't be remade now, the render worker remakes them (stale flag)."""
+def test_apply_endpoint_regen_failure_leaves_screens_to_the_render(client, apply_env, regen):
+    """If the screens can't be remade now, the stale flag the apply set stays, so
+    the render worker remakes them; no second, unguarded write."""
     _, jm = apply_env
     with patch.object(change, "apply_theme_to_job", return_value=change.APPLY_REGENERATE_SCREENS), \
          patch.object(admin, "_regenerate_screens_for", regen):
         resp = client().post("/api/admin/jobs/j1/theme", json={"theme_id": "xmas"})
     assert resp.status_code == 200
     assert resp.json()["screens_regenerating"] is False and resp.json()["error"] == "Audio not complete"
-    jm.update_job.assert_called_once_with("j1", {f"state_data.{change.THEME_SCREENS_STALE_KEY}": True})
+    jm.update_job.assert_not_called()
+    assert "when the video renders" in resp.json()["message"]
 
 
 def test_apply_endpoint_complete_needs_rerender(client, apply_env):

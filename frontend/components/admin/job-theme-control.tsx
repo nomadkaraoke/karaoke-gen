@@ -52,7 +52,7 @@ export function JobThemeControl({ job, onApplied }: JobThemeControlProps) {
   }, [])
 
   const apply = async () => {
-    if (!selected || selected === current) return
+    if (!selected) return
     setApplying(true)
     try {
       const result = await adminThemesApi.applyToJob(job.job_id, selected)
@@ -61,10 +61,13 @@ export function JobThemeControl({ job, onApplied }: JobThemeControlProps) {
         description: result.error ? `${result.message} ${result.error}` : result.message,
         variant: result.error ? "destructive" : "default",
       })
-      onApplied()
       if (result.needs_rerender) {
+        // Reload the job only once the dialog closes: the reload unmounts this
+        // control (and the dialog with it) while the job page shows its spinner.
         setNotifyCustomer(false)
         setRerenderOpen(true)
+      } else {
+        onApplied()
       }
     } catch (err: any) {
       toast({ title: "Couldn't apply the theme", description: err?.message, variant: "destructive" })
@@ -78,8 +81,7 @@ export function JobThemeControl({ job, onApplied }: JobThemeControlProps) {
     try {
       await adminApi.rerenderJob(job.job_id, notifyCustomer)
       toast({ title: "Re-render started", description: "The videos will be replaced when it finishes." })
-      setRerenderOpen(false)
-      onApplied()
+      closeRerender()
     } catch (err: any) {
       toast({ title: "Couldn't start the re-render", description: err?.message, variant: "destructive" })
     } finally {
@@ -87,7 +89,14 @@ export function JobThemeControl({ job, onApplied }: JobThemeControlProps) {
     }
   }
 
+  const closeRerender = () => {
+    setRerenderOpen(false)
+    onApplied()
+  }
+
   const known = themes?.some((t) => t.id === current)
+  // Apply / Reapply only for a theme that exists (not an unknown current id).
+  const selectedExists = !!themes?.some((t) => t.id === selected)
   return (
     <div className="flex items-center gap-2" data-testid="job-theme-control">
       <span className="text-[10px] font-medium text-muted-foreground uppercase w-20 shrink-0">Theme</span>
@@ -107,14 +116,22 @@ export function JobThemeControl({ job, onApplied }: JobThemeControlProps) {
             {themes?.map((t) => <option key={t.id} value={t.id}>{themeOptionLabel(t)}</option>)}
           </select>
         )}
-        {selected !== current && (
-          <Button size="sm" className="h-6 px-2 text-xs" onClick={apply} disabled={applying} data-testid="apply-theme">
-            {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : "Apply"}
+        {selectedExists && (
+          <Button
+            size="sm"
+            variant={selected === current ? "ghost" : "default"}
+            className="h-6 px-2 text-xs"
+            onClick={apply}
+            disabled={applying}
+            title={selected === current ? "Copy the theme's latest version onto this job" : undefined}
+            data-testid="apply-theme"
+          >
+            {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : selected === current ? "Reapply" : "Apply"}
           </Button>
         )}
       </div>
 
-      <Dialog open={rerenderOpen} onOpenChange={(o) => !rerendering && setRerenderOpen(o)}>
+      <Dialog open={rerenderOpen} onOpenChange={(o) => { if (!o && !rerendering) closeRerender() }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Re-render with the new theme?</DialogTitle>
@@ -131,7 +148,7 @@ export function JobThemeControl({ job, onApplied }: JobThemeControlProps) {
             </Label>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setRerenderOpen(false)} disabled={rerendering}>Not now</Button>
+            <Button variant="ghost" onClick={closeRerender} disabled={rerendering}>Not now</Button>
             <Button onClick={rerender} disabled={rerendering} data-testid="confirm-theme-rerender">
               {rerendering ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Starting</> : "Re-render"}
             </Button>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { adminThemesApi, type AdminThemeSummary } from "@/lib/api"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -29,7 +29,10 @@ export default function AdminThemesPage() {
   const { toast } = useToast()
   const [themes, setThemes] = useState<AdminThemeSummary[] | null>(null)
   const [loading, setLoading] = useState(false)
-  const [togglingId, setTogglingId] = useState<string | null>(null)
+  // Themes with a publish/unpublish request in flight (one at a time per theme).
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set())
+  // Bumped by every change, so a list read that started earlier can't overwrite it.
+  const changeSeq = useRef(0)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [createName, setCreateName] = useState("")
@@ -39,8 +42,10 @@ export default function AdminThemesPage() {
 
   const load = useCallback(async () => {
     setLoading(true)
+    const seq = changeSeq.current
     try {
-      setThemes(await adminThemesApi.list())
+      const list = await adminThemesApi.list()
+      if (seq === changeSeq.current) setThemes(list)
     } catch (err: any) {
       toast({ title: "Couldn't load themes", description: err?.message, variant: "destructive" })
     } finally {
@@ -82,9 +87,11 @@ export default function AdminThemesPage() {
   }
 
   const togglePublished = async (theme: AdminThemeSummary, published: boolean) => {
-    setTogglingId(theme.id)
+    changeSeq.current += 1
+    setPendingIds((ids) => new Set(ids).add(theme.id))
     try {
       const updated = await adminThemesApi.update(theme.id, { published })
+      changeSeq.current += 1
       setThemes((list) => list?.map((t) => (t.id === theme.id ? { ...t, ...updated } : t)) ?? null)
       toast({
         title: published ? `${theme.name} is published` : `${theme.name} is unpublished`,
@@ -95,7 +102,11 @@ export default function AdminThemesPage() {
     } catch (err: any) {
       toast({ title: "Couldn't update the theme", description: err?.message, variant: "destructive" })
     } finally {
-      setTogglingId(null)
+      setPendingIds((ids) => {
+        const next = new Set(ids)
+        next.delete(theme.id)
+        return next
+      })
     }
   }
 
@@ -159,7 +170,7 @@ export default function AdminThemesPage() {
                         <label className="flex items-center gap-2 text-sm">
                           <Switch
                             checked={theme.published}
-                            disabled={togglingId === theme.id || (theme.is_default && theme.published)}
+                            disabled={pendingIds.has(theme.id) || (theme.is_default && theme.published)}
                             onCheckedChange={(v) => togglePublished(theme, v)}
                             aria-label={`Publish ${theme.name}`}
                             data-testid={`publish-${theme.id}`}

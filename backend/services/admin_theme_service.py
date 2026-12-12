@@ -44,18 +44,43 @@ class ThemeMissingError(ThemeAdminError):
     """No such theme."""
 
 
-def tenant_theme_owners(storage: Optional[StorageService] = None) -> Dict[str, str]:
+def tenant_theme_owners(storage: Optional[StorageService] = None, *, strict: bool = False) -> Dict[str, str]:
     """{theme_id: tenant name} for themes that are a portal's own theme.
 
     A portal owns a theme only when the theme is named after it (the admin
     tenant console creates them that way); a portal that uses a shared theme
-    such as ``nomad`` doesn't own it.
+    such as ``nomad`` doesn't own it. ``strict``: raise if any tenant config
+    can't be read (an unreadable config could be the owner), instead of
+    skipping it as the admin list does.
     """
+    if strict:
+        return _strict_tenant_theme_owners(storage or StorageService())
     owners: Dict[str, str] = {}
     for tenant in list_tenants(storage):
         theme_id = tenant.get("locked_theme") or tenant.get("theme_id") or tenant.get("id")
         if theme_id and theme_id == tenant.get("id"):
             owners[str(theme_id)] = str(tenant.get("name") or tenant.get("id"))
+    return owners
+
+
+def _strict_tenant_theme_owners(storage: StorageService) -> Dict[str, str]:
+    from backend.services.tenant_service import TENANTS_PREFIX
+
+    owners: Dict[str, str] = {}
+    for path in storage.list_files(f"{TENANTS_PREFIX}/"):
+        if not path.endswith("/config.json"):
+            continue
+        try:
+            data = storage.download_json(path)
+        except Exception as exc:
+            raise ThemeAdminError(
+                "Couldn't read every portal's settings to check who owns this theme. Try again."
+            ) from exc
+        tenant_id = data.get("id") or path.split("/")[-2]
+        defaults = data.get("defaults") or {}
+        theme_id = defaults.get("locked_theme") or defaults.get("theme_id") or tenant_id
+        if theme_id == tenant_id:
+            owners[str(theme_id)] = str(data.get("name") or tenant_id)
     return owners
 
 
@@ -109,26 +134,56 @@ def create_theme(
         raise ThemeAdminError(
             "Theme ids are 3-40 lowercase letters, digits and dashes, starting and ending with a letter or digit."
         )
-    if theme_service.get_metadata(new_id, force_refresh=True) is not None or storage.file_exists(
-        f"{THEMES_PREFIX}/{new_id}/style_params.json"
-    ):
+    if storage.file_exists(f"{THEMES_PREFIX}/{new_id}/style_params.json"):
         raise ThemeConflictError(f"A theme with id '{new_id}' already exists.")
+    # Reserve the id atomically (generation-checked registry write) before any
+    # file is written, so two creates of the same id can't both succeed.
+    _reserve_theme_id(storage, new_id, name=name, description=(description or "").strip()[:300])
 
     src_prefix = f"{THEMES_PREFIX}/{source}/"
     dst_prefix = f"{THEMES_PREFIX}/{new_id}/"
-    for filename in _THEME_FILES:
-        if storage.file_exists(f"{src_prefix}{filename}"):
-            storage.copy_blob(f"{src_prefix}{filename}", f"{dst_prefix}{filename}")
-    for path in storage.list_files(f"{src_prefix}assets/"):
-        basename = path.rsplit("/", 1)[-1]
-        if basename:
-            storage.copy_blob(path, f"{dst_prefix}assets/{basename}")
+    try:
+        for filename in _THEME_FILES:
+            if storage.file_exists(f"{src_prefix}{filename}"):
+                storage.copy_blob(f"{src_prefix}{filename}", f"{dst_prefix}{filename}")
+        for path in storage.list_files(f"{src_prefix}assets/"):
+            basename = path.rsplit("/", 1)[-1]
+            if basename:
+                storage.copy_blob(path, f"{dst_prefix}assets/{basename}")
+    except Exception:
+        # Roll back this attempt so the id can be used again.
+        logger.exception(f"Creating theme '{new_id}' failed while copying '{source}'; rolling back")
+        try:
+            storage.delete_folder(dst_prefix)
+        finally:
+            from backend.services.tenant_admin_service import _unregister_theme_metadata
 
-    theme_service.upsert_metadata(
-        new_id, name=name, description=(description or "").strip()[:300], published=False, is_default=False
-    )
+            _unregister_theme_metadata(storage, new_id)
+            theme_service.invalidate_cache()
+        raise
+
     logger.info(f"Created theme '{new_id}' from '{source}'")
     return new_id
+
+
+def _reserve_theme_id(storage: StorageService, theme_id: str, *, name: str, description: str) -> None:
+    """Add an unpublished registry entry for ``theme_id``; 409 if it already exists."""
+    from datetime import datetime, timezone
+
+    from backend.services.theme_service import update_registry
+
+    def mutate(registry: Dict) -> None:
+        themes = registry.setdefault("themes", [])
+        if any(t.get("id") == theme_id for t in themes):
+            raise ThemeConflictError(f"A theme with id '{theme_id}' already exists.")
+        now = datetime.now(timezone.utc).isoformat()
+        themes.append({
+            "id": theme_id, "name": name, "description": description, "is_default": False,
+            "published": False, "created_at": now, "updated_at": now,
+        })
+
+    update_registry(storage, mutate)
+    get_theme_service().invalidate_cache()
 
 
 def update_theme_details(
@@ -151,7 +206,7 @@ def update_theme_details(
         fields["description"] = description.strip()[:300]
     if published is not None:
         theme_service = get_theme_service()
-        if published and theme_id in tenant_theme_owners(storage):
+        if published and theme_id in tenant_theme_owners(storage, strict=True):
             raise ThemeAdminError("A portal's own theme can't be published. Duplicate it to make a public copy.")
         if not published and theme_id == theme_service.get_default_theme_id():
             raise ThemeAdminError("The default theme can't be unpublished.")

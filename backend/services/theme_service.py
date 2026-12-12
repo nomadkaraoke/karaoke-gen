@@ -469,11 +469,13 @@ class ThemeService:
         return found
 
     def is_published(self, theme_id: str) -> bool:
-        """True if customers may pick ``theme_id`` (fresh read for unpublished,
-        so a theme just published on another instance is accepted)."""
-        meta = self.get_metadata(theme_id)
-        if meta is not None and not meta.published:
-            meta = self.get_metadata(theme_id, force_refresh=True)
+        """True if customers may pick ``theme_id``.
+
+        Always reads the registry fresh: the cache is per instance, so a theme
+        unpublished on another instance must stop being accepted right away. Only
+        job creation with a non-default, non-tenant theme asks, so this is rare.
+        """
+        meta = self.get_metadata(theme_id, force_refresh=True)
         return bool(meta and meta.published)
 
     def upsert_metadata(self, theme_id: str, **fields: Any) -> ThemeMetadata:

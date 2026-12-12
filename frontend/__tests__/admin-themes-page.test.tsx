@@ -87,3 +87,16 @@ it("duplicate pre-fills the copy and edit opens the editor", async () => {
   fireEvent.click(screen.getByText("close editor"))
   expect(screen.queryByTestId("editor")).toBeNull()
 })
+
+it("a list reload that started before a publish can't undo it", async () => {
+  let resolveSlowList: (v: unknown) => void = () => {}
+  render(<AdminThemesPage />)
+  await screen.findByText("Classic")
+  // A reload starts (slow), then a publish completes, then the stale reload lands.
+  list.mockImplementationOnce(() => new Promise((r) => { resolveSlowList = r }))
+  fireEvent.click(screen.getByLabelText("Reload themes"))
+  update.mockResolvedValue({ ...THEMES[1], published: true })
+  await act(async () => { fireEvent.click(screen.getByTestId("publish-default")) })
+  await act(async () => { resolveSlowList(THEMES) })
+  expect(screen.getByTestId("publish-default")).toHaveAttribute("data-state", "checked")
+})

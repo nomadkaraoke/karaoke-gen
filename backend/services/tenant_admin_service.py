@@ -491,7 +491,17 @@ def create_tenant(
             storage.upload_json(config_path, config.model_dump(mode="json"))
     except Exception:
         # Roll back the reservation so a failed create doesn't leave a
-        # half-provisioned tenant behind.
+        # half-provisioned tenant behind. The theme folder didn't exist before
+        # this attempt (checked above), so its files are this attempt's: remove
+        # them too, or a retry with the same id would hit "theme already exists".
+        try:
+            storage.delete_folder(f"{THEMES_PREFIX}/{theme_id}/")
+        except Exception:  # pragma: no cover - best effort
+            logger.warning(f"Failed to remove theme files of failed tenant create '{tenant_id}'")
+        try:
+            _unregister_theme_metadata(storage, theme_id)
+        except Exception:  # pragma: no cover - best effort
+            logger.warning(f"Failed to unregister theme of failed tenant create '{tenant_id}'")
         try:
             storage.delete_file(config_path, ignore_missing=True)
         except Exception:  # pragma: no cover - best effort

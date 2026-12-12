@@ -63,7 +63,8 @@ def client(admin_auth_result):
          patch("google.auth.default", return_value=(mock_creds, "test-project")), \
          patch("backend.api.routes.admin.JobManager", return_value=mock_job_manager), \
          patch("backend.api.routes.admin.StorageService", return_value=mock_storage), \
-         patch("backend.services.worker_service.get_worker_service", return_value=mock_worker_service):
+         patch("backend.services.worker_service.get_worker_service", return_value=mock_worker_service), \
+         patch("backend.services.theme_rerender_service.claim_for_rerender") as mock_claim:
         from backend.api.routes.admin import router
         from backend.api.dependencies import require_admin
 
@@ -73,6 +74,7 @@ def client(admin_auth_result):
 
         test_client = TestClient(app)
         test_client.mock_job_manager = mock_job_manager  # expose for per-test config
+        test_client.mock_claim = mock_claim
         yield test_client
 
 
@@ -91,6 +93,22 @@ class TestRegenerateScreensStateValidation:
         data = response.json()
         assert data["status"] == "success"
         assert data["worker_triggered"] is True
+        # The status change is a guarded claim on the status that was read.
+        _db, job_id, update, allowed = client.mock_claim.call_args.args
+        assert job_id == "8e9df2c1" and allowed == {"in_review"}
+        assert update["status"] == "lyrics_complete"
+        assert update["state_data.regen_restore_status"] == "in_review"
+
+    def test_job_that_moved_on_returns_409_and_keeps_screens(self, client):
+        """A customer submitting review meanwhile must not be undone."""
+        from backend.services.theme_rerender_service import RerenderConflictError
+
+        client.mock_job_manager.get_job.return_value = _make_job("in_review")
+        client.mock_claim.side_effect = RerenderConflictError("moved on")
+        with patch("backend.api.routes.admin.StorageService") as storage_cls:
+            response = client.post("/api/admin/jobs/8e9df2c1/regenerate-screens")
+        assert response.status_code == 409
+        storage_cls.return_value.delete_file.assert_not_called()
 
     def test_disallowed_state_returns_400(self, client):
         """A genuinely-invalid state (e.g. mid-rendering) still returns 400."""

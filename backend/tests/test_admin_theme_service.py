@@ -107,6 +107,13 @@ def storage():
         "themes/nomad/assets/bg.png": b"png",
         "themes/nomad/assets/A.ttf": b"font",
         "themes/randy-vild/style_params.json": json.dumps({"intro": {}}),
+        "tenants/randy-vild/config.json": json.dumps({
+            "id": "randy-vild", "name": "Randy Vild",
+            "defaults": {"theme_id": "randy-vild", "locked_theme": "randy-vild"},
+        }),
+        "tenants/shared-portal/config.json": json.dumps({
+            "id": "shared-portal", "name": "Shared", "defaults": {"theme_id": "nomad"},
+        }),
     })
 
 
@@ -166,14 +173,14 @@ def test_slugify_short_names():
     assert svc.slugify_theme_id("  Halloween 2026  ") == "halloween-2026"
 
 
-def test_publish_rules(themes):
-    svc.update_theme_details("default", published=True, name="Classic black")
+def test_publish_rules(themes, storage):
+    svc.update_theme_details("default", published=True, name="Classic black", storage=storage)
     meta = themes.get_metadata("default")
     assert meta.published is True and meta.name == "Classic black"
     assert [t.id for t in themes.list_themes()] == ["nomad", "default"]
 
     with pytest.raises(svc.ThemeAdminError, match="portal"):
-        svc.update_theme_details("randy-vild", published=True)
+        svc.update_theme_details("randy-vild", published=True, storage=storage)
     with pytest.raises(svc.ThemeAdminError, match="default theme"):
         svc.update_theme_details("nomad", published=False)
     with pytest.raises(svc.ThemeMissingError):
@@ -258,3 +265,43 @@ def test_registry_created_when_missing():
     storage = FakeStorage()
     update_registry(storage, lambda reg: reg["themes"].append({"id": "nomad", "name": "N", "description": ""}))
     assert list(_registry(storage)) == ["nomad"]
+
+
+def test_publish_refused_when_a_portal_config_is_unreadable(themes, storage):
+    """An unreadable portal config might be the owner: refuse rather than publish."""
+    storage.files["tenants/broken/config.json"] = "{not json"
+    with pytest.raises(svc.ThemeAdminError, match="Try again"):
+        svc.update_theme_details("default", published=True, storage=storage)
+    assert themes.get_metadata("default").published is False
+
+
+def test_create_reserves_the_id_atomically(themes, storage):
+    """A concurrent create of the same id loses with a conflict, before copying anything."""
+    def other_create():
+        reg = json.loads(storage.files["themes/_metadata.json"])
+        reg["themes"].append({"id": "xmas", "name": "Other", "description": "", "published": False})
+        storage._put("themes/_metadata.json", json.dumps(reg))
+
+    storage.before_write = other_create
+    with pytest.raises(svc.ThemeConflictError):
+        svc.create_theme(name="Xmas", storage=storage)
+    assert not any(p.startswith("themes/xmas/") for p in storage.files)
+
+
+def test_create_rolls_back_when_copying_fails(themes, storage):
+    real_copy = storage.copy_blob
+
+    def flaky_copy(src, dst):
+        if dst.endswith("assets/bg.png"):
+            raise RuntimeError("GCS copy failed")
+        return real_copy(src, dst)
+
+    storage.copy_blob = flaky_copy
+    storage.delete_folder = lambda prefix: [storage.files.pop(p) for p in list(storage.files) if p.startswith(prefix)]
+    with pytest.raises(RuntimeError):
+        svc.create_theme(name="Xmas", storage=storage)
+    assert not any(p.startswith("themes/xmas/") for p in storage.files)
+    assert themes.get_metadata("xmas", force_refresh=True) is None
+    # The id is free again.
+    storage.copy_blob = real_copy
+    assert svc.create_theme(name="Xmas", storage=storage) == "xmas"
