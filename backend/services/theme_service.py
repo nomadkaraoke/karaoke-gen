@@ -551,7 +551,10 @@ def update_registry(storage: StorageService, mutate: Callable[[Dict[str, Any]], 
             generation = 0  # create-only
         else:
             generation = blob.generation
-            registry = json.loads(blob.download_as_bytes(if_generation_match=generation))
+            try:
+                registry = json.loads(blob.download_as_bytes(if_generation_match=generation))
+            except PreconditionFailed:
+                continue  # rewritten between get_blob and the download: re-read
         # Make a legacy registry's implied flags explicit first, so an entry added
         # with a ``published`` key can't switch the legacy rule off for the rest.
         themes = registry.get("themes") or []
