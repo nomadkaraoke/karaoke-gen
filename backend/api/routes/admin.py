@@ -2322,12 +2322,14 @@ async def regenerate_screens(
 
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
-    return await _regenerate_screens_for(job, job_manager, admin_email)
+    return await _regenerate_screens_for(job, job_manager, admin_email, job_id=job_id)
 
 
-async def _regenerate_screens_for(job, job_manager: JobManager, admin_email: str) -> RegenerateScreensResponse:
+async def _regenerate_screens_for(
+    job, job_manager: JobManager, admin_email: str, *, job_id: Optional[str] = None
+) -> RegenerateScreensResponse:
     """Delete a job's title/end screens and re-run the screens worker (status restored after)."""
-    job_id = job.job_id
+    job_id = job_id or job.job_id
     # Validate job state
     if job.status not in REGENERATE_SCREENS_ALLOWED_STATES:
         raise HTTPException(
@@ -2627,7 +2629,7 @@ async def apply_job_theme(
     if outcome == APPLY_REGENERATE_SCREENS:
         refreshed = await asyncio.to_thread(job_manager.get_job, job_id)
         try:
-            regen = await _regenerate_screens_for(refreshed or job, job_manager, admin_email)
+            regen = await _regenerate_screens_for(refreshed or job, job_manager, admin_email, job_id=job_id)
             response.screens_regenerating = regen.worker_triggered
             response.error = regen.error
         except HTTPException as e:
