@@ -1113,7 +1113,11 @@
       "stopAudio": "Hentikan audio",
       "loadingAudio": "Memuat: {stem}…",
       "previewDiffersNote": "Pratinjau ini adalah render cepat untuk memeriksa sinkronisasi lirik Anda. Pratinjau ini menggunakan latar belakang hitam polos agar lebih cepat, jadi tampilannya tidak akan sama persis dengan video akhir Anda yang menggunakan latar belakang dan gaya lengkap.",
-      "previewNoTranslationNote": "Lirik terjemahan ({language}) ditambahkan setelah peninjauan, jadi akan muncul di video akhir, tetapi tidak di pratinjau ini."
+      "previewNoTranslationNote": "Lirik terjemahan ({language}) ditambahkan setelah peninjauan, jadi akan muncul di video akhir, tetapi tidak di pratinjau ini.",
+      "backgroundImage": "Latar belakang video",
+      "backgroundLabel": "Latar belakang pratinjau:",
+      "backgroundPlain": "Hitam (lebih cepat)",
+      "previewWithBackgroundNote": "Pratinjau ini menggunakan gambar latar belakang video Anda, jadi proses pembuatannya memerlukan waktu sedikit lebih lama. Pratinjau ini tetap merupakan render beresolusi lebih rendah untuk memeriksa sinkronisasi lirik Anda."
     },
     "gapNavigator": {
       "previousGap": "Celah sebelumnya (P)",

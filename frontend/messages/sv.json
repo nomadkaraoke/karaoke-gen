@@ -1113,7 +1113,11 @@
       "stopAudio": "Stoppa ljud",
       "loadingAudio": "Laddar: {stem}…",
       "previewDiffersNote": "Den här förhandsgranskningen är en snabb rendering för att kontrollera synkningen av din låttext. Den har en enkel svart bakgrund för att det ska gå snabbare, så den kommer inte att se ut exakt som din slutliga video, som använder din fullständiga bakgrund och stil.",
-      "previewNoTranslationNote": "Översatt låttext ({language}) läggs till efter granskningen, så den visas i den slutliga videon men inte i den här förhandsgranskningen."
+      "previewNoTranslationNote": "Översatt låttext ({language}) läggs till efter granskningen, så den visas i den slutliga videon men inte i den här förhandsgranskningen.",
+      "backgroundImage": "Videobakgrund",
+      "backgroundLabel": "Bakgrund för förhandsgranskning:",
+      "backgroundPlain": "Svart (snabbare)",
+      "previewWithBackgroundNote": "Den här förhandsgranskningen använder din videos bakgrundsbild, så det tar lite längre tid att skapa den. Det är fortfarande en rendering med lägre upplösning för att kontrollera din text-synkning."
     },
     "gapNavigator": {
       "previousGap": "Föregående lucka (P)",

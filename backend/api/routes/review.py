@@ -2017,6 +2017,20 @@ def search_lyrics(
                 raise HTTPException(status_code=500, detail=t("en", "review.lyricsSearchError", error=str(e)))
 
 
+def _karaoke_background_version(job, storage) -> Optional[str]:
+    """``path@generation`` of the job's karaoke background, or None if it has none."""
+    style_assets = job.style_assets or {}
+    path = style_assets.get("karaoke_background") or style_assets.get("style_karaoke_background")
+    if not path:
+        return None
+    try:
+        meta = next((b for b in storage.list_blob_meta(path) if b["name"] == path), None)
+    except Exception as e:
+        logger.warning(f"Job {job.job_id}: could not read background metadata for {path}: {e}")
+        meta = None
+    return f"{path}@{meta['generation']}" if meta else path
+
+
 @router.post("/{job_id}/preview-video")
 async def generate_preview_video(
     job_id: str,
@@ -2072,6 +2086,13 @@ async def generate_preview_video(
 
     # Check if user wants theme background image (slower) or black background (faster, default)
     use_background_image = updated_data.get("use_background_image", False)
+    if use_background_image:
+        # The preview hash covers updated_data, so name the exact background
+        # object (path + GCS generation): replacing the job's background (admin
+        # custom background) must not return a cached preview with the old one.
+        updated_data["background_version"] = await asyncio.to_thread(
+            _karaoke_background_version, job, storage
+        )
 
     # === is_duet flag (optional, defaults to False) ===
     is_duet_raw = updated_data.get("is_duet", False)

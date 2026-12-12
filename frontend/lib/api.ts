@@ -4283,7 +4283,7 @@ export interface LyricsReviewApiClient {
   getAudioUrl: (hash: string) => string
   getVocalsAudioUrl: () => string
   getVocalsPeaksUrl: () => string
-  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean) => Promise<{
+  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean, options?: { useBackgroundImage?: boolean }) => Promise<{
     status: string
     message?: string
     preview_hash?: string
@@ -4457,7 +4457,11 @@ export function createLyricsReviewApiClient(jobId: string): LyricsReviewApiClien
      * (local render or cache hit), or "generating" when encoding continues
      * in the background — poll getPreviewVideoStatus() until it's ready.
      */
-    async generatePreviewVideo(data: CorrectionData, isDuet?: boolean): Promise<{
+    async generatePreviewVideo(
+      data: CorrectionData,
+      isDuet?: boolean,
+      options?: { useBackgroundImage?: boolean },
+    ): Promise<{
       status: string
       message?: string
       preview_hash?: string
@@ -4467,6 +4471,10 @@ export function createLyricsReviewApiClient(jobId: string): LyricsReviewApiClien
       const body: Record<string, unknown> = { ...data }
       if (isDuet !== undefined) {
         body.is_duet = isDuet
+      }
+      // Render over the job's karaoke background (theme or custom) instead of black
+      if (options?.useBackgroundImage) {
+        body.use_background_image = true
       }
       const response = await apiFetch(`${API_BASE_URL}/api/review/${jobId}/preview-video`, {
         method: 'POST',

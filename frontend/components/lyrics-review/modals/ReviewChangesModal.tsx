@@ -18,7 +18,7 @@ interface WaveformDataResult {
 }
 
 interface ApiClient {
-  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean) => Promise<{
+  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean, options?: { useBackgroundImage?: boolean }) => Promise<{
     status: string
     message?: string
     preview_hash?: string

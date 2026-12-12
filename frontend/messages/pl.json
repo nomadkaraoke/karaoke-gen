@@ -1113,7 +1113,11 @@
       "stopAudio": "Zatrzymaj audio",
       "loadingAudio": "Ładowanie: {stem}…",
       "previewDiffersNote": "Ten podgląd to szybki render, który pozwala sprawdzić synchronizację tekstu. Aby przyspieszyć generowanie, używa zwykłego czarnego tła, więc nie będzie wyglądał dokładnie tak jak Twoje finalne wideo, które zawiera pełne tło i styl.",
-      "previewNoTranslationNote": "Przetłumaczony tekst ({language}) jest dodawany po weryfikacji, więc pojawi się w finalnym wideo, ale nie w tym podglądzie."
+      "previewNoTranslationNote": "Przetłumaczony tekst ({language}) jest dodawany po weryfikacji, więc pojawi się w finalnym wideo, ale nie w tym podglądzie.",
+      "backgroundImage": "Tło wideo",
+      "backgroundLabel": "Tło podglądu:",
+      "backgroundPlain": "Czarne (szybciej)",
+      "previewWithBackgroundNote": "Ten podgląd używa obrazu tła Twojego wideo, więc jego przygotowanie zajmuje trochę więcej czasu. To wciąż wersja w niższej rozdzielczości, służąca do sprawdzenia synchronizacji tekstu."
     },
     "gapNavigator": {
       "previousGap": "Poprzednia luka (P)",

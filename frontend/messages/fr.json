@@ -1113,7 +1113,11 @@
       "stopAudio": "Arrêter l'audio",
       "loadingAudio": "Chargement : {stem}…",
       "previewDiffersNote": "Cet aperçu est un rendu rapide pour vérifier la synchronisation de tes paroles. Il utilise un fond noir uni pour plus de rapidité, il ne ressemblera donc pas exactement à ta vidéo finale, qui intégrera ton arrière-plan complet et ton style.",
-      "previewNoTranslationNote": "Les paroles traduites ({language}) sont ajoutées après vérification, elles apparaîtront donc dans la vidéo finale mais pas dans cet aperçu."
+      "previewNoTranslationNote": "Les paroles traduites ({language}) sont ajoutées après vérification, elles apparaîtront donc dans la vidéo finale mais pas dans cet aperçu.",
+      "backgroundImage": "Arrière-plan de la vidéo",
+      "backgroundLabel": "Arrière-plan de l'aperçu :",
+      "backgroundPlain": "Noir (plus rapide)",
+      "previewWithBackgroundNote": "Cet aperçu utilise l'image d'arrière-plan de ta vidéo, sa création prend donc un peu plus de temps. Il s'agit toujours d'un rendu en basse résolution pour vérifier la synchronisation de tes paroles."
     },
     "gapNavigator": {
       "previousGap": "Écart précédent (P)",

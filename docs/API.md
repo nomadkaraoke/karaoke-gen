@@ -489,7 +489,7 @@ Generates a preview video during review. Returns `{"status": "success", "preview
 
 Both responses also carry `countdown_padding_seconds` (3.0 or 0.0). When the first word starts within 3s the preview gets the same "3... 2... 1..." intro as the final render: lyrics shifted and audio padded by that many seconds, so video time = song time + `countdown_padding_seconds`. Clients syncing other audio (e.g. instrumental stems) to the preview must subtract it.
 
-The `use_background_image` option controls whether the preview renders with the theme's background image (slower, ~30-60s) or a solid black background (faster, ~10s). Defaults to black background for speed.
+The `use_background_image` option controls whether the preview renders over the job's karaoke background (`style_assets.karaoke_background`: the theme's, or a custom upload) — slower, ~30-60s — or a solid black background (faster, ~10s). Defaults to black. The review modal's **Preview background** toggle sets it (remembered per browser). The preview hash includes the background object's path and GCS generation, so replacing the background produces a fresh preview. Only the GCE/AWS encoder path honours it; the local fallback renders black.
 
 #### Poll Preview Status
 

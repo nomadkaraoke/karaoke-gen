@@ -61,6 +61,40 @@ describe('PreviewVideoSection', () => {
     expect(note).not.toHaveTextContent(/Translated lyrics/)
   })
 
+  describe('preview background toggle', () => {
+    beforeEach(() => localStorage.removeItem('nomad-preview-background'))
+
+    it('renders over black by default', async () => {
+      const apiClient = makeApiClient()
+      renderSection(apiClient)
+      await flush()
+      expect(apiClient.generatePreviewVideo).toHaveBeenCalledWith(data, undefined, { useBackgroundImage: false })
+      expect(screen.getByRole('button', { name: 'Black (faster)' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('re-renders over the video background, says it is slower, and remembers the choice', async () => {
+      const apiClient = makeApiClient()
+      renderSection(apiClient)
+      await flush()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Video background' }))
+      await flush()
+
+      expect(apiClient.generatePreviewVideo).toHaveBeenLastCalledWith(data, undefined, { useBackgroundImage: true })
+      expect(screen.getByTestId('preview-differs-note')).toHaveTextContent(/background image, so it takes a little longer/)
+      expect(localStorage.getItem('nomad-preview-background')).toBe('image')
+    })
+
+    it('starts with the video background when that was chosen before', async () => {
+      localStorage.setItem('nomad-preview-background', 'image')
+      const apiClient = makeApiClient()
+      renderSection(apiClient)
+      await flush()
+      expect(apiClient.generatePreviewVideo).toHaveBeenCalledTimes(1)
+      expect(apiClient.generatePreviewVideo).toHaveBeenCalledWith(data, undefined, { useBackgroundImage: true })
+    })
+  })
+
   it('says translated lyrics are added after review when the job has a translation language', async () => {
     render(
       <PreviewVideoSection

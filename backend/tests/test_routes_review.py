@@ -1941,6 +1941,61 @@ class TestPreviewVideoAsyncFlow:
         assert kwargs["encode_kwargs"]["audio_gcs_path"] == \
             "gs://test-bucket/jobs/job-preview-async/previews/hash123_audio.flac"
 
+    def test_background_image_preview_uses_job_background_and_keys_hash_on_it(self, mock_job):
+        """Preview with the video background: the encoder gets the job's karaoke
+        background, and the hashed payload names that exact object, so replacing
+        the background (admin custom background) yields a new preview."""
+        mock_job.style_assets = {"karaoke_background": "jobs/job-preview-async/style/karaoke_background.jpg"}
+        background_mock = AsyncMock()
+        updated_data = {"use_background_image": True}
+        import backend.api.routes.review as review_mod
+        real_version = review_mod._karaoke_background_version
+        storage = MagicMock()
+        storage.list_blob_meta.return_value = [
+            {"name": "jobs/job-preview-async/style/karaoke_background.jpg", "generation": 42},
+        ]
+        with patch.object(review_mod, "_karaoke_background_version",
+                          side_effect=lambda job, _s: real_version(job, storage)):
+            result, _, mock_co = self._run_gce_preview(
+                mock_job, mp4_exists=False, background_mock=background_mock, updated_data=updated_data)
+        assert result["status"] == "generating"
+        hashed = mock_co.generate_preview_video.call_args.kwargs["updated_data"]
+        assert hashed["background_version"] == "jobs/job-preview-async/style/karaoke_background.jpg@42"
+        encode = background_mock.call_args.kwargs["encode_kwargs"]
+        assert encode["background_image_gcs_path"] == \
+            "gs://test-bucket/jobs/job-preview-async/style/karaoke_background.jpg"
+
+    def test_black_preview_has_no_background(self, mock_job):
+        mock_job.style_assets = {"karaoke_background": "themes/nomad/assets/bg.png"}
+        background_mock = AsyncMock()
+        _, _, mock_co = self._run_gce_preview(mock_job, mp4_exists=False, background_mock=background_mock)
+        assert "background_version" not in mock_co.generate_preview_video.call_args.kwargs["updated_data"]
+        assert background_mock.call_args.kwargs["encode_kwargs"]["background_image_gcs_path"] is None
+
+
+class TestKaraokeBackgroundVersion:
+    def _job(self, assets):
+        job = MagicMock()
+        job.job_id = "j"
+        job.style_assets = assets
+        return job
+
+    def test_none_without_background(self):
+        from backend.api.routes.review import _karaoke_background_version
+        assert _karaoke_background_version(self._job({}), MagicMock()) is None
+
+    def test_path_when_metadata_unavailable(self):
+        from backend.api.routes.review import _karaoke_background_version
+        storage = MagicMock()
+        storage.list_blob_meta.side_effect = Exception("boom")
+        assert _karaoke_background_version(self._job({"karaoke_background": "a/b.png"}), storage) == "a/b.png"
+
+    def test_ignores_other_objects_sharing_the_prefix(self):
+        from backend.api.routes.review import _karaoke_background_version
+        storage = MagicMock()
+        storage.list_blob_meta.return_value = [{"name": "a/b.png.bak", "generation": 1}, {"name": "a/b.png", "generation": 7}]
+        assert _karaoke_background_version(self._job({"karaoke_background": "a/b.png"}), storage) == "a/b.png@7"
+
 
 class TestPreviewVideoStatusEndpoint:
     """GET /{job_id}/preview-video/{hash}/status — poll target for async encodes."""

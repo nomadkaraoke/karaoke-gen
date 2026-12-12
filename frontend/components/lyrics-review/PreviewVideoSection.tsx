@@ -26,7 +26,7 @@ const SLOW_ENCODE_THRESHOLD_MS = 30 * 1000
 const AUDIO_SYNC_TOLERANCE_S = 0.25
 
 interface ApiClient {
-  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean) => Promise<{
+  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean, options?: { useBackgroundImage?: boolean }) => Promise<{
     status: string
     message?: string
     preview_hash?: string
@@ -46,6 +46,10 @@ interface ApiClient {
 // Cap how many times we silently re-fetch fresh signed URLs per modal open, so a
 // genuinely-broken stem (404, not just expiry) can't spin in a refresh→error loop.
 const MAX_URL_REFRESHES = 3
+
+// Remembers whether the reviewer prefers previews over the video's background
+// image (slower) or plain black (default, fastest).
+const BACKGROUND_PREF_KEY = 'nomad-preview-background'
 
 export type InstrumentalChoice = 'clean' | 'with_backing'
 
@@ -109,6 +113,22 @@ function PreviewVideoSection(
   }, [translationLanguage, uiLocale])
   const [previewState, setPreviewState] = useState<PreviewState>({ status: 'generating' })
   const [retryNonce, setRetryNonce] = useState(0)
+  const [useBackgroundImage, setUseBackgroundImage] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    try {
+      return localStorage.getItem(BACKGROUND_PREF_KEY) === 'image'
+    } catch {
+      return false
+    }
+  })
+  const chooseBackground = (image: boolean) => {
+    setUseBackgroundImage(image)
+    try {
+      localStorage.setItem(BACKGROUND_PREF_KEY, image ? 'image' : 'plain')
+    } catch {
+      // Private mode etc.: the choice still applies to this preview
+    }
+  }
   // Whether the instrumental stem (vs the original with-vocals audio) is playing.
   const [isInstrumental, setIsInstrumental] = useState(false)
   // Whether the stem is audibly playing standalone (no video yet) — drives the
@@ -246,7 +266,7 @@ function PreviewVideoSection(
             ? applyOffsetToCorrectionData(updatedData, timingOffsetMs)
             : updatedData
 
-        const response = await apiClient.generatePreviewVideo(dataToPreview, isDuet)
+        const response = await apiClient.generatePreviewVideo(dataToPreview, isDuet, { useBackgroundImage })
         if (cancelled) return
         introOffsetRef.current = Math.max(0, Number(response.countdown_padding_seconds) || 0)
 
@@ -282,7 +302,7 @@ function PreviewVideoSection(
       if (pollTimer) clearTimeout(pollTimer)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` is not referentially stable across renders
-  }, [isModalOpen, apiClient, updatedData, timingOffsetMs, isDuet, retryNonce])
+  }, [isModalOpen, apiClient, updatedData, timingOffsetMs, isDuet, retryNonce, useBackgroundImage])
 
   // Reset to the original audio each time a fresh preview generation starts, and
   // silence any standalone stem when the encode fails (the stop control lives in
@@ -595,11 +615,41 @@ function PreviewVideoSection(
           reviewers expecting a WYSIWYG preview read the black background (and missing
           translation row) as a problem with their video. */}
       <p className="mt-2 text-center text-xs text-muted-foreground" data-testid="preview-differs-note">
-        {t('previewDiffersNote')}
+        {useBackgroundImage ? t('previewWithBackgroundNote') : t('previewDiffersNote')}
         {translationLanguageName && (
           <> {t('previewNoTranslationNote', { language: translationLanguageName })}</>
         )}
       </p>
+
+      <div className="mt-3 flex items-center justify-center gap-2" data-testid="preview-background-toggle">
+        <span className="text-xs text-muted-foreground mr-1">{t('backgroundLabel')}</span>
+        <div className="inline-flex rounded-md border border-border overflow-hidden">
+          <button
+            type="button"
+            aria-pressed={!useBackgroundImage}
+            onClick={() => chooseBackground(false)}
+            className={`px-3 py-1 text-sm transition-colors ${
+              !useBackgroundImage
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground hover:bg-muted/70'
+            }`}
+          >
+            {t('backgroundPlain')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={useBackgroundImage}
+            onClick={() => chooseBackground(true)}
+            className={`px-3 py-1 text-sm transition-colors ${
+              useBackgroundImage
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-muted text-muted-foreground hover:bg-muted/70'
+            }`}
+          >
+            {t('backgroundImage')}
+          </button>
+        </div>
+      </div>
 
       {showToggle && (
         // Preview audio is audition only — it changes what you hear while checking

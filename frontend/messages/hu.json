@@ -1113,7 +1113,11 @@
       "stopAudio": "Hang leállítása",
       "loadingAudio": "Betöltés: {stem}…",
       "previewDiffersNote": "Ez az előnézet egy gyors renderelés, hogy ellenőrizhesd a dalszöveg szinkronját. A gyorsaság kedvéért sima fekete hátteret használ, így nem fog pontosan úgy kinézni, mint a végleges videód, amely a teljes hátteredet és stílusodat használja.",
-      "previewNoTranslationNote": "A lefordított dalszöveget ({language}) az ellenőrzés után adjuk hozzá, így megjelenik a végleges videóban, de ebben az előnézetben még nem."
+      "previewNoTranslationNote": "A lefordított dalszöveget ({language}) az ellenőrzés után adjuk hozzá, így megjelenik a végleges videóban, de ebben az előnézetben még nem.",
+      "backgroundImage": "Videó háttere",
+      "backgroundLabel": "Előnézet háttere:",
+      "backgroundPlain": "Fekete (gyorsabb)",
+      "previewWithBackgroundNote": "Ez az előnézet a videód háttérképét használja, így az elkészítése kicsit tovább tart. Ez továbbra is egy alacsonyabb felbontású renderelés, amely a dalszöveg szinkronjának ellenőrzésére szolgál."
     },
     "gapNavigator": {
       "previousGap": "Előző hézag (P)",

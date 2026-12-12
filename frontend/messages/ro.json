@@ -1113,7 +1113,11 @@
       "stopAudio": "Oprește audio",
       "loadingAudio": "Se încarcă: {stem}…",
       "previewDiffersNote": "Această previzualizare este o randare rapidă pentru a verifica sincronizarea versurilor tale. Folosește un fundal negru simplu pentru rapiditate, așa că nu va arăta exact ca videoclipul tău final, care folosește fundalul și stilul tău complet.",
-      "previewNoTranslationNote": "Versurile traduse ({language}) sunt adăugate după verificare, așa că vor apărea în videoclipul final, dar nu și în această previzualizare."
+      "previewNoTranslationNote": "Versurile traduse ({language}) sunt adăugate după verificare, așa că vor apărea în videoclipul final, dar nu și în această previzualizare.",
+      "backgroundImage": "Fundal video",
+      "backgroundLabel": "Fundal previzualizare:",
+      "backgroundPlain": "Negru (mai rapid)",
+      "previewWithBackgroundNote": "Această previzualizare folosește imaginea de fundal a videoclipului tău, așa că generarea durează puțin mai mult. Este totuși o randare la rezoluție mai mică pentru verificarea sincronizării versurilor."
     },
     "gapNavigator": {
       "previousGap": "Golul anterior (P)",

@@ -1113,7 +1113,11 @@
       "stopAudio": "Audio stoppen",
       "loadingAudio": "Lade: {stem}…",
       "previewDiffersNote": "Diese Vorschau ist ein schneller Renderdurchlauf, um deine Textsynchronisation zu überprüfen. Aus Geschwindigkeitsgründen wird ein einfacher schwarzer Hintergrund verwendet, daher sieht sie nicht genau wie dein finales Video aus, das deinen vollständigen Hintergrund und Stil nutzt.",
-      "previewNoTranslationNote": "Der übersetzte Text ({language}) wird nach der Überprüfung hinzugefügt, daher erscheint er im finalen Video, aber nicht in dieser Vorschau."
+      "previewNoTranslationNote": "Der übersetzte Text ({language}) wird nach der Überprüfung hinzugefügt, daher erscheint er im finalen Video, aber nicht in dieser Vorschau.",
+      "backgroundImage": "Video-Hintergrund",
+      "backgroundLabel": "Vorschau-Hintergrund:",
+      "backgroundPlain": "Schwarz (schneller)",
+      "previewWithBackgroundNote": "Diese Vorschau verwendet das Hintergrundbild deines Videos und dauert daher etwas länger bei der Erstellung. Es ist dennoch ein Rendering mit niedrigerer Auflösung zur Überprüfung deiner Textsynchronisation."
     },
     "gapNavigator": {
       "previousGap": "Vorherige Lücke (P)",

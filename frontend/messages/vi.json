@@ -1113,7 +1113,11 @@
       "stopAudio": "Dừng âm thanh",
       "loadingAudio": "Đang tải: {stem}…",
       "previewDiffersNote": "Bản xem trước này được kết xuất nhanh để bạn kiểm tra độ đồng bộ lời bài hát. Bản xem trước sử dụng nền đen trơn để xử lý nhanh hơn, vì vậy sẽ không hoàn toàn giống với video hoàn chỉnh của bạn vốn có đầy đủ hình nền và phong cách bạn đã chọn.",
-      "previewNoTranslationNote": "Bản dịch lời bài hát ({language}) được thêm vào sau khi xem lại, nên sẽ xuất hiện trong video hoàn chỉnh chứ không có trong bản xem trước này."
+      "previewNoTranslationNote": "Bản dịch lời bài hát ({language}) được thêm vào sau khi xem lại, nên sẽ xuất hiện trong video hoàn chỉnh chứ không có trong bản xem trước này.",
+      "backgroundImage": "Hình nền video",
+      "backgroundLabel": "Hình nền xem trước:",
+      "backgroundPlain": "Nền đen (nhanh hơn)",
+      "previewWithBackgroundNote": "Bản xem trước này sử dụng hình nền video của bạn, nên sẽ mất thêm một chút thời gian để tạo. Đây vẫn là bản xuất có độ phân giải thấp hơn để bạn kiểm tra độ khớp của lời bài hát."
     },
     "gapNavigator": {
       "previousGap": "Đoạn trống trước (P)",

@@ -104,7 +104,7 @@ interface ApiClient {
   // Optional: pre-computed peaks endpoint (cloud mode); absent → loader falls
   // back to downloading + decoding the full stem.
   getVocalsPeaksUrl?: () => string
-  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean) => Promise<{
+  generatePreviewVideo: (data: CorrectionData, isDuet?: boolean, options?: { useBackgroundImage?: boolean }) => Promise<{
     status: string
     message?: string
     preview_hash?: string
