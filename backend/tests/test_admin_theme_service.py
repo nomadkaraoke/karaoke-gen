@@ -305,3 +305,11 @@ def test_create_rolls_back_when_copying_fails(themes, storage):
     # The id is free again.
     storage.copy_blob = real_copy
     assert svc.create_theme(name="Xmas", storage=storage) == "xmas"
+
+
+def test_create_refuses_a_source_without_a_style_yet(themes, storage):
+    """A theme still being created (registered, files not copied) can't be copied."""
+    svc._reserve_theme_id(storage, "half-made", name="Half", description="")
+    with pytest.raises(svc.ThemeAdminError, match="no style"):
+        svc.create_theme(name="Copy", source_theme_id="half-made", storage=storage)
+    assert themes.get_metadata("copy", force_refresh=True) is None

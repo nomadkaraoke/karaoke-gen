@@ -98,6 +98,8 @@ class TestRegenerateScreensStateValidation:
         assert job_id == "8e9df2c1" and allowed == {"in_review"}
         assert update["status"] == "lyrics_complete"
         assert update["state_data.regen_restore_status"] == "in_review"
+        # Fresh updated_at so stalled-job recovery doesn't start a second screens run.
+        assert update["updated_at"].tzinfo is not None
 
     def test_job_that_moved_on_returns_409_and_keeps_screens(self, client):
         """A customer submitting review meanwhile must not be undone."""

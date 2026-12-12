@@ -97,6 +97,10 @@ it("a list reload that started before a publish can't undo it", async () => {
   fireEvent.click(screen.getByLabelText("Reload themes"))
   update.mockResolvedValue({ ...THEMES[1], published: true })
   await act(async () => { fireEvent.click(screen.getByTestId("publish-default")) })
+  // The fresh reload it triggers has the new state (and any new rows).
+  list.mockResolvedValue([...THEMES.slice(0, 1), { ...THEMES[1], published: true }, THEMES[2],
+    { id: "xmas", name: "Christmas", description: "", is_default: false, published: false }])
   await act(async () => { resolveSlowList(THEMES) })
   expect(screen.getByTestId("publish-default")).toHaveAttribute("data-state", "checked")
+  expect(await screen.findByText("Christmas")).toBeInTheDocument()
 })

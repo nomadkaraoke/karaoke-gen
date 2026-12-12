@@ -309,6 +309,30 @@ def test_create_rolls_back_reservation_on_theme_failure(fake_storage, monkeypatc
     with pytest.raises(RuntimeError):
         tas.create_tenant(name="Boomer", storage=fake_storage)
     assert "tenants/boomer/config.json" not in fake_storage.blobs
+    # This attempt's theme files and registry reservation are rolled back too,
+    # so the theme id isn't left blocked.
+    assert not any(p.startswith("themes/boomer/") for p in fake_storage.blobs)
+    registry = json.loads(fake_storage.blobs["themes/_metadata.json"])
+    assert "boomer" not in [t["id"] for t in registry["themes"]]
+
+
+def test_create_loses_to_a_theme_reserved_meanwhile(fake_storage, monkeypatch):
+    """An admin theme created with the same id after the config reservation wins:
+    the tenant create fails without writing or deleting that theme's files."""
+    from backend.services.theme_service import reserve_theme_id
+
+    def must_not_copy(storage, base, theme_id):  # pragma: no cover - must not run
+        raise AssertionError("tenant create wrote theme files it doesn't own")
+
+    # The admin reserved the id but hasn't copied files yet, so the tenant
+    # create's "theme files exist" pre-check passes.
+    reserve_theme_id(fake_storage, {"id": "clash", "name": "Admin theme", "description": ""})
+    monkeypatch.setattr(tas, "_copy_default_theme_assets", must_not_copy)
+    with pytest.raises(tas.TenantConflictError):
+        tas.create_tenant(name="Clash", storage=fake_storage)
+    assert "tenants/clash/config.json" not in fake_storage.blobs
+    registry = json.loads(fake_storage.blobs["themes/_metadata.json"])
+    assert [t["name"] for t in registry["themes"] if t["id"] == "clash"] == ["Admin theme"]
 
 
 def test_list_tenants_skips_config_without_id(fake_storage):

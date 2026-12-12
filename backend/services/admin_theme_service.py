@@ -128,6 +128,9 @@ def create_theme(
     if not source:
         raise ThemeAdminError("No theme to copy from.")
     require_theme(source)
+    # A theme still being created (registered, files not copied yet) can't be copied.
+    if not storage.file_exists(f"{THEMES_PREFIX}/{source}/style_params.json"):
+        raise ThemeAdminError(f"Theme '{source}' has no style to copy yet. Try again in a moment.")
 
     new_id = (theme_id or slugify_theme_id(name)).strip().lower()
     if not THEME_ID_RE.match(new_id) or new_id in RESERVED_THEME_IDS:
@@ -143,8 +146,10 @@ def create_theme(
     src_prefix = f"{THEMES_PREFIX}/{source}/"
     dst_prefix = f"{THEMES_PREFIX}/{new_id}/"
     try:
+        # The style is required (copy_blob raises if it vanished); the rest is optional.
+        storage.copy_blob(f"{src_prefix}style_params.json", f"{dst_prefix}style_params.json")
         for filename in _THEME_FILES:
-            if storage.file_exists(f"{src_prefix}{filename}"):
+            if filename != "style_params.json" and storage.file_exists(f"{src_prefix}{filename}"):
                 storage.copy_blob(f"{src_prefix}{filename}", f"{dst_prefix}{filename}")
         for path in storage.list_files(f"{src_prefix}assets/"):
             basename = path.rsplit("/", 1)[-1]
@@ -168,22 +173,14 @@ def create_theme(
 
 def _reserve_theme_id(storage: StorageService, theme_id: str, *, name: str, description: str) -> None:
     """Add an unpublished registry entry for ``theme_id``; 409 if it already exists."""
-    from datetime import datetime, timezone
+    from backend.services.theme_service import ThemeIdTakenError, reserve_theme_id
 
-    from backend.services.theme_service import update_registry
-
-    def mutate(registry: Dict) -> None:
-        themes = registry.setdefault("themes", [])
-        if any(t.get("id") == theme_id for t in themes):
-            raise ThemeConflictError(f"A theme with id '{theme_id}' already exists.")
-        now = datetime.now(timezone.utc).isoformat()
-        themes.append({
-            "id": theme_id, "name": name, "description": description, "is_default": False,
-            "published": False, "created_at": now, "updated_at": now,
-        })
-
-    update_registry(storage, mutate)
-    get_theme_service().invalidate_cache()
+    try:
+        reserve_theme_id(storage, {"id": theme_id, "name": name, "description": description})
+    except ThemeIdTakenError as exc:
+        raise ThemeConflictError(f"A theme with id '{theme_id}' already exists.") from exc
+    finally:
+        get_theme_service().invalidate_cache()
 
 
 def update_theme_details(

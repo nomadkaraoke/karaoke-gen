@@ -46,6 +46,9 @@ export default function AdminThemesPage() {
     try {
       const list = await adminThemesApi.list()
       if (seq === changeSeq.current) setThemes(list)
+      // A publish landed meanwhile: this list may be stale, so fetch a fresh one
+      // (it may also hold rows the publish response can't add, e.g. a new theme).
+      else setTimeout(() => loadRef.current(), 0)
     } catch (err: any) {
       toast({ title: "Couldn't load themes", description: err?.message, variant: "destructive" })
     } finally {
@@ -53,6 +56,8 @@ export default function AdminThemesPage() {
     }
   }, [toast])
 
+  const loadRef = useRef(load)
+  loadRef.current = load
   useEffect(() => { load() }, [load])
 
   const defaultThemeId = themes?.find((t) => t.is_default)?.id ?? "nomad"

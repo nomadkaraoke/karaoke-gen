@@ -446,6 +446,23 @@ def create_tenant(
     except PreconditionFailed as exc:
         raise TenantConflictError(f"Tenant '{tenant_id}' already exists.") from exc
 
+    # --- Reserve the theme id (shared with admin theme create) --------------
+    # The config reservation doesn't cover the theme namespace: an admin could
+    # create a theme with this id meanwhile. Whoever reserves the registry entry
+    # owns the folder, and only the owner may write or roll it back.
+    from backend.services.theme_service import ThemeIdTakenError, reserve_theme_id
+
+    try:
+        reserve_theme_id(storage, {"id": theme_id, "name": name, "description": f"{name} tenant theme"})
+    except ThemeIdTakenError as exc:
+        storage.delete_file(config_path, ignore_missing=True)
+        raise TenantConflictError(
+            f"A theme named '{theme_id}' already exists; choose a different tenant id."
+        ) from exc
+    except Exception:
+        storage.delete_file(config_path, ignore_missing=True)
+        raise
+
     # --- Build the theme (rollback the reservation if anything fails) --------
     try:
         _copy_default_theme_assets(storage, base_theme_id, theme_id)
@@ -491,9 +508,9 @@ def create_tenant(
             storage.upload_json(config_path, config.model_dump(mode="json"))
     except Exception:
         # Roll back the reservation so a failed create doesn't leave a
-        # half-provisioned tenant behind. The theme folder didn't exist before
-        # this attempt (checked above), so its files are this attempt's: remove
-        # them too, or a retry with the same id would hit "theme already exists".
+        # half-provisioned tenant behind. This attempt reserved the theme id
+        # above, so the theme folder is its own: remove it too, or a retry with
+        # the same id would hit "theme already exists".
         try:
             storage.delete_folder(f"{THEMES_PREFIX}/{theme_id}/")
         except Exception:  # pragma: no cover - best effort

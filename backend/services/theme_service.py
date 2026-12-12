@@ -572,6 +572,29 @@ def update_registry(storage: StorageService, mutate: Callable[[Dict[str, Any]], 
     raise RuntimeError("The theme registry kept changing; try again.")
 
 
+class ThemeIdTakenError(Exception):
+    """The theme id is already in the registry."""
+
+
+def reserve_theme_id(storage: StorageService, entry: Dict[str, Any]) -> None:
+    """Atomically add an (unpublished) registry entry; ThemeIdTakenError if the id exists.
+
+    Every path that creates a theme's files (admin create, tenant create) reserves
+    the id here first, so two creators can never write into, or roll back, the
+    same theme folder.
+    """
+    theme_id = entry["id"]
+
+    def mutate(registry: Dict[str, Any]) -> None:
+        themes = registry.setdefault("themes", [])
+        if any(t.get("id") == theme_id for t in themes):
+            raise ThemeIdTakenError(theme_id)
+        now = datetime.now(timezone.utc).isoformat()
+        themes.append({"is_default": False, "published": False, "created_at": now, "updated_at": now, **entry})
+
+    update_registry(storage, mutate)
+
+
 # Singleton instance with thread-safe initialization
 _theme_service: Optional[ThemeService] = None
 _theme_service_lock = threading.Lock()

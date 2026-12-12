@@ -2383,6 +2383,10 @@ async def _regenerate_screens_for(
                 "state_data.lyrics_complete": True,
                 "state_data.regen_restore_status": original_status,
                 f"state_data.{THEME_SCREENS_STALE_KEY}": DELETE_FIELD,
+                # Fresh updated_at, like FirestoreService.update_job: the stalled-job
+                # recovery must not see this claimed job as stuck and start a
+                # second screens run while this one cleans up.
+                "updated_at": datetime.now(timezone.utc),
                 "timeline": ArrayUnion([{
                     "status": original_status,
                     "timestamp": datetime.now(timezone.utc).isoformat(),
