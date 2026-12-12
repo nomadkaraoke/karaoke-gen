@@ -78,6 +78,9 @@ function AppPageContent() {
     if (typeof window === "undefined") return "all"
     return normalizeStatusFilter(localStorage.getItem("nomad-karaoke-status-filter"))
   })
+  // Latest filter, so a slow jobs load can't switch away from a newer choice
+  const statusFilterRef = useRef(statusFilter)
+  statusFilterRef.current = statusFilter
   const [searchInput, setSearchInput] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [sortField, setSortField] = useState<JobSortField>(() => {
@@ -155,9 +158,13 @@ function AppPageContent() {
         search: searchQuery || undefined,
       })
       setAllJobs(sortJobsByDate(data))
-      // Once the last job needing audio has had it picked, move on to "active"
-      const nextFilter = statusFilterAfterLoad(statusFilter, data, searchQuery)
-      if (nextFilter) {
+      // Once the last job needing audio has had it picked, move on to "active".
+      // Count only jobs this viewer is shown, and ignore a response for a filter
+      // the user has already changed away from (poll in flight).
+      const visible = data.filter((job) => shouldShowJobOnDashboard(job, { viewerEmail, showOthersAwaitingAudio }))
+      const nextFilter = statusFilterAfterLoad(statusFilter, visible, searchQuery)
+      if (nextFilter && statusFilterRef.current === statusFilter) {
+        statusFilterRef.current = nextFilter
         setStatusFilter(nextFilter)
         localStorage.setItem("nomad-karaoke-status-filter", nextFilter)
       }
@@ -170,7 +177,7 @@ function AppPageContent() {
       setIsInitialLoad(false)
       setHasFetchedSuccessfully(true)
     }
-  }, [isAdmin, showTestData, jobLimit, statusFilter, searchQuery])
+  }, [isAdmin, showTestData, jobLimit, statusFilter, searchQuery, viewerEmail, showOthersAwaitingAudio])
 
   // Enable notifications for job status changes (sound + title animation)
   useJobNotifications(allJobs)
