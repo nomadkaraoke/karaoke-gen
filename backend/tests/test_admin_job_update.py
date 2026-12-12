@@ -112,18 +112,24 @@ class TestUpdateJob:
                 json={
                     "artist": "New Artist",
                     "title": "New Title",
-                    "theme_id": "default",
                     "enable_cdg": True,
                 },
             )
 
             assert response.status_code == 200
             data = response.json()
-            assert len(data["updated_fields"]) == 4
+            assert len(data["updated_fields"]) == 3
             assert "artist" in data["updated_fields"]
             assert "title" in data["updated_fields"]
-            assert "theme_id" in data["updated_fields"]
             assert "enable_cdg" in data["updated_fields"]
+
+    def test_theme_id_is_not_patchable(self, client, mock_job):
+        """theme_id alone never changed the rendered style; POST /theme re-snapshots it."""
+        with patch('backend.api.routes.admin.JobManager') as mock_jm_class:
+            mock_jm_class.return_value.get_job.return_value = mock_job
+            response = client.patch("/api/admin/jobs/test-job-123", json={"theme_id": "default"})
+        assert response.status_code == 400
+        assert "theme_id" in response.json()["detail"]
 
     def test_update_user_email(self, client, mock_job):
         """Test updating user_email field."""

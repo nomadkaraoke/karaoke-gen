@@ -2843,7 +2843,27 @@ export interface TenantThemeData {
 
 export interface TenantThemeSaveResult extends TenantThemeData {
   refreshed_jobs: number
-  outdated_job_ids: string[]
+  outdated_job_ids?: string[]
+}
+
+type ThemePreviewOptions = { includeCdg?: boolean; kinds?: Array<'title_card' | 'karaoke_frame' | 'end_screen'> }
+
+/**
+ * What the theme editor dialog needs from the server. The tenant portal edits
+ * its own theme (`tenantThemeApi`); admin edits any theme (`adminThemesApi.editorApi`).
+ * `rerenderOutdated` is offered only when present (tenant portals).
+ */
+export interface ThemeEditorApi {
+  get(): Promise<TenantThemeData>
+  uploadAsset(file: File, purpose?: 'cdg'): Promise<{ name: string }>
+  preview(
+    styleParams: ThemeStyleParams,
+    sample: ThemePreviewSample,
+    signal?: AbortSignal,
+    options?: ThemePreviewOptions,
+  ): Promise<ThemePreviewImages>
+  save(styleParams: ThemeStyleParams): Promise<TenantThemeSaveResult>
+  rerenderOutdated?: () => Promise<{ started: string[]; failed: Record<string, string>; remaining?: string[] }>
 }
 
 export interface ThemePreviewSample {
@@ -2864,7 +2884,7 @@ export interface ThemePreviewImages {
   cdg_outro?: string | null
 }
 
-export const tenantThemeApi = {
+export const tenantThemeApi: ThemeEditorApi & { outdatedJobs(): Promise<{ theme_updated_at: string | null; job_ids: string[] }> } = {
   /** The signed-in user's tenant theme + uploaded images and available fonts. */
   async get(): Promise<TenantThemeData> {
     const response = await apiFetch(`${API_BASE_URL}/api/tenant/theme`, { headers: getAuthHeaders() })
@@ -2933,6 +2953,113 @@ export const tenantThemeApi = {
       headers: getAuthHeaders(),
     })
     return handleResponse<{ started: string[]; failed: Record<string, string>; remaining?: string[] }>(response)
+  },
+}
+
+// --- Admin theme management (/api/admin/themes) -----------------------------
+
+export interface AdminThemeSummary {
+  id: string
+  name: string
+  description: string
+  preview_url?: string | null
+  thumbnail_url?: string | null
+  is_default: boolean
+  published: boolean
+  updated_at?: string | null
+  // Set for a tenant portal's own theme (never publishable)
+  tenant_name?: string | null
+}
+
+export interface AdminThemeEditorData extends TenantThemeData {
+  name: string
+  description: string
+  published: boolean
+  tenant_name?: string | null
+}
+
+export interface ApplyJobThemeResult {
+  job_id: string
+  theme_id: string
+  outcome: 'applied' | 'regenerate_screens' | 'screens_at_render' | 'needs_rerender'
+  message: string
+  screens_regenerating: boolean
+  needs_rerender: boolean
+  error?: string | null
+}
+
+export const adminThemesApi = {
+  /** Every theme, published or not. */
+  async list(): Promise<AdminThemeSummary[]> {
+    const response = await apiFetch(`${API_BASE_URL}/api/admin/themes`, { headers: getAuthHeaders() })
+    return (await handleResponse<{ themes: AdminThemeSummary[] }>(response)).themes
+  },
+
+  /** Create an unpublished theme as a copy of `source_theme_id` (default: the default theme). */
+  async create(body: { name: string; description?: string; source_theme_id?: string }): Promise<AdminThemeEditorData> {
+    const response = await apiFetch(`${API_BASE_URL}/api/admin/themes`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return handleResponse<AdminThemeEditorData>(response)
+  },
+
+  /** Rename / describe / publish or unpublish. */
+  async update(themeId: string, body: { name?: string; description?: string; published?: boolean }): Promise<AdminThemeSummary> {
+    const response = await apiFetch(`${API_BASE_URL}/api/admin/themes/${encodeURIComponent(themeId)}`, {
+      method: 'PATCH',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    return handleResponse<AdminThemeSummary>(response)
+  },
+
+  /** Switch a job to a theme (published or not); screens/re-render follow by status. */
+  async applyToJob(jobId: string, themeId: string): Promise<ApplyJobThemeResult> {
+    const response = await apiFetch(`${API_BASE_URL}/api/admin/jobs/${encodeURIComponent(jobId)}/theme`, {
+      method: 'POST',
+      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ theme_id: themeId }),
+    })
+    return handleResponse<ApplyJobThemeResult>(response)
+  },
+
+  /** The theme editor dialog's server calls for one theme. */
+  editorApi(themeId: string): ThemeEditorApi {
+    const base = `${API_BASE_URL}/api/admin/themes/${encodeURIComponent(themeId)}`
+    return {
+      async get() {
+        return handleResponse<AdminThemeEditorData>(await apiFetch(base, { headers: getAuthHeaders() }))
+      },
+      async uploadAsset(file, purpose) {
+        const fd = new FormData()
+        fd.append('file', file)
+        if (purpose) fd.append('purpose', purpose)
+        const response = await apiFetch(`${base}/assets`, { method: 'POST', headers: getAuthHeaders(), body: fd })
+        return handleResponse<{ name: string }>(response)
+      },
+      async preview(styleParams, sample, signal, options = {}) {
+        const response = await apiFetch(`${base}/preview`, {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            style_params: styleParams, sample, include_cdg: !!options.includeCdg,
+            ...(options.kinds ? { kinds: options.kinds } : {}),
+          }),
+          signal,
+        })
+        return handleResponse<ThemePreviewImages>(response)
+      },
+      async save(styleParams) {
+        const response = await apiFetch(base, {
+          method: 'PUT',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ style_params: styleParams }),
+        })
+        return handleResponse<TenantThemeSaveResult>(response)
+      },
+    }
   },
 }
 

@@ -12,7 +12,7 @@ when creating karaoke jobs. Each theme includes:
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class ThemeSummary(BaseModel):
@@ -24,6 +24,8 @@ class ThemeSummary(BaseModel):
     preview_url: Optional[str] = Field(None, description="Signed URL for preview image")
     thumbnail_url: Optional[str] = Field(None, description="Signed URL for smaller thumbnail")
     is_default: bool = Field(False, description="Whether this is the default theme")
+    published: bool = Field(True, description="Whether customers can pick this theme")
+    updated_at: Optional[datetime] = None
 
 
 class ThemeMetadata(BaseModel):
@@ -33,7 +35,12 @@ class ThemeMetadata(BaseModel):
     name: str
     description: str
     is_default: bool = False
+    # Published themes are offered to every customer in the job creation flow.
+    # Unpublished ones (one-off customer themes, tenant portal themes) can only
+    # be applied by an admin, or by the tenant portal that owns the theme.
+    published: bool = False
     created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
 
 class ThemeRegistry(BaseModel):
@@ -41,6 +48,21 @@ class ThemeRegistry(BaseModel):
 
     version: int = 1
     themes: List[ThemeMetadata] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _legacy_published(cls, data: Any) -> Any:
+        """A registry written before themes had a ``published`` flag publishes
+        only its default theme (that was every theme the public list offered on
+        purpose; the rest were tenant themes leaking into the picker)."""
+        if isinstance(data, dict):
+            themes = data.get("themes") or []
+            if themes and not any(isinstance(t, dict) and "published" in t for t in themes):
+                data = {**data, "themes": [
+                    {**t, "published": bool(t.get("is_default"))} if isinstance(t, dict) else t
+                    for t in themes
+                ]}
+        return data
 
 
 class ThemeDetail(BaseModel):

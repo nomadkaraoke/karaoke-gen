@@ -1311,7 +1311,12 @@ Returns 404 with "Search expired — please search again" if the session has exp
 GET /api/themes
 ```
 
-No auth required. Returns available video themes.
+No auth required. Returns the **published** themes (the ones customers may pick at job creation;
+currently only `nomad`). Each summary carries `published` and `updated_at`. Unpublished themes
+(one-off customer themes, tenant portal themes) are managed under `/api/admin/themes` and are
+rejected at job creation (400, same "invalid theme" error) unless the caller is an admin or the
+request's tenant portal owns the theme. A registry written before themes had a `published` flag
+publishes only its default theme.
 
 ```http
 GET /api/themes/translation-preview?language=es
@@ -2786,6 +2791,38 @@ Response:
 ```
 
 Screen generation takes 30-60 seconds. Monitor progress via job timeline or logs.
+
+#### Theme Management (Admin)
+
+```
+GET   /api/admin/themes                  → {themes: [{id, name, description, thumbnail_url, published, updated_at, tenant_name}]}
+POST  /api/admin/themes                  {name, description?, source_theme_id?, theme_id?} → editor payload
+GET   /api/admin/themes/{theme_id}       → {theme_id, style_params, images[], fonts[], cdg_images[], cdg_transitions[], name, description, published, tenant_name}
+PATCH /api/admin/themes/{theme_id}       {name?, description?, published?} → summary
+POST  /api/admin/themes/{theme_id}/assets   (multipart `file`, `purpose?=cdg`) → {name}
+POST  /api/admin/themes/{theme_id}/preview  {style_params, sample?, include_cdg?, kinds?} → preview images
+PUT   /api/admin/themes/{theme_id}       {style_params} → editor payload + {refreshed_jobs, preview_updated}
+POST  /api/admin/jobs/{job_id}/theme     {theme_id} → {outcome, message, screens_regenerating, needs_rerender, error?}
+Authorization: Bearer ADMIN_TOKEN
+```
+
+The `/admin/themes` page. **Create** copies another theme (default: the default theme): its
+`style_params.json`, assets, YouTube description and preview images; new themes start
+**unpublished** (id = slug of the name unless given; 409 if taken). Editing uses the tenant
+editor's validation and server-rendered previews (`tenant_theme_service`, keyed by theme id).
+**Save** also re-renders the picker's `preview.png` / `preview_thumbnail.png` from the karaoke
+frame (best effort), bumps the registry `updated_at`, and for a portal's own theme (theme id ==
+tenant id) refreshes that portal's in-progress tracks like a portal save. **Publish** (PATCH
+`published`) is refused for a portal's own theme and unpublish is refused for the default theme.
+There is no delete.
+
+**Apply to a job** copies the theme's current style onto the job (`snapshot_theme_update` without
+the customer's order-time colour overrides) and returns what follows from the job's status:
+`applied` (not at screens yet), `regenerate_screens` (awaiting/in review: screens are regenerated
+now, as `/regenerate-screens` does), `screens_at_render` (screens exist but the job isn't
+reviewable: regenerated when the render starts), `needs_rerender` (complete/failed/cancelled:
+call `/rerender`). 409 while the job is rendering/encoding/distributing. `theme_id` is no longer
+editable through `PATCH /api/admin/jobs/{job_id}` (it never changed the rendered style).
 
 #### Re-render Any Completed Job (Admin)
 

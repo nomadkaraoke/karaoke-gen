@@ -249,24 +249,25 @@ def _copy_default_theme_assets(storage: StorageService, base_theme_id: str, them
 
 
 def _register_theme_metadata(storage: StorageService, theme_id: str, name: str) -> None:
-    """Add the new theme to themes/_metadata.json (read-modify-write, idempotent)."""
-    try:
-        registry = storage.download_json(METADATA_FILE)
-    except Exception:
-        registry = {"version": 1, "themes": []}
+    """Add the new tenant theme to themes/_metadata.json (idempotent; unpublished:
+    a portal's own theme is never offered to other customers)."""
+    from backend.services.theme_service import update_registry
 
-    themes = registry.setdefault("themes", [])
-    if any(t.get("id") == theme_id for t in themes):
-        return
-    themes.append(
-        {
-            "id": theme_id,
-            "name": name,
-            "description": f"{name} tenant theme",
-            "is_default": False,
-        }
-    )
-    storage.upload_json(METADATA_FILE, registry)
+    def mutate(registry: Dict) -> None:
+        themes = registry.setdefault("themes", [])
+        if any(t.get("id") == theme_id for t in themes):
+            return
+        themes.append(
+            {
+                "id": theme_id,
+                "name": name,
+                "description": f"{name} tenant theme",
+                "is_default": False,
+                "published": False,
+            }
+        )
+
+    update_registry(storage, mutate)
 
 
 def create_tenant(
@@ -445,6 +446,23 @@ def create_tenant(
     except PreconditionFailed as exc:
         raise TenantConflictError(f"Tenant '{tenant_id}' already exists.") from exc
 
+    # --- Reserve the theme id (shared with admin theme create) --------------
+    # The config reservation doesn't cover the theme namespace: an admin could
+    # create a theme with this id meanwhile. Whoever reserves the registry entry
+    # owns the folder, and only the owner may write or roll it back.
+    from backend.services.theme_service import ThemeIdTakenError, reserve_theme_id
+
+    try:
+        reserve_theme_id(storage, {"id": theme_id, "name": name, "description": f"{name} tenant theme"})
+    except ThemeIdTakenError as exc:
+        storage.delete_file(config_path, ignore_missing=True)
+        raise TenantConflictError(
+            f"A theme named '{theme_id}' already exists; choose a different tenant id."
+        ) from exc
+    except Exception:
+        storage.delete_file(config_path, ignore_missing=True)
+        raise
+
     # --- Build the theme (rollback the reservation if anything fails) --------
     try:
         _copy_default_theme_assets(storage, base_theme_id, theme_id)
@@ -490,7 +508,17 @@ def create_tenant(
             storage.upload_json(config_path, config.model_dump(mode="json"))
     except Exception:
         # Roll back the reservation so a failed create doesn't leave a
-        # half-provisioned tenant behind.
+        # half-provisioned tenant behind. This attempt reserved the theme id
+        # above, so the theme folder is its own: remove it too, or a retry with
+        # the same id would hit "theme already exists".
+        try:
+            storage.delete_folder(f"{THEMES_PREFIX}/{theme_id}/")
+        except Exception:  # pragma: no cover - best effort
+            logger.warning(f"Failed to remove theme files of failed tenant create '{tenant_id}'")
+        try:
+            _unregister_theme_metadata(storage, theme_id)
+        except Exception:  # pragma: no cover - best effort
+            logger.warning(f"Failed to unregister theme of failed tenant create '{tenant_id}'")
         try:
             storage.delete_file(config_path, ignore_missing=True)
         except Exception:  # pragma: no cover - best effort
@@ -736,16 +764,15 @@ def list_tenants(storage: Optional[StorageService] = None) -> List[Dict[str, obj
 
 
 def _unregister_theme_metadata(storage: StorageService, theme_id: str) -> None:
-    """Remove a theme from themes/_metadata.json (read-modify-write, idempotent)."""
-    try:
-        registry = storage.download_json(METADATA_FILE)
-    except Exception:
+    """Remove a theme from themes/_metadata.json (idempotent)."""
+    from backend.services.theme_service import update_registry
+
+    def mutate(registry: Dict) -> None:
+        registry["themes"] = [t for t in (registry.get("themes") or []) if t.get("id") != theme_id]
+
+    if storage.bucket.get_blob(METADATA_FILE) is None:
         return
-    themes = registry.get("themes") or []
-    kept = [t for t in themes if t.get("id") != theme_id]
-    if len(kept) != len(themes):
-        registry["themes"] = kept
-        storage.upload_json(METADATA_FILE, registry)
+    update_registry(storage, mutate)
 
 
 def _delete_tenant_storage(storage: StorageService, tenant_id: str, theme_id: Optional[str]) -> None:

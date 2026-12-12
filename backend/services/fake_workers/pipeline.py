@@ -177,6 +177,11 @@ async def run_audio(job_id: str) -> bool:
         logger.info(f"[job:{job_id}] fake audio: holding stems for {config.stems_delay_seconds}s")
         await asyncio.sleep(config.stems_delay_seconds)
     await upload_separation_results(job_id, separation_result, storage, job_manager)
+    # Same progress stage as the real audio worker (admin regenerate-screens checks
+    # it), set once the stems really exist.
+    job_manager.update_state_data(job_id, "audio_progress", {
+        "stage": "audio_complete", "progress": 45, "message": "Audio separation complete (fake)",
+    })
     await _transcode_review_stems(job_id, job_manager, storage, job_log)
     job_manager.update_processing_metadata(job_id, "separation", {
         "provider": "fake_workers",
@@ -234,6 +239,10 @@ async def run_lyrics(job_id: str) -> bool:
     })
     job_manager.update_processing_metadata(job_id, "transcription", {
         "provider": "fake_workers", "reference_sources": ["lrclib"],
+    })
+    # Same progress stage as the real lyrics worker (admin regenerate-screens checks it).
+    job_manager.update_state_data(job_id, "lyrics_progress", {
+        "stage": "lyrics_complete", "progress": 45, "message": "Lyrics transcription complete (fake)",
     })
     job_manager.mark_lyrics_complete(job_id)
     await job_manager.advance_to_screens_if_ready(job_id)

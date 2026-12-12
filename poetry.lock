@@ -10808,4 +10808,4 @@ local-whisper = ["whisper-timestamped"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10,<3.14"
-content-hash = "59291df081a5b57850eefee645e27751b7fd78491e517c5eb180a82c43e2c219"
+content-hash = "a156f9171ccb256d522dc052c0945d0514dc433bf06aaa53700f7cc6a88a6c4e"

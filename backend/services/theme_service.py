@@ -20,8 +20,8 @@ import logging
 import os
 import tempfile
 import threading
-from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional, Tuple
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from backend.models.theme import (
     ColorOverrides,
@@ -92,9 +92,13 @@ class ThemeService:
             # Return empty registry on error
             return ThemeRegistry(version=1, themes=[])
 
-    def list_themes(self) -> List[ThemeSummary]:
+    def list_themes(self, include_unpublished: bool = False) -> List[ThemeSummary]:
         """
-        List all available themes with signed preview URLs.
+        List themes with signed preview URLs.
+
+        Args:
+            include_unpublished: Also list unpublished themes (admin only). By
+                default only published themes, the ones customers may pick.
 
         Returns:
             List of ThemeSummary objects with preview URLs
@@ -103,6 +107,8 @@ class ThemeService:
         summaries = []
 
         for theme in metadata.themes:
+            if not include_unpublished and not theme.published:
+                continue
             try:
                 # Generate signed URLs for preview images
                 preview_path = self._get_theme_path(theme.id, "preview.png")
@@ -128,6 +134,8 @@ class ThemeService:
                         preview_url=preview_url,
                         thumbnail_url=thumbnail_url,
                         is_default=theme.is_default,
+                        published=theme.published,
+                        updated_at=theme.updated_at,
                     )
                 )
             except Exception as e:
@@ -139,6 +147,8 @@ class ThemeService:
                         name=theme.name,
                         description=theme.description,
                         is_default=theme.is_default,
+                        published=theme.published,
+                        updated_at=theme.updated_at,
                     )
                 )
 
@@ -449,6 +459,60 @@ class ThemeService:
         metadata = self._load_metadata(force_refresh=True)
         return any(t.id == theme_id for t in metadata.themes)
 
+    def get_metadata(self, theme_id: str, force_refresh: bool = False) -> Optional[ThemeMetadata]:
+        """The registry entry for ``theme_id`` (re-read once from GCS if not cached)."""
+        metadata = self._load_metadata(force_refresh=force_refresh)
+        found = next((t for t in metadata.themes if t.id == theme_id), None)
+        if found is None and not force_refresh:
+            metadata = self._load_metadata(force_refresh=True)
+            found = next((t for t in metadata.themes if t.id == theme_id), None)
+        return found
+
+    def is_published(self, theme_id: str) -> bool:
+        """True if customers may pick ``theme_id``.
+
+        Always reads the registry fresh: the cache is per instance, so a theme
+        unpublished on another instance must stop being accepted right away. Only
+        job creation with a non-default, non-tenant theme asks, so this is rare.
+        """
+        meta = self.get_metadata(theme_id, force_refresh=True)
+        return bool(meta and meta.published)
+
+    def upsert_metadata(self, theme_id: str, **fields: Any) -> ThemeMetadata:
+        """Create or update a registry entry (concurrency-safe, see ``update_registry``).
+
+        ``fields`` are ThemeMetadata attributes (name, description, published,
+        is_default...). ``updated_at`` is always bumped.
+        """
+        for key in fields:
+            if key not in ThemeMetadata.model_fields:
+                raise ValueError(f"Unknown theme metadata field: {key}")
+
+        def mutate(registry: Dict[str, Any]) -> ThemeMetadata:
+            # Parse (applies the legacy published rule), then write the explicit form.
+            parsed = ThemeRegistry(**registry)
+            now = datetime.now(timezone.utc)
+            entry = next((t for t in parsed.themes if t.id == theme_id), None)
+            values = dict(fields)
+            if entry is None:
+                entry = ThemeMetadata(
+                    id=theme_id,
+                    name=values.pop("name", theme_id),
+                    description=values.pop("description", ""),
+                    created_at=now,
+                )
+                parsed.themes.append(entry)
+            for key, value in values.items():
+                setattr(entry, key, value)
+            entry.updated_at = now
+            registry.clear()
+            registry.update(parsed.model_dump(mode="json", exclude_none=True))
+            return entry
+
+        entry = update_registry(self.storage, mutate)
+        self.invalidate_cache()
+        return entry
+
     def get_default_theme_id(self) -> Optional[str]:
         """
         Get the ID of the default theme.
@@ -465,6 +529,70 @@ class ThemeService:
         self._metadata_cache = None
         self._cache_time = None
         logger.info("Theme metadata cache invalidated")
+
+
+REGISTRY_WRITE_ATTEMPTS = 8
+
+
+def update_registry(storage: StorageService, mutate: Callable[[Dict[str, Any]], Any]) -> Any:
+    """Read-modify-write ``themes/_metadata.json`` safely; return ``mutate``'s result.
+
+    ``mutate`` edits the registry dict in place. The write is conditional on the
+    generation that was read, so a concurrent writer (another instance saving a
+    theme, a tenant being created) makes this one re-read and re-apply instead of
+    silently dropping the other's change. A missing registry starts empty; any
+    other read failure raises, so a GCS blip can never write a registry that has
+    lost every other theme.
+    """
+    from google.api_core.exceptions import PreconditionFailed
+
+    for _ in range(REGISTRY_WRITE_ATTEMPTS):
+        blob = storage.bucket.get_blob(METADATA_FILE)
+        if blob is None:
+            registry: Dict[str, Any] = {"version": 1, "themes": []}
+            generation = 0  # create-only
+        else:
+            generation = blob.generation
+            try:
+                registry = json.loads(blob.download_as_bytes(if_generation_match=generation))
+            except PreconditionFailed:
+                continue  # rewritten between get_blob and the download: re-read
+        # Make a legacy registry's implied flags explicit first, so an entry added
+        # with a ``published`` key can't switch the legacy rule off for the rest.
+        themes = registry.get("themes") or []
+        if themes and not any("published" in t for t in themes):
+            for theme in themes:
+                theme["published"] = bool(theme.get("is_default"))
+        result = mutate(registry)
+        try:
+            storage.upload_json(METADATA_FILE, registry, if_generation_match=generation)
+            return result
+        except PreconditionFailed:
+            logger.info("Theme registry changed while updating it; retrying")
+    raise RuntimeError("The theme registry kept changing; try again.")
+
+
+class ThemeIdTakenError(Exception):
+    """The theme id is already in the registry."""
+
+
+def reserve_theme_id(storage: StorageService, entry: Dict[str, Any]) -> None:
+    """Atomically add an (unpublished) registry entry; ThemeIdTakenError if the id exists.
+
+    Every path that creates a theme's files (admin create, tenant create) reserves
+    the id here first, so two creators can never write into, or roll back, the
+    same theme folder.
+    """
+    theme_id = entry["id"]
+
+    def mutate(registry: Dict[str, Any]) -> None:
+        themes = registry.setdefault("themes", [])
+        if any(t.get("id") == theme_id for t in themes):
+            raise ThemeIdTakenError(theme_id)
+        now = datetime.now(timezone.utc).isoformat()
+        themes.append({"is_default": False, "published": False, "created_at": now, "updated_at": now, **entry})
+
+    update_registry(storage, mutate)
 
 
 # Singleton instance with thread-safe initialization

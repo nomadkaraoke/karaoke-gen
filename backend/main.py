@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import settings, validate_production_config
 from backend.services.fake_workers import fake_workers_enabled
-from backend.api.routes import health, jobs, internal, file_upload, review, auth, audio_search, themes, users, admin, tenant, tenant_admin, tenant_bulk, tenant_theme, rate_limits, push, catalog, encoding_worker, client_errors, client_events, bulk, parse_titles
+from backend.api.routes import health, jobs, internal, file_upload, review, auth, audio_search, themes, users, admin, tenant, tenant_admin, tenant_bulk, tenant_theme, admin_themes, rate_limits, push, catalog, encoding_worker, client_errors, client_events, bulk, parse_titles
 from backend.services.tracing import setup_tracing, instrument_app, get_current_trace_id
 from backend.services.structured_logging import setup_structured_logging
 from backend.services.spacy_preloader import preload_spacy_model
@@ -419,6 +419,7 @@ app.include_router(themes.router, prefix="/api")  # Theme selection for styles
 app.include_router(users.router, prefix="/api")  # User auth, credits, and Stripe webhooks
 from backend.api.routes import referrals
 app.include_router(referrals.router, prefix="/api")  # Referral links and payouts
+app.include_router(admin_themes.router, prefix="/api")  # Admin theme management
 app.include_router(admin.router, prefix="/api")  # Admin dashboard and management
 app.include_router(rate_limits.router, prefix="/api")  # Rate limits admin management
 app.include_router(push.router, prefix="/api")  # Push notification subscription management

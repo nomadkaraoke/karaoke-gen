@@ -123,7 +123,8 @@ EDITABLE_JOB_FIELDS = {
     "artist",
     "title",
     "user_email",
-    "theme_id",
+    # theme_id is NOT editable here: renaming it alone never changed the style the
+    # job renders with. Use POST /admin/jobs/{id}/theme, which snapshots the style.
     "brand_prefix",
     "discord_webhook_url",
     "youtube_description",
@@ -2321,7 +2322,14 @@ async def regenerate_screens(
 
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+    return await _regenerate_screens_for(job, job_manager, admin_email, job_id=job_id)
 
+
+async def _regenerate_screens_for(
+    job, job_manager: JobManager, admin_email: str, *, job_id: Optional[str] = None
+) -> RegenerateScreensResponse:
+    """Delete a job's title/end screens and re-run the screens worker (status restored after)."""
+    job_id = job_id or job.job_id
     # Validate job state
     if job.status not in REGENERATE_SCREENS_ALLOWED_STATES:
         raise HTTPException(
@@ -2354,11 +2362,49 @@ async def regenerate_screens(
             detail="Lyrics processing must be complete before regenerating screens"
         )
 
+    # Claim the job first: move it to lyrics_complete only if it's still in the
+    # status we read (a customer may have just submitted review). Store the
+    # original status so the screens worker restores it after the regen. The
+    # regen uses the job's current style, so any theme-stale flag is cleared.
+    from google.cloud.firestore_v1 import DELETE_FIELD, ArrayUnion
+    from backend.services.theme_change_service import THEME_SCREENS_STALE_KEY
+    from backend.services.theme_rerender_service import RerenderConflictError, claim_for_rerender
+
+    original_status = job.status.value if hasattr(job.status, "value") else str(job.status)
+    try:
+        await asyncio.to_thread(
+            claim_for_rerender,
+            job_manager.firestore.db,
+            job_id,
+            {
+                "status": JobStatus.LYRICS_COMPLETE.value,
+                "state_data.screens_progress": DELETE_FIELD,
+                "state_data.audio_complete": True,
+                "state_data.lyrics_complete": True,
+                "state_data.regen_restore_status": original_status,
+                f"state_data.{THEME_SCREENS_STALE_KEY}": DELETE_FIELD,
+                # Fresh updated_at, like FirestoreService.update_job: the stalled-job
+                # recovery must not see this claimed job as stuck and start a
+                # second screens run while this one cleans up.
+                "updated_at": datetime.now(timezone.utc),
+                "timeline": ArrayUnion([{
+                    "status": original_status,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "message": f"Admin {admin_email} triggered screen regeneration (will restore to {original_status})"
+                }]),
+            },
+            {original_status},
+        )
+    except RerenderConflictError:
+        raise HTTPException(
+            status_code=409,
+            detail="The job changed status before the screens could be regenerated. Reload and try again.",
+        )
+
     # Delete existing screen files from GCS
     storage = StorageService()
     screens_deleted = False
     try:
-        # Delete screen video and image files
         screen_paths = [
             f"jobs/{job_id}/screens/title.mov",
             f"jobs/{job_id}/screens/title.jpg",
@@ -2376,27 +2422,6 @@ async def regenerate_screens(
         logger.info(f"Admin {admin_email} deleted existing screens for job {job_id}")
     except Exception as e:
         logger.warning(f"Error deleting screens for job {job_id}: {e}")
-
-    # Clear screens_progress to allow worker to run
-    from google.cloud.firestore_v1 import DELETE_FIELD, ArrayUnion
-    db = job_manager.firestore.db
-    job_ref = db.collection("jobs").document(job_id)
-
-    # Set status to lyrics_complete so screens worker can transition to generating_screens.
-    # Store original status so the worker can restore it after regen instead of going to awaiting_review.
-    original_status = job.status
-    job_ref.update({
-        "status": JobStatus.LYRICS_COMPLETE.value,
-        "state_data.screens_progress": DELETE_FIELD,
-        "state_data.audio_complete": True,
-        "state_data.lyrics_complete": True,
-        "state_data.regen_restore_status": original_status,
-        "timeline": ArrayUnion([{
-            "status": original_status,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "message": f"Admin {admin_email} triggered screen regeneration (will restore to {original_status})"
-        }])
-    })
 
     # Trigger screens worker
     worker_triggered = False
@@ -2550,6 +2575,97 @@ async def admin_rerender_job(
         cleanup_results=result["cleanup_results"],
         warnings=result.get("warnings") or [],
     )
+
+
+# =============================================================================
+# Apply Theme Endpoint
+# =============================================================================
+
+class ApplyThemeRequest(BaseModel):
+    """Request body for POST /api/admin/jobs/{job_id}/theme."""
+    theme_id: str = Field(..., min_length=1, max_length=64)
+
+
+class ApplyThemeResponse(BaseModel):
+    job_id: str
+    theme_id: str
+    # applied | regenerate_screens | screens_at_render | needs_rerender
+    outcome: str
+    message: str
+    screens_regenerating: bool = False
+    needs_rerender: bool = False
+    error: Optional[str] = None
+
+
+@router.post("/jobs/{job_id}/theme", response_model=ApplyThemeResponse)
+async def apply_job_theme(
+    job_id: str,
+    body: ApplyThemeRequest,
+    auth_data: AuthResult = Depends(require_admin),
+):
+    """
+    Switch a job to a theme (published or not), admin only.
+
+    Copies the theme's current style onto the job (the customer's order-time
+    colour choices are dropped, so the job gets exactly that theme). Then, by
+    status: jobs in review get their title/end screens regenerated now; jobs
+    whose screens exist but aren't reviewable get them regenerated when the
+    render starts; finished jobs report ``needs_rerender`` (call
+    ``/rerender`` to update the videos).
+    """
+    from backend.services.theme_change_service import (
+        APPLY_AT_RENDER,
+        APPLY_NEEDS_RERENDER,
+        APPLY_REGENERATE_SCREENS,
+        ThemeApplyError,
+        apply_theme_to_job,
+    )
+    from backend.services.theme_service import get_theme_service
+
+    admin_email = auth_data.user_email or "unknown"
+    theme_id = body.theme_id.strip()
+    if not await asyncio.to_thread(get_theme_service().theme_exists, theme_id):
+        raise HTTPException(status_code=404, detail=f"Theme '{theme_id}' not found")
+    job_manager = JobManager()
+    job = await asyncio.to_thread(job_manager.get_job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+
+    try:
+        outcome = await asyncio.to_thread(apply_theme_to_job, job, theme_id, admin_email, job_manager)
+    except ThemeApplyError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[job:{job_id}] Applying theme '{theme_id}' failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Couldn't apply the theme: {e}")
+
+    response = ApplyThemeResponse(job_id=job_id, theme_id=theme_id, outcome=outcome,
+                                  message="Steps from here on will use the new theme.")
+    if outcome == APPLY_REGENERATE_SCREENS:
+        refreshed = await asyncio.to_thread(job_manager.get_job, job_id)
+        try:
+            regen = await _regenerate_screens_for(refreshed or job, job_manager, admin_email, job_id=job_id)
+            response.screens_regenerating = regen.worker_triggered
+            response.error = regen.error
+        except HTTPException as e:
+            response.error = str(e.detail)
+        if response.screens_regenerating:
+            response.message = "Title and end screens are being regenerated."
+        else:
+            # The apply already flagged the screens stale (same guarded write as the
+            # style), so the render worker regenerates them before rendering.
+            response.message = (
+                "The title and end screens couldn't be regenerated now; "
+                "they will be regenerated when the video renders."
+            )
+    elif outcome == APPLY_AT_RENDER:
+        response.message = "Title and end screens will be regenerated when the video renders."
+    elif outcome == APPLY_NEEDS_RERENDER:
+        response.needs_rerender = True
+        response.message = "Re-render the job to update its videos."
+    return response
 
 
 # =============================================================================

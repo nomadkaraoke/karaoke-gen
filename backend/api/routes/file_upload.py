@@ -414,14 +414,33 @@ ALLOWED_IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
 ALLOWED_FONT_EXTENSIONS = {'.ttf', '.otf', '.woff', '.woff2'}
 
 
-def _require_theme_exists(theme_id: Optional[str], locale: str) -> None:
-    """Reject an unknown theme BEFORE the job document is created.
+def _theme_allowed(theme_id: str, tenant_config=None, is_admin: bool = False) -> bool:
+    """May this request use ``theme_id``? Published themes are open to everyone;
+    an unpublished one only to admins and to the tenant portal that owns it."""
+    theme_service = get_theme_service()
+    if not theme_service.theme_exists(theme_id):
+        return False
+    if is_admin or theme_id == theme_service.get_default_theme_id():
+        return True
+    if tenant_config is not None:
+        from backend.services.tenant_admin_service import _theme_id_for
+        if theme_id == _theme_id_for(tenant_config):
+            return True
+    return theme_service.is_published(theme_id)
+
+
+def _require_theme_exists(
+    theme_id: Optional[str], locale: str, *, tenant_config=None, is_admin: bool = False
+) -> None:
+    """Reject an unknown (or, for this caller, unavailable) theme BEFORE the job
+    document is created.
 
     ``_prepare_theme_for_job`` runs after ``create_job``; if the theme lookup
     failed there, the request 400'd but left an orphaned PENDING job behind
-    (e.g. a tenant bulk submit right after the tenant was created).
+    (e.g. a tenant bulk submit right after the tenant was created). An
+    unpublished theme is reported as unknown to callers who may not use it.
     """
-    if theme_id and not get_theme_service().theme_exists(theme_id):
+    if theme_id and not _theme_allowed(theme_id, tenant_config, is_admin):
         raise HTTPException(
             status_code=400,
             detail=t(locale, "fileUpload.invalidTheme", theme_id=theme_id)
@@ -774,7 +793,9 @@ async def upload_and_create_job(
             # UI language the job was submitted in (admin-only signal)
             locale=get_full_locale_from_request(request),
         )
-        _require_theme_exists(effective_theme_id, locale)
+        _require_theme_exists(
+            effective_theme_id, locale, tenant_config=tenant_config, is_admin=auth_result.is_admin
+        )
         job = job_manager.create_job(job_create, is_admin=auth_result.is_admin)
         job_id = job.job_id
 
@@ -1477,7 +1498,9 @@ async def create_job_with_upload_urls(
             # UI language the job was submitted in (admin-only signal)
             locale=get_full_locale_from_request(request),
         )
-        _require_theme_exists(effective_theme_id, locale)
+        _require_theme_exists(
+            effective_theme_id, locale, tenant_config=tenant_config, is_admin=auth_result.is_admin
+        )
         job = job_manager.create_job(job_create, is_admin=auth_result.is_admin)
         job_id = job.job_id
 
@@ -2221,7 +2244,9 @@ async def create_job_from_url(
             # UI language the job was submitted in (admin-only signal)
             locale=get_full_locale_from_request(request),
         )
-        _require_theme_exists(effective_theme_id, locale)
+        _require_theme_exists(
+            effective_theme_id, locale, tenant_config=tenant_config, is_admin=auth_result.is_admin
+        )
         job = job_manager.create_job(job_create, is_admin=auth_result.is_admin)
         job_id = job.job_id
 
@@ -2542,7 +2567,9 @@ def create_finalise_only_job(
             # UI language the job was submitted in (admin-only signal)
             locale=get_full_locale_from_request(request),
         )
-        _require_theme_exists(effective_theme_id, locale)
+        _require_theme_exists(
+            effective_theme_id, locale, tenant_config=tenant_config, is_admin=auth_result.is_admin
+        )
         job = job_manager.create_job(job_create, is_admin=auth_result.is_admin)
         job_id = job.job_id
 

@@ -339,12 +339,21 @@ class ThemeNotFoundError(TenantValidationError):
 
 
 def get_theme_for_editor(config, storage: Optional[StorageService] = None) -> Dict[str, object]:
+    return get_theme_for_editor_by_id(
+        _editable_theme_id(config), storage,
+        not_found_message="This portal's theme couldn't be found. Contact Nomad Karaoke.",
+    )
+
+
+def get_theme_for_editor_by_id(
+    theme_id: str, storage: Optional[StorageService] = None, *, not_found_message: str = "Theme not found."
+) -> Dict[str, object]:
+    """The theme's style + its uploaded images/fonts, as the editor needs them."""
     storage = storage or StorageService()
-    theme_id = _editable_theme_id(config)
     try:
         style_params = storage.download_json(f"{THEMES_PREFIX}/{theme_id}/style_params.json")
     except Exception as exc:
-        raise ThemeNotFoundError("This portal's theme couldn't be found. Contact Nomad Karaoke.") from exc
+        raise ThemeNotFoundError(not_found_message) from exc
     assets = _theme_assets(storage, theme_id)
     fonts = sorted(set(bundled_fonts()) | {a for a in assets if a.lower().endswith((".ttf", ".otf"))})
     images = [a for a in assets if a.rsplit(".", 1)[-1].lower() in IMAGE_CONTENT_TYPES]
@@ -372,6 +381,14 @@ def _is_cdg_sized(storage: StorageService, theme_id: str, name: str) -> bool:
 
 def store_uploaded_asset(
     config, filename: str, data: bytes, storage: Optional[StorageService] = None, *, purpose: Optional[str] = None
+) -> str:
+    """Store an upload in the tenant's own theme (see store_theme_asset)."""
+    return store_theme_asset(_editable_theme_id(config), filename, data, storage, purpose=purpose)
+
+
+def store_theme_asset(
+    theme_id: str, filename: str, data: bytes, storage: Optional[StorageService] = None, *,
+    purpose: Optional[str] = None,
 ) -> str:
     """Store an uploaded image/font content-addressed; return its basename.
 
@@ -410,7 +427,6 @@ def store_uploaded_asset(
     stem = _safe_asset_name(filename).rsplit(".", 1)[0][:60] or "asset"
     digest = hashlib.sha256(data).hexdigest()[:8]
     name = f"{stem}-{digest}.{ext}"
-    theme_id = _editable_theme_id(config)
     content_type = FONT_CONTENT_TYPES.get(ext) or _content_type_for(ext)
     storage.upload_fileobj(
         io.BytesIO(data),
@@ -422,17 +438,55 @@ def store_uploaded_asset(
 
 
 def prepare_preview_styles(config, style_params: object, storage: Optional[StorageService] = None) -> Dict:
+    return prepare_preview_styles_for(_editable_theme_id(config), style_params, storage)
+
+
+def prepare_preview_styles_for(theme_id: str, style_params: object, storage: Optional[StorageService] = None) -> Dict:
+    """Validate a draft of ``theme_id``'s style for a preview render (nothing saved)."""
     storage = storage or StorageService()
-    theme_id = _editable_theme_id(config)
     styles, _font = sanitize_style_params(style_params, available_assets=_theme_assets(storage, theme_id))
     check_cdg_image_sizes(styles, theme_id, storage)
     return styles
 
 
 def save_tenant_theme(config, style_params: object, storage: Optional[StorageService] = None) -> Dict:
-    """Validate, finalise (font family / bundled font copy) and save the theme."""
+    """Validate, finalise and save the tenant's own theme."""
     storage = storage or StorageService()
     theme_id = _editable_theme_id(config)
+    styles, assets, font = finalize_theme_style(theme_id, style_params, storage)
+    update_tenant(config.id, style_params=styles, assets=assets or None, storage=storage)
+    logger.info(f"Tenant '{config.id}' saved theme '{theme_id}' (font={font})")
+    return styles
+
+
+def save_theme_style(theme_id: str, style_params: object, storage: Optional[StorageService] = None) -> Dict:
+    """Validate, finalise and save any theme's style (admin theme editor)."""
+    from backend.services.theme_service import get_theme_service
+
+    storage = storage or StorageService()
+    styles, assets, font = finalize_theme_style(theme_id, style_params, storage)
+    for name, (data, ext) in assets.items():
+        storage.upload_fileobj(
+            io.BytesIO(data),
+            f"{THEMES_PREFIX}/{theme_id}/assets/{_safe_asset_name(name)}",
+            content_type=FONT_CONTENT_TYPES.get(ext) or _content_type_for(ext),
+            cache_control=NO_STORE_CACHE_CONTROL,
+        )
+    _validate_style_params(styles)
+    storage.upload_json(f"{THEMES_PREFIX}/{theme_id}/style_params.json", styles)
+    # Bumps the registry's updated_at, which outdated-track checks compare against.
+    get_theme_service().upsert_metadata(theme_id)
+    logger.info(f"Saved theme '{theme_id}' (font={font})")
+    return styles
+
+
+def finalize_theme_style(
+    theme_id: str, style_params: object, storage: StorageService
+) -> Tuple[Dict, Dict[str, Tuple[bytes, str]], str]:
+    """Validate a theme style and finalise its fonts.
+
+    Returns (styles, bundled fonts to copy into the theme's assets, font).
+    """
     styles, font = sanitize_style_params(style_params, available_assets=_theme_assets(storage, theme_id))
     check_cdg_image_sizes(styles, theme_id, storage)
 
@@ -460,6 +514,4 @@ def save_tenant_theme(config, style_params: object, storage: Optional[StorageSer
                 with open(cdg_local, "rb") as fh:
                     assets[cdg_font] = (fh.read(), cdg_font.rsplit(".", 1)[-1])
 
-    update_tenant(config.id, style_params=styles, assets=assets or None, storage=storage)
-    logger.info(f"Tenant '{config.id}' saved theme '{theme_id}' (font={font})")
-    return styles
+    return styles, assets, font

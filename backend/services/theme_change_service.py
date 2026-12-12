@@ -88,16 +88,17 @@ def job_theme_applied_at(job) -> Optional[datetime]:
     return _as_utc(getattr(job, "theme_applied_at", None)) or _as_utc(getattr(job, "created_at", None))
 
 
-def snapshot_theme_update(job, theme_id: str) -> Dict:
+def snapshot_theme_update(job, theme_id: str, keep_color_overrides: bool = True) -> Dict:
     """Copy ``theme_id``'s current style onto the job; return the Firestore fields to set.
 
     Writes the job's style folder (GCS) immediately — callers apply the returned
-    fields themselves (often inside a larger update).
+    fields themselves (often inside a larger update). ``keep_color_overrides``:
+    re-apply the colours the customer picked at order time (an admin switching
+    the job to a different theme drops them, so the job gets exactly that theme).
     """
     from backend.api.routes.file_upload import _prepare_theme_for_job
-    style_params_path, style_assets, _ = _prepare_theme_for_job(
-        job.job_id, theme_id, getattr(job, "color_overrides", None) or None
-    )
+    overrides = (getattr(job, "color_overrides", None) or None) if keep_color_overrides else None
+    style_params_path, style_assets, _ = _prepare_theme_for_job(job.job_id, theme_id, overrides)
     if not style_params_path:
         raise ValueError(f"Theme '{theme_id}' has no style to apply.")
     return {
@@ -263,3 +264,76 @@ def edit_theme_update(job, screens_regenerating: bool) -> Dict:
         update[f"state_data.{THEME_SCREENS_STALE_KEY}"] = True
     logger.info(f"[job:{job.job_id}] Edit: applying the current theme '{theme_id}'")
     return update
+
+
+# What an admin theme change does next, by the job's status.
+APPLY_SNAPSHOT_ONLY = "applied"  # not at screens yet: later steps use the new style
+APPLY_REGENERATE_SCREENS = "regenerate_screens"  # in review: screens remade now
+APPLY_AT_RENDER = "screens_at_render"  # screens remade when the render starts
+APPLY_NEEDS_RERENDER = "needs_rerender"  # finished: re-render to update the videos
+
+_REVIEW_STATUSES = frozenset({JobStatus.AWAITING_REVIEW, JobStatus.IN_REVIEW})
+# Finished: the videos exist, so only a re-render shows the new theme.
+_FINISHED_STATUSES = frozenset({JobStatus.COMPLETE})
+# Stopped: the snapshot is what a restart (or a later re-render) uses.
+_STOPPED_STATUSES = frozenset({JobStatus.FAILED, JobStatus.CANCELLED})
+ADMIN_APPLY_STATUSES = REFRESHABLE_STATUSES | _FINISHED_STATUSES | _STOPPED_STATUSES
+
+
+class ThemeApplyError(Exception):
+    """The theme can't be applied to the job in its current state."""
+
+
+def apply_theme_to_job(job, theme_id: str, applied_by: str,
+                       job_manager: Optional[JobManager] = None) -> str:
+    """Switch a job to ``theme_id`` (admin): snapshot the theme's style onto it.
+
+    The customer's order-time colour overrides are dropped. Returns one of the
+    ``APPLY_*`` outcomes telling the caller what still has to happen; for jobs in
+    review the caller regenerates the screens straight away.
+    """
+    job_manager = job_manager or JobManager()
+    status = job.status
+    if status not in ADMIN_APPLY_STATUSES:
+        raise ThemeApplyError(
+            f"The theme can't be changed while the job is {_status_value(status)}. "
+            "Wait for it to finish, then apply the theme and re-render."
+        )
+    update = snapshot_theme_update(job, theme_id, keep_color_overrides=False)
+    overrides = getattr(job, "color_overrides", None) or {}
+    if overrides:
+        # Clear them so no later re-snapshot (bulk search, re-render, Edit)
+        # quietly puts them back; keep a record of what the customer picked.
+        update["color_overrides"] = {}
+        update["state_data.dropped_color_overrides"] = overrides
+    if status in _REVIEW_STATUSES:
+        # Flag in the same guarded write as the style: if the customer submits
+        # review before the screens are remade, the render regenerates them first.
+        # A successful regeneration clears the flag.
+        update[f"state_data.{THEME_SCREENS_STALE_KEY}"] = True
+        outcome = APPLY_REGENERATE_SCREENS
+    elif status in _SCREENS_MADE_STATUSES:
+        update[f"state_data.{THEME_SCREENS_STALE_KEY}"] = True
+        outcome = APPLY_AT_RENDER
+    elif status in _FINISHED_STATUSES:
+        outcome = APPLY_NEEDS_RERENDER
+    else:
+        outcome = APPLY_SNAPSHOT_ONLY
+    update["timeline"] = ArrayUnion([{
+        "status": _status_value(status),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "message": f"Admin {applied_by} applied theme '{theme_id}'",
+    }])
+    if not _update_if_status(job_manager, job.job_id, update, {status}):
+        # The style copy was already overwritten (it lives at a fixed path the job
+        # points to): put the job's own theme back so what renders matches the
+        # theme the job still records.
+        previous = getattr(job, "theme_id", None)
+        if previous:
+            try:
+                snapshot_theme_update(job, previous)
+            except Exception:
+                logger.exception(f"[job:{job.job_id}] Couldn't restore theme '{previous}' after a lost apply")
+        raise ThemeApplyError("The job changed status while the theme was being applied. Try again.")
+    logger.info(f"[job:{job.job_id}] Admin {applied_by} applied theme '{theme_id}' ({outcome})")
+    return outcome

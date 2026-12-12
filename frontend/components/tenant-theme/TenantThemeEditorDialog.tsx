@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
-import { tenantThemeApi, type ThemePreviewImages, type ThemeStyleParams } from "@/lib/api"
+import { tenantThemeApi, type ThemeEditorApi, type ThemePreviewImages, type ThemeStyleParams } from "@/lib/api"
 import { useTenant } from "@/lib/tenant"
 import { clearOutdatedThemeJobs, setOutdatedThemeJobs } from "@/lib/tenant-theme-outdated"
 import {
@@ -29,6 +29,20 @@ const selectClass =
 interface Props {
   open: boolean
   onClose: () => void
+  /**
+   * Server calls for the theme being edited (default: the signed-in portal's
+   * own theme). Admin passes `adminThemesApi.editorApi(themeId)`.
+   */
+  api?: ThemeEditorApi
+  /** Overrides for the header and footer copy (admin is English-only). */
+  title?: string
+  description?: string
+  footerNote?: string
+  sampleArtist?: string
+  /** Called after each successful save. */
+  onSaved?: () => void
+  /** Offer the CD+G tab (default: when the portal makes CD+G files). */
+  cdgEnabled?: boolean
 }
 
 type Tab = "titleCard" | "karaoke" | "endScreen" | "cdg" | "advanced"
@@ -91,7 +105,11 @@ function RangeInput({ id, label, value, min, max, step = 1, onChange }: {
 
 // --- main dialog ----------------------------------------------------------------
 
-export function TenantThemeEditorDialog({ open, onClose }: Props) {
+export function TenantThemeEditorDialog({
+  open, onClose, api = tenantThemeApi, title, description, footerNote, sampleArtist: sampleArtistProp, onSaved, cdgEnabled,
+}: Props) {
+  // Only the portal's own theme tracks outdated portal tracks for the job list.
+  const tracksPortalJobs = api === tenantThemeApi
   const t = useTranslations("tenantTheme")
   const { toast } = useToast()
   const { tenant, features } = useTenant()
@@ -126,9 +144,9 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
     let cancelled = false
     setLoading(true)
     setLoadError(null)
-    setSampleArtist(tenant?.name || t("sampleArtistDefault"))
+    setSampleArtist(sampleArtistProp || tenant?.name || t("sampleArtistDefault"))
     setSampleTitle(t("sampleTitleDefault"))
-    tenantThemeApi
+    api
       .get()
       .then((data) => {
         if (cancelled) return
@@ -164,7 +182,7 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
       setPreviewing(true)
       setPreviewError(null)
       try {
-        const result = await tenantThemeApi.preview(
+        const result = await api.preview(
           draft,
           { artist: sampleArtist || undefined, title: sampleTitle || undefined },
           controller.signal,
@@ -220,7 +238,7 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
   const uploadAsset = async (file: File, apply: (name: string) => void, key: string, purpose?: "cdg") => {
     setUploading(key)
     try {
-      const { name } = purpose ? await tenantThemeApi.uploadAsset(file, purpose) : await tenantThemeApi.uploadAsset(file)
+      const { name } = purpose ? await api.uploadAsset(file, purpose) : await api.uploadAsset(file)
       if (/\.(ttf|otf)$/i.test(name)) setFonts((f) => Array.from(new Set([...f, name])).sort())
       else setImages((imgs) => Array.from(new Set([...imgs, name])).sort())
       // CD+G uploads are fitted to 300x216 by the server.
@@ -238,7 +256,7 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
     setSaving(true)
     const requested = draft
     try {
-      const data = await tenantThemeApi.save(requested)
+      const data = await api.save(requested)
       setSaved(data.style_params)
       // Keep edits made while the save was in flight; only adopt the server's
       // normalised theme if the draft is still the one we sent.
@@ -250,8 +268,9 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
       setCdgImages(data.cdg_images ?? [])
       setSaveResult({ refreshed: data.refreshed_jobs ?? 0, outdated: data.outdated_job_ids ?? [] })
       setRerenderStarted(null)
-      setOutdatedThemeJobs(data.outdated_job_ids ?? [])
-      toast({ title: t("savedTitle"), description: t("savedBodyInProgress") })
+      if (tracksPortalJobs) setOutdatedThemeJobs(data.outdated_job_ids ?? [])
+      toast({ title: t("savedTitle"), description: footerNote ? undefined : t("savedBodyInProgress") })
+      onSaved?.()
     } catch (err: any) {
       toast({ title: t("saveFailed"), description: err?.message, variant: "destructive" })
     } finally {
@@ -260,9 +279,10 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
   }
 
   const handleRerenderAll = async () => {
+    if (!api.rerenderOutdated) return
     setRerenderingAll(true)
     try {
-      const result = await tenantThemeApi.rerenderOutdated()
+      const result = await api.rerenderOutdated()
       clearOutdatedThemeJobs(result.started)
       setRerenderStarted((n) => (n ?? 0) + result.started.length)
       // Still outdated: failures, plus any beyond the server's per-call cap.
@@ -495,7 +515,7 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
   const cdgOutline = getField<string>(draft!, "cdg", "active_stroke") || "#000000"
 
   // Only portals that make CD+G files, with a CD+G section in their theme.
-  const hasCdg = !!features?.enable_cdg && Object.keys((draft as Record<string, any> | null)?.cdg || {}).length > 0
+  const hasCdg = (cdgEnabled ?? !!features?.enable_cdg) && Object.keys((draft as Record<string, any> | null)?.cdg || {}).length > 0
   const tabs: Tab[] = hasCdg ? ["titleCard", "karaoke", "endScreen", "cdg", "advanced"] : ["titleCard", "karaoke", "endScreen", "advanced"]
 
   // The screen being edited, then the lyrics frame (Advanced shows all three).
@@ -519,8 +539,8 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose() }}>
       <DialogContent className="w-[96vw] max-w-[1800px] max-h-[94vh] overflow-y-auto" data-testid="tenant-theme-editor">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Palette className="h-5 w-5" /> {t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogTitle className="flex items-center gap-2"><Palette className="h-5 w-5" /> {title ?? t("title")}</DialogTitle>
+          <DialogDescription>{description ?? t("description")}</DialogDescription>
         </DialogHeader>
 
         {loading || (!draft && !loadError) ? (
@@ -812,7 +832,7 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
                 {t("rerenderAllStarted", { count: rerenderStarted })}
               </p>
             )}
-            {saveResult.outdated.length > 0 && (
+            {saveResult.outdated.length > 0 && api.rerenderOutdated && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-500" />
@@ -829,7 +849,7 @@ export function TenantThemeEditorDialog({ open, onClose }: Props) {
         )}
 
         <DialogFooter className="flex items-center gap-2 sm:justify-between">
-          <p className="text-xs text-muted-foreground">{t("appliesToInProgress")} {t("finishedKeepOldLook")}</p>
+          <p className="text-xs text-muted-foreground">{footerNote ?? `${t("appliesToInProgress")} ${t("finishedKeepOldLook")}`}</p>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => { if (saved) { setDraft(saved); setJsonText(JSON.stringify(saved, null, 2)); setJsonError(null) } }}
               disabled={!dirty || saving}>
