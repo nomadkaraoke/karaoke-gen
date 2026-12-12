@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Aktif baru-baru ini",
     "sortSubmittedAt": "Tarikh penyerahan",
     "sortArtist": "Artis",
-    "sortTitle": "Tajuk"
+    "sortTitle": "Tajuk",
+    "needsAudio": "Memerlukan audio"
   },
   "auth": {
     "noVerificationToken": "Tiada token pengesahan diberikan",

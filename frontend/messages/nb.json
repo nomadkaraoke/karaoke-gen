@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Nylig aktiv",
     "sortSubmittedAt": "Innsendingsdato",
     "sortArtist": "Artist",
-    "sortTitle": "Tittel"
+    "sortTitle": "Tittel",
+    "needsAudio": "Trenger lyd"
   },
   "auth": {
     "noVerificationToken": "Ingen bekreftelseskode oppgitt",

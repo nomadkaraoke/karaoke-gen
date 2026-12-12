@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Nedávno aktívne",
     "sortSubmittedAt": "Dátum odoslania",
     "sortArtist": "Interpret",
-    "sortTitle": "Názov"
+    "sortTitle": "Názov",
+    "needsAudio": "Vyžaduje zvuk"
   },
   "auth": {
     "noVerificationToken": "Nebol poskytnutý žiadny overovací token",

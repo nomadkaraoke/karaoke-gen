@@ -253,7 +253,8 @@
     "sortRecentlyActive": "ใช้งานล่าสุด",
     "sortSubmittedAt": "วันที่ส่ง",
     "sortArtist": "ศิลปิน",
-    "sortTitle": "ชื่อเพลง"
+    "sortTitle": "ชื่อเพลง",
+    "needsAudio": "ต้องการไฟล์เสียง"
   },
   "auth": {
     "noVerificationToken": "ไม่ได้ระบุโทเค็นการยืนยัน",

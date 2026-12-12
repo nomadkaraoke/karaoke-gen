@@ -667,7 +667,7 @@ Authorization: Bearer <token>
 }
 ```
 
-Returns signed GCS upload URLs for custom style assets (backgrounds). Only available for private jobs before the `GENERATING_SCREENS` pipeline stage. Valid `file_type` values: `style_intro_background`, `style_karaoke_background`, `style_end_background`. Only PNG and JPG images are accepted.
+Returns signed GCS upload URLs for custom style assets (backgrounds). Available to the job's owner before the `GENERATING_SCREENS` pipeline stage; admins can also use it while the job is `awaiting_review` or `in_review` (the admin job page's **Custom background** card does this, then calls `regenerate-screens` so the title/end screens use the new image; the lyrics video picks it up when rendered after review). Valid `file_type` values: `style_intro_background`, `style_karaoke_background`, `style_end_background`. PNG, JPG, GIF and WebP images are accepted.
 
 Response:
 ```json
@@ -677,7 +677,7 @@ Response:
   "upload_urls": [
     {
       "file_type": "style_karaoke_background",
-      "gcs_path": "uploads/job-abc/style/karaoke_background.png",
+      "gcs_path": "jobs/job-abc/style/karaoke_background.png",
       "upload_url": "https://storage.googleapis.com/...",
       "content_type": "image/png"
     }
@@ -701,7 +701,7 @@ Authorization: Bearer <token>
 }
 ```
 
-Finalizes style asset uploads. Verifies files exist in GCS, merges into `job.style_assets`, reloads the theme's `style_params.json` with color overrides and custom background paths. The `color_overrides` field is optional — omit it to keep default theme colors.
+Finalizes style asset uploads (same status rules as above). Verifies files exist in GCS (the newest upload per background wins), merges into `job.style_assets` and points the backgrounds in `style_params.json` at the uploads. Without `color_overrides` the job's existing `style_params.json` is kept and only its backgrounds change; with them, it is rebuilt from the theme with the overrides applied.
 
 Response:
 ```json

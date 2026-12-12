@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Recientemente activo",
     "sortSubmittedAt": "Fecha de envío",
     "sortArtist": "Artista",
-    "sortTitle": "Título"
+    "sortTitle": "Título",
+    "needsAudio": "Necesita audio"
   },
   "auth": {
     "noVerificationToken": "No se proporcionó token de verificación",

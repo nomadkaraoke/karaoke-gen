@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Terakhir aktif",
     "sortSubmittedAt": "Tanggal pengajuan",
     "sortArtist": "Artis",
-    "sortTitle": "Judul"
+    "sortTitle": "Judul",
+    "needsAudio": "Perlu audio"
   },
   "auth": {
     "noVerificationToken": "Tidak ada token verifikasi yang diberikan",

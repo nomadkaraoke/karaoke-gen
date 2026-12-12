@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Нещодавно активні",
     "sortSubmittedAt": "Дата відправлення",
     "sortArtist": "Виконавець",
-    "sortTitle": "Назва"
+    "sortTitle": "Назва",
+    "needsAudio": "Потрібне аудіо"
   },
   "auth": {
     "noVerificationToken": "Не надано токен перевірки",

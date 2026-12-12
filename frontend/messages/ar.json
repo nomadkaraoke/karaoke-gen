@@ -253,7 +253,8 @@
     "sortRecentlyActive": "الأحدث نشاطاً",
     "sortSubmittedAt": "تاريخ التقديم",
     "sortArtist": "فنان",
-    "sortTitle": "العنوان"
+    "sortTitle": "العنوان",
+    "needsAudio": "بحاجة إلى ملف صوتي"
   },
   "auth": {
     "noVerificationToken": "لم يتم توفير رمز تحقق",

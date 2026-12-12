@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Senest aktive",
     "sortSubmittedAt": "Indsendelsesdato",
     "sortArtist": "Kunstner",
-    "sortTitle": "Titel"
+    "sortTitle": "Titel",
+    "needsAudio": "Mangler lyd"
   },
   "auth": {
     "noVerificationToken": "Ingen bekræftelsestoken angivet",

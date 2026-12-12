@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Recent actief",
     "sortSubmittedAt": "Datum ingediend",
     "sortArtist": "Artiest",
-    "sortTitle": "Titel"
+    "sortTitle": "Titel",
+    "needsAudio": "Audio nodig"
   },
   "auth": {
     "noVerificationToken": "Geen verificatietoken opgegeven",

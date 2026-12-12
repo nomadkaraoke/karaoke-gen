@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Activitate recentă",
     "sortSubmittedAt": "Data trimiterii",
     "sortArtist": "Artist",
-    "sortTitle": "Titlu"
+    "sortTitle": "Titlu",
+    "needsAudio": "Necesită fișier audio"
   },
   "auth": {
     "noVerificationToken": "Niciun token de verificare furnizat",

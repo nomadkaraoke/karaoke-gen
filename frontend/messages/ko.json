@@ -253,7 +253,8 @@
     "sortRecentlyActive": "최근 활동순",
     "sortSubmittedAt": "제출일",
     "sortArtist": "아티스트",
-    "sortTitle": "제목"
+    "sortTitle": "제목",
+    "needsAudio": "오디오 필요"
   },
   "auth": {
     "noVerificationToken": "인증 토큰이 제공되지 않았습니다",

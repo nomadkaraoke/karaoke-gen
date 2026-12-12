@@ -253,7 +253,8 @@
     "sortRecentlyActive": "En son aktif",
     "sortSubmittedAt": "Gönderim tarihi",
     "sortArtist": "Sanatçı",
-    "sortTitle": "Başlık"
+    "sortTitle": "Başlık",
+    "needsAudio": "Ses gerekiyor"
   },
   "auth": {
     "noVerificationToken": "Doğrulama belirteci sağlanmadı",

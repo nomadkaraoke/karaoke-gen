@@ -240,6 +240,7 @@
     "sortDescending": "Sort descending",
     "allStatuses": "All statuses",
     "active": "Active",
+    "needsAudio": "Needs audio",
     "failed": "Failed",
     "completed": "Completed",
     "cancelled": "Cancelled",

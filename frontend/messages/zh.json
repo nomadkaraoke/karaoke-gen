@@ -253,7 +253,8 @@
     "sortRecentlyActive": "最近活跃",
     "sortSubmittedAt": "提交日期",
     "sortArtist": "歌手",
-    "sortTitle": "标题"
+    "sortTitle": "标题",
+    "needsAudio": "需要音频"
   },
   "auth": {
     "noVerificationToken": "未提供验证令牌",

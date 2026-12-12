@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Последняя активность",
     "sortSubmittedAt": "Дата отправки",
     "sortArtist": "Исполнитель",
-    "sortTitle": "Название"
+    "sortTitle": "Название",
+    "needsAudio": "Требуется аудио"
   },
   "auth": {
     "noVerificationToken": "Не предоставлен токен верификации",

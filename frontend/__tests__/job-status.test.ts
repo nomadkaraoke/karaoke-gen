@@ -831,3 +831,34 @@ describe('shouldShowJobOnDashboard', () => {
     });
   });
 });
+
+describe('dashboard status filter', () => {
+  const { normalizeStatusFilter, statusFilterAfterLoad, NEEDS_AUDIO_FILTER } = require('../lib/job-status');
+
+  it('keeps every value the dropdown offers, including needs audio', () => {
+    for (const v of ['all', 'active', 'awaiting_audio_selection', 'failed', 'complete', 'cancelled', 'awaiting_review', 'processing']) {
+      expect(normalizeStatusFilter(v)).toBe(v);
+    }
+  });
+
+  it('falls back to all for unknown or missing values', () => {
+    expect(normalizeStatusFilter('downloading_audio')).toBe('all');
+    expect(normalizeStatusFilter(null)).toBe('all');
+    expect(normalizeStatusFilter('')).toBe('all');
+  });
+
+  it('keeps needs audio while any job still needs audio picking', () => {
+    const jobs = [createJob('awaiting_audio_selection'), createJob('downloading_audio')];
+    expect(statusFilterAfterLoad(NEEDS_AUDIO_FILTER, jobs, '')).toBeNull();
+  });
+
+  it('switches to active once no job needs audio', () => {
+    expect(statusFilterAfterLoad(NEEDS_AUDIO_FILTER, [], '')).toBe('active');
+    expect(statusFilterAfterLoad(NEEDS_AUDIO_FILTER, [createJob('downloading_audio')], '')).toBe('active');
+  });
+
+  it('leaves other filters and searches alone', () => {
+    expect(statusFilterAfterLoad('failed', [], '')).toBeNull();
+    expect(statusFilterAfterLoad(NEEDS_AUDIO_FILTER, [], 'rea garvey')).toBeNull();
+  });
+});

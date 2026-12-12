@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Kamakailang aktibo",
     "sortSubmittedAt": "Petsa ng pagsusumite",
     "sortArtist": "Artist",
-    "sortTitle": "Pamagat"
+    "sortTitle": "Pamagat",
+    "needsAudio": "Kailangan ng audio"
   },
   "auth": {
     "noVerificationToken": "Walang ibinigay na verification token",

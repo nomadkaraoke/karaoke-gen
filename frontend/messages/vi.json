@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Hoạt động gần đây",
     "sortSubmittedAt": "Ngày gửi",
     "sortArtist": "Nghệ sĩ",
-    "sortTitle": "Tiêu đề"
+    "sortTitle": "Tiêu đề",
+    "needsAudio": "Cần có âm thanh"
   },
   "auth": {
     "noVerificationToken": "Không có mã xác minh được cung cấp",

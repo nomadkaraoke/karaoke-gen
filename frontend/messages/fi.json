@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Viimeksi aktiivinen",
     "sortSubmittedAt": "Lähetyspäivä",
     "sortArtist": "Artisti",
-    "sortTitle": "Nimi"
+    "sortTitle": "Nimi",
+    "needsAudio": "Tarvitsee ääniraidan"
   },
   "auth": {
     "noVerificationToken": "Vahvistustunnusta ei annettu",

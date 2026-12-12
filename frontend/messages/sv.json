@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Senast aktiv",
     "sortSubmittedAt": "Inskickat datum",
     "sortArtist": "Artist",
-    "sortTitle": "Titel"
+    "sortTitle": "Titel",
+    "needsAudio": "Behöver ljud"
   },
   "auth": {
     "noVerificationToken": "Ingen verifieringstoken angavs",

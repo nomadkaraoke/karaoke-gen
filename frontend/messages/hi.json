@@ -253,7 +253,8 @@
     "sortRecentlyActive": "हाल ही में सक्रिय",
     "sortSubmittedAt": "जमा करने की तारीख",
     "sortArtist": "कलाकार",
-    "sortTitle": "टाइटल"
+    "sortTitle": "टाइटल",
+    "needsAudio": "ऑडियो चाहिए"
   },
   "auth": {
     "noVerificationToken": "कोई वेरिफिकेशन टोकन नहीं दिया गया",

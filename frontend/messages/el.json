@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Πρόσφατα ενεργά",
     "sortSubmittedAt": "Ημερομηνία υποβολής",
     "sortArtist": "Καλλιτέχνης",
-    "sortTitle": "Τίτλος"
+    "sortTitle": "Τίτλος",
+    "needsAudio": "Χρειάζεται ήχο"
   },
   "auth": {
     "noVerificationToken": "Δεν δόθηκε token επαλήθευσης",

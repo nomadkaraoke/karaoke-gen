@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Actiu recentment",
     "sortSubmittedAt": "Data d'enviament",
     "sortArtist": "Artista",
-    "sortTitle": "Títol"
+    "sortTitle": "Títol",
+    "needsAudio": "Necessita àudio"
   },
   "auth": {
     "noVerificationToken": "No s'ha proporcionat cap testimoni de verificació",

@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Legutóbb aktív",
     "sortSubmittedAt": "Beküldés dátuma",
     "sortArtist": "Előadó",
-    "sortTitle": "Cím"
+    "sortTitle": "Cím",
+    "needsAudio": "Hangfájl szükséges"
   },
   "auth": {
     "noVerificationToken": "Nincs megadva ellenőrző token",

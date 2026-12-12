@@ -253,7 +253,8 @@
     "sortRecentlyActive": "פעיל לאחרונה",
     "sortSubmittedAt": "תאריך הגשה",
     "sortArtist": "אומן",
-    "sortTitle": "כותרת"
+    "sortTitle": "כותרת",
+    "needsAudio": "דרוש קובץ שמע"
   },
   "auth": {
     "noVerificationToken": "לא סופק אסימון אימות",

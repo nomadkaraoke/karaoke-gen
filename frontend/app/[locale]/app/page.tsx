@@ -19,7 +19,10 @@ import {
 } from "@/components/ui/select"
 import { Music2, RefreshCw, Loader2, Search, Gift, X, Shield, ShieldOff, ArrowUp, ArrowDown } from "lucide-react"
 import { useTranslations, useLocale } from "next-intl"
-import { sortJobsByDate, sortJobs, shouldShowJobOnDashboard, JobSortField, SortDirection } from "@/lib/job-status"
+import {
+  sortJobsByDate, sortJobs, shouldShowJobOnDashboard, JobSortField, SortDirection,
+  NEEDS_AUDIO_FILTER, normalizeStatusFilter, statusFilterAfterLoad,
+} from "@/lib/job-status"
 import { WarmingUpLoader } from "@/components/WarmingUpLoader"
 import { JobCard } from "@/components/job"
 import { GuidedJobFlow } from "@/components/job/GuidedJobFlow"
@@ -73,7 +76,7 @@ function AppPageContent() {
   })
   const [statusFilter, setStatusFilter] = useState<string>(() => {
     if (typeof window === "undefined") return "all"
-    return localStorage.getItem("nomad-karaoke-status-filter") || "all"
+    return normalizeStatusFilter(localStorage.getItem("nomad-karaoke-status-filter"))
   })
   const [searchInput, setSearchInput] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
@@ -126,9 +129,10 @@ function AppPageContent() {
   useEffect(() => {
     const statusParam = searchParams.get("status")
     if (statusParam) {
-      setStatusFilter(statusParam)
+      const filter = normalizeStatusFilter(statusParam)
+      setStatusFilter(filter)
       if (typeof window !== "undefined") {
-        localStorage.setItem("nomad-karaoke-status-filter", statusParam)
+        localStorage.setItem("nomad-karaoke-status-filter", filter)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,6 +155,12 @@ function AppPageContent() {
         search: searchQuery || undefined,
       })
       setAllJobs(sortJobsByDate(data))
+      // Once the last job needing audio has had it picked, move on to "active"
+      const nextFilter = statusFilterAfterLoad(statusFilter, data, searchQuery)
+      if (nextFilter) {
+        setStatusFilter(nextFilter)
+        localStorage.setItem("nomad-karaoke-status-filter", nextFilter)
+      }
     } catch (err: any) {
       if (err?.status !== 401) {
         console.error("Failed to load jobs:", err)
@@ -461,6 +471,7 @@ function AppPageContent() {
                     <SelectContent>
                       <SelectItem value="all">{t('allStatuses')}</SelectItem>
                       <SelectItem value="active">{t('active')}</SelectItem>
+                      <SelectItem value={NEEDS_AUDIO_FILTER}>{t('needsAudio')}</SelectItem>
                       <SelectItem value="failed">{t('failed')}</SelectItem>
                       <SelectItem value="complete">{t('completed')}</SelectItem>
                       <SelectItem value="cancelled">{t('cancelled')}</SelectItem>

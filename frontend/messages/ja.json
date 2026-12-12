@@ -253,7 +253,8 @@
     "sortRecentlyActive": "最近のアクティビティ",
     "sortSubmittedAt": "送信日",
     "sortArtist": "アーティスト",
-    "sortTitle": "タイトル"
+    "sortTitle": "タイトル",
+    "needsAudio": "音声が必要です"
   },
   "auth": {
     "noVerificationToken": "認証トークンが提供されていません",

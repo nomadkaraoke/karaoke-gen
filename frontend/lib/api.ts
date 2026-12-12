@@ -166,6 +166,8 @@ export interface Job {
   // Customer order fields
   customer_email?: string;
   made_for_you?: boolean;
+  // Style asset GCS paths by key (intro_background, karaoke_background, end_background, font, ...)
+  style_assets?: Record<string, string>;
   // UI language the job was submitted in (admin-only signal, any of 33 locales)
   locale?: string;
   // IP at job creation (admin-only; used to derive country)
