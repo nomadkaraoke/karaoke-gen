@@ -80,21 +80,35 @@ export function CustomBackgroundCard({ job, onApplied }: CustomBackgroundCardPro
       }
       await api.completeStyleUploads(job.job_id, fileTypes)
 
+      // The background is saved from here on: always refresh the job, and report a
+      // failed screen regeneration separately from a failed upload.
+      setFile(null)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+
       const screensChanged = fileTypes.some((ft) => ft !== "style_karaoke_background")
       if (editState === "screens_ready" && screensChanged) {
-        const regen = await adminApi.regenerateScreens(job.job_id)
-        if (!regen.worker_triggered) {
-          throw new Error(`Background saved, but screens didn't regenerate: ${regen.error || regen.message}`)
+        let regenError: string | null = null
+        try {
+          const regen = await adminApi.regenerateScreens(job.job_id)
+          if (!regen.worker_triggered) regenError = regen.error || regen.message
+        } catch (err: any) {
+          regenError = err?.message || "request failed"
         }
-        toast({
-          title: "Background applied",
-          description: "Title and end screens are regenerating (about a minute). The lyrics video uses it when rendered after review.",
-        })
+        if (regenError) {
+          toast({
+            title: "Background saved, screens not regenerated",
+            description: `${regenError}. Use Regenerate Screens on this page to retry.`,
+            variant: "destructive",
+          })
+        } else {
+          toast({
+            title: "Background applied",
+            description: "Title and end screens are regenerating (about a minute). The lyrics video uses it when rendered after review.",
+          })
+        }
       } else {
         toast({ title: "Background applied", description: "It will be used for the selected parts of the video." })
       }
-      setFile(null)
-      if (fileInputRef.current) fileInputRef.current.value = ""
       onApplied()
     } catch (err: any) {
       toast({

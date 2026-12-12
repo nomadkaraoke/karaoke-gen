@@ -1117,7 +1117,8 @@
       "backgroundImage": "Pozadina videozapisa",
       "backgroundLabel": "Pozadina pretpregleda:",
       "backgroundPlain": "Crna (brže)",
-      "previewWithBackgroundNote": "Ovaj pretpregled koristi pozadinsku sliku tvog videozapisa, pa izrada traje malo dulje. To je i dalje render niže rezolucije namijenjen provjeri sinkronizacije teksta."
+      "previewWithBackgroundNote": "Ovaj pretpregled koristi pozadinsku sliku tvog videozapisa, pa izrada traje malo dulje. To je i dalje render niže rezolucije namijenjen provjeri sinkronizacije teksta.",
+      "backgroundUnavailable": "Trenutačno nije moguće izraditi pretpregled s videopozadinom. Prebaci se na Crno (brže) da provjeriš sinkronizaciju teksta."
     },
     "gapNavigator": {
       "previousGap": "Prethodna praznina (P)",

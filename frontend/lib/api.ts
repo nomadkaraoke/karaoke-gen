@@ -4467,6 +4467,8 @@ export function createLyricsReviewApiClient(jobId: string): LyricsReviewApiClien
       preview_hash?: string
       /** Seconds of countdown intro prepended to the preview (0 when none). */
       countdown_padding_seconds?: number
+      /** false when a background image was requested but the preview is black */
+      background_rendered?: boolean
     }> {
       const body: Record<string, unknown> = { ...data }
       if (isDuet !== undefined) {
@@ -4493,6 +4495,7 @@ export function createLyricsReviewApiClient(jobId: string): LyricsReviewApiClien
     async getPreviewVideoStatus(hash: string): Promise<{
       status: string
       message?: string
+      code?: string
     }> {
       const response = await apiFetch(
         `${API_BASE_URL}/api/review/${jobId}/preview-video/${hash}/status`,

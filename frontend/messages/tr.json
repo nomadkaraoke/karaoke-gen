@@ -1117,7 +1117,8 @@
       "backgroundImage": "Video arka planı",
       "backgroundLabel": "Ön izleme arka planı:",
       "backgroundPlain": "Siyah (daha hızlı)",
-      "previewWithBackgroundNote": "Bu ön izleme videonun arka plan görselini kullandığından hazırlanması biraz daha uzun sürer. Şarkı sözü senkronizasyonunu kontrol edebilmen için yine de daha düşük çözünürlüklü bir ön işlemedir."
+      "previewWithBackgroundNote": "Bu ön izleme videonun arka plan görselini kullandığından hazırlanması biraz daha uzun sürer. Şarkı sözü senkronizasyonunu kontrol edebilmen için yine de daha düşük çözünürlüklü bir ön işlemedir.",
+      "backgroundUnavailable": "Video arka planlı önizleme şu anda oluşturulamadı. Şarkı sözü senkronizasyonunu kontrol etmek için Siyah (daha hızlı) seçeneğine geçebilirsin."
     },
     "gapNavigator": {
       "previousGap": "Önceki boşluk (P)",

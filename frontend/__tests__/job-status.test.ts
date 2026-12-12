@@ -857,6 +857,10 @@ describe('dashboard status filter', () => {
     expect(statusFilterAfterLoad(NEEDS_AUDIO_FILTER, [createJob('downloading_audio')], '')).toBe('active');
   });
 
+  it('keeps needs audio when a full page came back (more may be hidden beyond it)', () => {
+    expect(statusFilterAfterLoad(NEEDS_AUDIO_FILTER, [], '', true)).toBeNull();
+  });
+
   it('leaves other filters and searches alone', () => {
     expect(statusFilterAfterLoad('failed', [], '')).toBeNull();
     expect(statusFilterAfterLoad(NEEDS_AUDIO_FILTER, [], 'rea garvey')).toBeNull();

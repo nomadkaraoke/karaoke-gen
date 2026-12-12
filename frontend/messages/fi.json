@@ -1117,7 +1117,8 @@
       "backgroundImage": "Videon taustakuva",
       "backgroundLabel": "Esikatselun tausta:",
       "backgroundPlain": "Musta (nopeampi)",
-      "previewWithBackgroundNote": "Tässä esikatselussa käytetään videosi taustakuvaa, joten sen luominen kestää hieman kauemmin. Kyseessä on silti matalamman resoluution versio sanoitusten synkronoinnin tarkistamista varten."
+      "previewWithBackgroundNote": "Tässä esikatselussa käytetään videosi taustakuvaa, joten sen luominen kestää hieman kauemmin. Kyseessä on silti matalamman resoluution versio sanoitusten synkronoinnin tarkistamista varten.",
+      "backgroundUnavailable": "Esikatselua videotaustalla ei voitu luoda juuri nyt. Vaihda mustaan taustaan (nopeampi), jotta voit tarkistaa sanoitusten synkronoinnin."
     },
     "gapNavigator": {
       "previousGap": "Edellinen aukko (P)",

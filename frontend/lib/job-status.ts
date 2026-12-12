@@ -559,7 +559,9 @@ export function statusFilterAfterLoad(
   filter: string,
   loadedJobs: Array<Pick<Job, 'status'>>,
   searchQuery: string,
+  /** The server returned a full page, so more jobs needing audio may exist beyond it. */
+  responseWasFull = false,
 ): string | null {
-  if (filter !== NEEDS_AUDIO_FILTER || searchQuery) return null;
+  if (filter !== NEEDS_AUDIO_FILTER || searchQuery || responseWasFull) return null;
   return loadedJobs.some((job) => job.status === NEEDS_AUDIO_FILTER) ? null : 'active';
 }

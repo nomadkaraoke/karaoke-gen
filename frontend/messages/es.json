@@ -1117,7 +1117,8 @@
       "backgroundImage": "Fondo del video",
       "backgroundLabel": "Fondo de la vista previa:",
       "backgroundPlain": "Negro (más rápido)",
-      "previewWithBackgroundNote": "Esta vista previa usa la imagen de fondo de tu video, por lo que tarda un poco más en crearse. Sigue siendo un renderizado de menor resolución para revisar la sincronización de letras."
+      "previewWithBackgroundNote": "Esta vista previa usa la imagen de fondo de tu video, por lo que tarda un poco más en crearse. Sigue siendo un renderizado de menor resolución para revisar la sincronización de letras.",
+      "backgroundUnavailable": "No se pudo crear la vista previa con el fondo de video en este momento. Cambia a Negro (más rápido) para revisar la sincronización de letras."
     },
     "gapNavigator": {
       "previousGap": "Hueco anterior (P)",

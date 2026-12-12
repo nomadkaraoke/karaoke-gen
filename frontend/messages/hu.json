@@ -1117,7 +1117,8 @@
       "backgroundImage": "Videó háttere",
       "backgroundLabel": "Előnézet háttere:",
       "backgroundPlain": "Fekete (gyorsabb)",
-      "previewWithBackgroundNote": "Ez az előnézet a videód háttérképét használja, így az elkészítése kicsit tovább tart. Ez továbbra is egy alacsonyabb felbontású renderelés, amely a dalszöveg szinkronjának ellenőrzésére szolgál."
+      "previewWithBackgroundNote": "Ez az előnézet a videód háttérképét használja, így az elkészítése kicsit tovább tart. Ez továbbra is egy alacsonyabb felbontású renderelés, amely a dalszöveg szinkronjának ellenőrzésére szolgál.",
+      "backgroundUnavailable": "Most nem sikerült elkészíteni az előnézetet a videós háttérrel. Válts a Fekete (gyorsabb) lehetőségre, hogy ellenőrizd a dalszöveg szinkronját."
     },
     "gapNavigator": {
       "previousGap": "Előző hézag (P)",

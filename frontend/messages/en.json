@@ -1121,6 +1121,7 @@
       "backgroundLabel": "Preview background:",
       "backgroundPlain": "Black (faster)",
       "backgroundImage": "Video background",
+      "backgroundUnavailable": "Couldn't make the preview with the video background right now. Switch to Black (faster) to check your lyrics sync.",
       "previewNoTranslationNote": "Translated lyrics ({language}) are added after review, so they appear in the final video but not in this preview.",
       "audioLabel": "Preview audio:",
       "audioOriginal": "Original (with vocals)",

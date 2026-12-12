@@ -20,6 +20,7 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Background
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Tuple, Literal
 
+from google.cloud.exceptions import NotFound
 from pydantic import BaseModel, Field
 
 from backend.services.job_access import can_access_job
@@ -2977,10 +2978,11 @@ def complete_style_uploads(
             if not body.color_overrides and existing_path:
                 try:
                     style_params = storage_service.download_json(existing_path)
-                except Exception as e:
-                    logger.warning(
-                        f"Job {job_id}: could not read {existing_path} ({e}); rebuilding style from theme {theme_id}"
-                    )
+                except NotFound:
+                    # Only a missing file falls back to the theme. Any other read
+                    # error fails the request before anything is written, so the
+                    # saved style isn't replaced by theme defaults.
+                    logger.warning(f"Job {job_id}: {existing_path} not found; rebuilding style from theme {theme_id}")
                     style_params = None
             if not style_params:
                 style_params = theme_service.get_theme_style_params(theme_id)

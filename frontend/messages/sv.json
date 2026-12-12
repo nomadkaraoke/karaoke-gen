@@ -1117,7 +1117,8 @@
       "backgroundImage": "Videobakgrund",
       "backgroundLabel": "Bakgrund för förhandsgranskning:",
       "backgroundPlain": "Svart (snabbare)",
-      "previewWithBackgroundNote": "Den här förhandsgranskningen använder din videos bakgrundsbild, så det tar lite längre tid att skapa den. Det är fortfarande en rendering med lägre upplösning för att kontrollera din text-synkning."
+      "previewWithBackgroundNote": "Den här förhandsgranskningen använder din videos bakgrundsbild, så det tar lite längre tid att skapa den. Det är fortfarande en rendering med lägre upplösning för att kontrollera din text-synkning.",
+      "backgroundUnavailable": "Det gick inte att skapa förhandsgranskningen med videobakgrunden just nu. Byt till Svart (snabbare) för att kontrollera synkroniseringen av din låttext."
     },
     "gapNavigator": {
       "previousGap": "Föregående lucka (P)",

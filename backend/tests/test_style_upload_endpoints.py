@@ -350,6 +350,29 @@ class TestCompleteStyleUploads:
         assert exc_info.value.status_code == 400
 
 
+class TestStyleParamsReadFailure:
+    def test_other_read_errors_fail_without_overwriting_saved_style(
+        self, mock_job_manager, mock_storage_service, admin_auth, pending_job
+    ):
+        pending_job.status = JobStatus.AWAITING_REVIEW
+        pending_job.style_params_gcs_path = "jobs/job-abc/style/style_params.json"
+        mock_job_manager.get_job.return_value = pending_job
+        mock_storage_service.list_blob_meta.return_value = [
+            {"name": "jobs/job-abc/style/karaoke_background.jpg", "updated": None}
+        ]
+        mock_storage_service.download_json.side_effect = Exception("GCS 503")
+
+        from fastapi import HTTPException
+        with patch('backend.api.routes.file_upload.get_theme_service'):
+            with pytest.raises(HTTPException) as exc_info:
+                complete_style_uploads(
+                    "job-abc", StyleUploadsCompleteRequest(uploaded_files=["style_karaoke_background"]), admin_auth
+                )
+        assert exc_info.value.status_code == 500
+        mock_storage_service.upload_json.assert_not_called()
+        mock_job_manager.update_job.assert_not_called()
+
+
 class TestAdminStyleUploadAfterScreens:
     """Admins can replace backgrounds while the job waits for review."""
 
@@ -444,7 +467,8 @@ class TestAdminStyleUploadAfterScreens:
         mock_storage_service.list_blob_meta.return_value = [
             {"name": "jobs/job-abc/style/end_background.png", "updated": None}
         ]
-        mock_storage_service.download_json.side_effect = Exception("gone")
+        from google.cloud.exceptions import NotFound
+        mock_storage_service.download_json.side_effect = NotFound("gone")
 
         with patch('backend.api.routes.file_upload.get_theme_service') as mock_get_ts:
             theme_params = {"intro": {}, "karaoke": {}, "end": {"background_image": "old"}}

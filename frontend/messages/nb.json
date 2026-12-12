@@ -1117,7 +1117,8 @@
       "backgroundImage": "Videobakgrunn",
       "backgroundLabel": "Bakgrunn for forhåndsvisning:",
       "backgroundPlain": "Svart (raskere)",
-      "previewWithBackgroundNote": "Denne forhåndsvisningen bruker videoens bakgrunnsbilde, så den tar litt lengre tid å lage. Den er fortsatt i en lavere oppløsning ment for å sjekke at teksten er synkronisert."
+      "previewWithBackgroundNote": "Denne forhåndsvisningen bruker videoens bakgrunnsbilde, så den tar litt lengre tid å lage. Den er fortsatt i en lavere oppløsning ment for å sjekke at teksten er synkronisert.",
+      "backgroundUnavailable": "Kunne ikke lage forhåndsvisningen med videobakgrunnen akkurat nå. Bytt til Svart (raskere) for å sjekke synkroniseringen av teksten din."
     },
     "gapNavigator": {
       "previousGap": "Forrige hull (P)",

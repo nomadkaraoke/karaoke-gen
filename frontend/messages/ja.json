@@ -1117,7 +1117,8 @@
       "backgroundImage": "動画の背景画像",
       "backgroundLabel": "プレビューの背景：",
       "backgroundPlain": "黒（高速）",
-      "previewWithBackgroundNote": "このプレビューには動画の背景画像が使用されるため、作成に少し時間がかかります。なお、歌詞の同期を確認するための低解像度プレビューとなっています。"
+      "previewWithBackgroundNote": "このプレビューには動画の背景画像が使用されるため、作成に少し時間がかかります。なお、歌詞の同期を確認するための低解像度プレビューとなっています。",
+      "backgroundUnavailable": "現在、動画背景のプレビューを作成できません。歌詞の同期を確認するには、「黒（高速）」に切り替えてください。"
     },
     "gapNavigator": {
       "previousGap": "前のギャップ (P)",

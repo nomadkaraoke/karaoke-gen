@@ -1117,7 +1117,8 @@
       "backgroundImage": "Latar belakang video",
       "backgroundLabel": "Latar belakang pratonton:",
       "backgroundPlain": "Hitam (lebih pantas)",
-      "previewWithBackgroundNote": "Pratonton ini menggunakan imej latar belakang video anda, jadi ia mengambil masa lebih sedikit untuk dihasilkan. Ia masih merupakan paparan resolusi rendah untuk menyemak penyegerakan lirik anda."
+      "previewWithBackgroundNote": "Pratonton ini menggunakan imej latar belakang video anda, jadi ia mengambil masa lebih sedikit untuk dihasilkan. Ia masih merupakan paparan resolusi rendah untuk menyemak penyegerakan lirik anda.",
+      "backgroundUnavailable": "Tidak dapat menghasilkan pratonton dengan latar belakang video buat masa ini. Beralih ke Hitam (lebih pantas) untuk menyemak penyegerakan lirik anda."
     },
     "gapNavigator": {
       "previousGap": "Jurang sebelumnya (P)",

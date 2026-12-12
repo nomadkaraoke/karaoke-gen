@@ -1117,7 +1117,8 @@
       "backgroundImage": "Video-achtergrond",
       "backgroundLabel": "Preview-achtergrond:",
       "backgroundPlain": "Zwart (sneller)",
-      "previewWithBackgroundNote": "Deze preview gebruikt de achtergrondafbeelding van je video, dus het duurt iets langer om deze te maken. Het is nog steeds een render in lagere resolutie om de synchronisatie van je songtekst te controleren."
+      "previewWithBackgroundNote": "Deze preview gebruikt de achtergrondafbeelding van je video, dus het duurt iets langer om deze te maken. Het is nog steeds een render in lagere resolutie om de synchronisatie van je songtekst te controleren.",
+      "backgroundUnavailable": "Het is op dit moment niet gelukt om het voorbeeld met de video-achtergrond te maken. Schakel over naar Zwart (sneller) om de synchronisatie van je songtekst te controleren."
     },
     "gapNavigator": {
       "previousGap": "Vorig gat (P)",

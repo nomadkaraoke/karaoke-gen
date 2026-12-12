@@ -1117,7 +1117,8 @@
       "backgroundImage": "视频背景",
       "backgroundLabel": "预览背景：",
       "backgroundPlain": "纯黑（速度更快）",
-      "previewWithBackgroundNote": "此预览使用了您视频的背景图片，因此生成时间会稍长一些。该渲染仍为低分辨率版本，仅用于检查歌词同步情况。"
+      "previewWithBackgroundNote": "此预览使用了您视频的背景图片，因此生成时间会稍长一些。该渲染仍为低分辨率版本，仅用于检查歌词同步情况。",
+      "backgroundUnavailable": "目前无法使用视频背景生成预览。切换到纯黑背景（速度更快）即可检查歌词同步效果。"
     },
     "gapNavigator": {
       "previousGap": "上一个未匹配片段 (P)",

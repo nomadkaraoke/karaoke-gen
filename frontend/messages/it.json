@@ -1117,7 +1117,8 @@
       "backgroundImage": "Sfondo del video",
       "backgroundLabel": "Sfondo dell'anteprima:",
       "backgroundPlain": "Nero (più veloce)",
-      "previewWithBackgroundNote": "Questa anteprima usa l'immagine di sfondo del tuo video, quindi richiede un po' più di tempo per essere creata. È comunque un rendering a risoluzione inferiore per controllare la sincronizzazione del testo."
+      "previewWithBackgroundNote": "Questa anteprima usa l'immagine di sfondo del tuo video, quindi richiede un po' più di tempo per essere creata. È comunque un rendering a risoluzione inferiore per controllare la sincronizzazione del testo.",
+      "backgroundUnavailable": "Al momento non è stato possibile creare l'anteprima con lo sfondo video. Passa a Nero (più veloce) per controllare la sincronizzazione del testo."
     },
     "gapNavigator": {
       "previousGap": "Lacuna precedente (P)",

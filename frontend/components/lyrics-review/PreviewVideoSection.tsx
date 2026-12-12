@@ -32,10 +32,14 @@ interface ApiClient {
     preview_hash?: string
     /** Seconds of countdown intro prepended to the preview (0 when none). */
     countdown_padding_seconds?: number
+    /** false when a background image was requested but the preview is black */
+    background_rendered?: boolean
   }>
   getPreviewVideoStatus: (hash: string) => Promise<{
     status: string
     message?: string
+    /** "background_unavailable": the background-image render failed */
+    code?: string
   }>
   getPreviewVideoUrl: (hash: string) => string
   /** Re-fetch freshly-signed instrumental stem URLs (used when the baked-in
@@ -121,6 +125,9 @@ function PreviewVideoSection(
       return false
     }
   })
+  // What the current preview was actually rendered over (the server falls back
+  // to black when it can't use the image).
+  const [renderedWithBackground, setRenderedWithBackground] = useState(useBackgroundImage)
   const chooseBackground = (image: boolean) => {
     setUseBackgroundImage(image)
     try {
@@ -244,12 +251,18 @@ function PreviewVideoSection(
             return
           }
           if (result.status === 'error') {
-            setPreviewState({ status: 'error', error: result.message || t('failed') })
+            setPreviewState({
+              status: 'error',
+              error: result.code === 'background_unavailable'
+                ? t('backgroundUnavailable')
+                : result.message || t('failed'),
+            })
             return
           }
         } catch {
           // Transient poll failure (network blip) — keep polling until timeout
         }
+        if (cancelled) return
         setPreviewState({
           status: 'encoding',
           slow: Date.now() - startedAt > SLOW_ENCODE_THRESHOLD_MS,
@@ -268,6 +281,8 @@ function PreviewVideoSection(
 
         const response = await apiClient.generatePreviewVideo(dataToPreview, isDuet, { useBackgroundImage })
         if (cancelled) return
+        // The server may fall back to a black render; label what was rendered
+        setRenderedWithBackground(useBackgroundImage && response.background_rendered !== false)
         introOffsetRef.current = Math.max(0, Number(response.countdown_padding_seconds) || 0)
 
         if (response.status === 'error' || !response.preview_hash) {
@@ -615,7 +630,7 @@ function PreviewVideoSection(
           reviewers expecting a WYSIWYG preview read the black background (and missing
           translation row) as a problem with their video. */}
       <p className="mt-2 text-center text-xs text-muted-foreground" data-testid="preview-differs-note">
-        {useBackgroundImage ? t('previewWithBackgroundNote') : t('previewDiffersNote')}
+        {renderedWithBackground ? t('previewWithBackgroundNote') : t('previewDiffersNote')}
         {translationLanguageName && (
           <> {t('previewNoTranslationNote', { language: translationLanguageName })}</>
         )}

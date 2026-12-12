@@ -1117,7 +1117,8 @@
       "backgroundImage": "Fons del vídeo",
       "backgroundLabel": "Fons de la previsualització:",
       "backgroundPlain": "Negre (més ràpid)",
-      "previewWithBackgroundNote": "Aquesta previsualització utilitza la imatge de fons del teu vídeo, de manera que triga una mica més a generar-se. Tot i així, és una renderització de resolució més baixa pensada per comprovar la sincronització de la lletra."
+      "previewWithBackgroundNote": "Aquesta previsualització utilitza la imatge de fons del teu vídeo, de manera que triga una mica més a generar-se. Tot i així, és una renderització de resolució més baixa pensada per comprovar la sincronització de la lletra.",
+      "backgroundUnavailable": "No s'ha pogut crear la previsualització amb el fons de vídeo ara mateix. Canvia a Negre (més ràpid) per comprovar la sincronització de la lletra."
     },
     "gapNavigator": {
       "previousGap": "Buit anterior (P)",

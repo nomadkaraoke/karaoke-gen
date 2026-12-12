@@ -107,14 +107,29 @@ describe("CustomBackgroundCard", () => {
     expect(mockAdminApi.regenerateScreens).not.toHaveBeenCalled()
   })
 
-  it("reports a failed regeneration instead of claiming success", async () => {
+  it("says the background was saved but screens didn't regenerate, and still refreshes the job", async () => {
     mockAdminApi.regenerateScreens.mockResolvedValue({ worker_triggered: false, error: "worker down" })
     const onApplied = jest.fn()
     render(<CustomBackgroundCard job={makeJob("awaiting_review")} onApplied={onApplied} />)
     pickFile()
     fireEvent.click(screen.getByRole("button", { name: /apply to selected/i }))
-    await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" })))
+    await waitFor(() => expect(onApplied).toHaveBeenCalled())
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Background saved, screens not regenerated", variant: "destructive",
+    }))
+  })
+
+  it("does not refresh or claim success when the upload itself fails", async () => {
+    mockApi.completeStyleUploads.mockRejectedValue(new Error("upload broke"))
+    const onApplied = jest.fn()
+    render(<CustomBackgroundCard job={makeJob("awaiting_review")} onApplied={onApplied} />)
+    pickFile()
+    fireEvent.click(screen.getByRole("button", { name: /apply to selected/i }))
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Background not applied", description: "upload broke",
+    })))
     expect(onApplied).not.toHaveBeenCalled()
+    expect(mockAdminApi.regenerateScreens).not.toHaveBeenCalled()
   })
 
   it("has no upload control once the job is past review", () => {

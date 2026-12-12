@@ -1117,7 +1117,8 @@
       "backgroundImage": "Tło wideo",
       "backgroundLabel": "Tło podglądu:",
       "backgroundPlain": "Czarne (szybciej)",
-      "previewWithBackgroundNote": "Ten podgląd używa obrazu tła Twojego wideo, więc jego przygotowanie zajmuje trochę więcej czasu. To wciąż wersja w niższej rozdzielczości, służąca do sprawdzenia synchronizacji tekstu."
+      "previewWithBackgroundNote": "Ten podgląd używa obrazu tła Twojego wideo, więc jego przygotowanie zajmuje trochę więcej czasu. To wciąż wersja w niższej rozdzielczości, służąca do sprawdzenia synchronizacji tekstu.",
+      "backgroundUnavailable": "Nie udało się teraz utworzyć podglądu z tłem wideo. Przełącz na czarne tło (szybsze), aby sprawdzić synchronizację tekstu."
     },
     "gapNavigator": {
       "previousGap": "Poprzednia luka (P)",

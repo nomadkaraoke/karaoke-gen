@@ -1117,7 +1117,8 @@
       "backgroundImage": "Hình nền video",
       "backgroundLabel": "Hình nền xem trước:",
       "backgroundPlain": "Nền đen (nhanh hơn)",
-      "previewWithBackgroundNote": "Bản xem trước này sử dụng hình nền video của bạn, nên sẽ mất thêm một chút thời gian để tạo. Đây vẫn là bản xuất có độ phân giải thấp hơn để bạn kiểm tra độ khớp của lời bài hát."
+      "previewWithBackgroundNote": "Bản xem trước này sử dụng hình nền video của bạn, nên sẽ mất thêm một chút thời gian để tạo. Đây vẫn là bản xuất có độ phân giải thấp hơn để bạn kiểm tra độ khớp của lời bài hát.",
+      "backgroundUnavailable": "Hiện không thể tạo bản xem trước với nền video. Bạn hãy chuyển sang nền Đen (nhanh hơn) để kiểm tra độ đồng bộ của lời bài hát nhé."
     },
     "gapNavigator": {
       "previousGap": "Đoạn trống trước (P)",

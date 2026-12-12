@@ -1117,7 +1117,8 @@
       "backgroundImage": "동영상 배경",
       "backgroundLabel": "미리보기 배경:",
       "backgroundPlain": "검은색 (더 빠름)",
-      "previewWithBackgroundNote": "이 미리보기는 동영상의 배경 이미지를 사용하므로 생성하는 데 시간이 조금 더 걸립니다. 그래도 가사 싱크를 확인하기 위한 저해상도 렌더링 버전입니다."
+      "previewWithBackgroundNote": "이 미리보기는 동영상의 배경 이미지를 사용하므로 생성하는 데 시간이 조금 더 걸립니다. 그래도 가사 싱크를 확인하기 위한 저해상도 렌더링 버전입니다.",
+      "backgroundUnavailable": "지금은 비디오 배경으로 미리보기를 생성할 수 없습니다. 가사 싱크를 확인하려면 검은색 배경(더 빠름)으로 전환해 보세요."
     },
     "gapNavigator": {
       "previousGap": "이전 공백 (P)",

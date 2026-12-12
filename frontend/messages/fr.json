@@ -1117,7 +1117,8 @@
       "backgroundImage": "Arrière-plan de la vidéo",
       "backgroundLabel": "Arrière-plan de l'aperçu :",
       "backgroundPlain": "Noir (plus rapide)",
-      "previewWithBackgroundNote": "Cet aperçu utilise l'image d'arrière-plan de ta vidéo, sa création prend donc un peu plus de temps. Il s'agit toujours d'un rendu en basse résolution pour vérifier la synchronisation de tes paroles."
+      "previewWithBackgroundNote": "Cet aperçu utilise l'image d'arrière-plan de ta vidéo, sa création prend donc un peu plus de temps. Il s'agit toujours d'un rendu en basse résolution pour vérifier la synchronisation de tes paroles.",
+      "backgroundUnavailable": "Impossible de générer l'aperçu avec l'arrière-plan vidéo pour le moment. Passe à Noir (plus rapide) pour vérifier la synchronisation de tes paroles."
     },
     "gapNavigator": {
       "previousGap": "Écart précédent (P)",

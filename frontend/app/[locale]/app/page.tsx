@@ -162,7 +162,7 @@ function AppPageContent() {
       // Count only jobs this viewer is shown, and ignore a response for a filter
       // the user has already changed away from (poll in flight).
       const visible = data.filter((job) => shouldShowJobOnDashboard(job, { viewerEmail, showOthersAwaitingAudio }))
-      const nextFilter = statusFilterAfterLoad(statusFilter, visible, searchQuery)
+      const nextFilter = statusFilterAfterLoad(statusFilter, visible, searchQuery, data.length >= jobLimit)
       if (nextFilter && statusFilterRef.current === statusFilter) {
         statusFilterRef.current = nextFilter
         setStatusFilter(nextFilter)

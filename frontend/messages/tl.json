@@ -1117,7 +1117,8 @@
       "backgroundImage": "Background ng video",
       "backgroundLabel": "Background ng preview:",
       "backgroundPlain": "Itim (mas mabilis)",
-      "previewWithBackgroundNote": "Ginagamit ng preview na ito ang background image ng iyong video, kaya medyo mas matagal itong gawin. Isa pa rin itong lower-resolution render para masuri ang lyrics sync mo."
+      "previewWithBackgroundNote": "Ginagamit ng preview na ito ang background image ng iyong video, kaya medyo mas matagal itong gawin. Isa pa rin itong lower-resolution render para masuri ang lyrics sync mo.",
+      "backgroundUnavailable": "Hindi magawa ang preview gamit ang video background sa ngayon. Lumipat sa Black (mas mabilis) para masuri ang lyrics sync mo."
     },
     "gapNavigator": {
       "previousGap": "Nakaraang gap (P)",

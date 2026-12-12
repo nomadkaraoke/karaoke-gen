@@ -1117,7 +1117,8 @@
       "backgroundImage": "Plano de fundo do vídeo",
       "backgroundLabel": "Plano de fundo da prévia:",
       "backgroundPlain": "Preto (mais rápido)",
-      "previewWithBackgroundNote": "Esta prévia usa a imagem de fundo do seu vídeo, então leva um pouco mais de tempo para ser criada. Ela ainda é uma renderização em menor resolução para você conferir a sincronização da letra."
+      "previewWithBackgroundNote": "Esta prévia usa a imagem de fundo do seu vídeo, então leva um pouco mais de tempo para ser criada. Ela ainda é uma renderização em menor resolução para você conferir a sincronização da letra.",
+      "backgroundUnavailable": "Não foi possível gerar a prévia com o vídeo de fundo no momento. Mude para Preto (mais rápido) para verificar a sincronização da sua letra."
     },
     "gapNavigator": {
       "previousGap": "Lacuna anterior (P)",

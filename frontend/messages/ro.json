@@ -1117,7 +1117,8 @@
       "backgroundImage": "Fundal video",
       "backgroundLabel": "Fundal previzualizare:",
       "backgroundPlain": "Negru (mai rapid)",
-      "previewWithBackgroundNote": "Această previzualizare folosește imaginea de fundal a videoclipului tău, așa că generarea durează puțin mai mult. Este totuși o randare la rezoluție mai mică pentru verificarea sincronizării versurilor."
+      "previewWithBackgroundNote": "Această previzualizare folosește imaginea de fundal a videoclipului tău, așa că generarea durează puțin mai mult. Este totuși o randare la rezoluție mai mică pentru verificarea sincronizării versurilor.",
+      "backgroundUnavailable": "Nu s-a putut genera previzualizarea cu fundal video în acest moment. Schimbă pe Negru (mai rapid) pentru a verifica sincronizarea versurilor."
     },
     "gapNavigator": {
       "previousGap": "Golul anterior (P)",

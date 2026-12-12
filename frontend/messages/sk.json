@@ -1117,7 +1117,8 @@
       "backgroundImage": "Pozadie videa",
       "backgroundLabel": "Pozadie ukážky:",
       "backgroundPlain": "Čierne (rýchlejšie)",
-      "previewWithBackgroundNote": "Táto ukážka používa obrázok pozadia tvojho videa, takže jej vytvorenie trvá o niečo dlhšie. Stále ide o render v nižšom rozlíšení určený na kontrolu synchronizácie textu."
+      "previewWithBackgroundNote": "Táto ukážka používa obrázok pozadia tvojho videa, takže jej vytvorenie trvá o niečo dlhšie. Stále ide o render v nižšom rozlíšení určený na kontrolu synchronizácie textu.",
+      "backgroundUnavailable": "Náhľad s videom v pozadí sa momentálne nepodarilo vytvoriť. Prepni na Čierne pozadie (rýchlejšie) a skontroluj synchronizáciu textu."
     },
     "gapNavigator": {
       "previousGap": "Predchádzajúca medzera (P)",
