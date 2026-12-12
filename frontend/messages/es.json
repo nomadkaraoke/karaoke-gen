@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Recientemente activo",
     "sortSubmittedAt": "Fecha de envío",
     "sortArtist": "Artista",
-    "sortTitle": "Título"
+    "sortTitle": "Título",
+    "needsAudio": "Necesita audio"
   },
   "auth": {
     "noVerificationToken": "No se proporcionó token de verificación",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Detener audio",
       "loadingAudio": "Cargando: {stem}…",
       "previewDiffersNote": "Esta vista previa es un renderizado rápido para revisar tu sincronización de letras. Usa un fondo negro liso para mayor velocidad, por lo que no se verá exactamente igual que tu video final, que usa tu fondo y estilo completos.",
-      "previewNoTranslationNote": "Las letras traducidas ({language}) se agregan después de la revisión, por lo que aparecerán en el video final, pero no en esta vista previa."
+      "previewNoTranslationNote": "Las letras traducidas ({language}) se agregan después de la revisión, por lo que aparecerán en el video final, pero no en esta vista previa.",
+      "backgroundImage": "Fondo del video",
+      "backgroundLabel": "Fondo de la vista previa:",
+      "backgroundPlain": "Negro (más rápido)",
+      "previewWithBackgroundNote": "Esta vista previa usa la imagen de fondo de tu video, por lo que tarda un poco más en crearse. Sigue siendo un renderizado de menor resolución para revisar la sincronización de letras.",
+      "backgroundUnavailable": "No se pudo crear la vista previa con el fondo de video en este momento. Cambia a Negro (más rápido) para revisar la sincronización de letras."
     },
     "gapNavigator": {
       "previousGap": "Hueco anterior (P)",

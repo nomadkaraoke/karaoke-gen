@@ -526,3 +526,42 @@ export function shouldShowJobOnDashboard(
   return Boolean(viewerEmail && job.user_email && job.user_email.toLowerCase() === viewerEmail.toLowerCase());
 }
 
+
+/**
+ * Status filter values offered by the dashboard's status dropdown.
+ * `awaiting_audio_selection` ("Needs audio") is what the made-for-you order
+ * email deep-links to (`/app/?status=awaiting_audio_selection`).
+ */
+export const NEEDS_AUDIO_FILTER = 'awaiting_audio_selection';
+export const DASHBOARD_STATUS_FILTERS = [
+  'all',
+  'active',
+  NEEDS_AUDIO_FILTER,
+  'failed',
+  'complete',
+  'cancelled',
+  'awaiting_review',
+  'processing',
+] as const;
+
+/** A saved or deep-linked filter the dropdown can't show falls back to "all". */
+export function normalizeStatusFilter(value: string | null | undefined): string {
+  return value && (DASHBOARD_STATUS_FILTERS as readonly string[]).includes(value) ? value : 'all';
+}
+
+/**
+ * After a jobs load: once no job needs audio picking any more, move the
+ * "Needs audio" filter on to "active". It waits for the queue to be empty,
+ * so picking audio for several overnight orders in a row keeps the filter.
+ * Returns the new filter, or null to keep the current one.
+ */
+export function statusFilterAfterLoad(
+  filter: string,
+  loadedJobs: Array<Pick<Job, 'status'>>,
+  searchQuery: string,
+  /** The server returned a full page, so more jobs needing audio may exist beyond it. */
+  responseWasFull = false,
+): string | null {
+  if (filter !== NEEDS_AUDIO_FILTER || searchQuery || responseWasFull) return null;
+  return loadedJobs.some((job) => job.status === NEEDS_AUDIO_FILTER) ? null : 'active';
+}

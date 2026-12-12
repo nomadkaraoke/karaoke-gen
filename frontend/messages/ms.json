@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Aktif baru-baru ini",
     "sortSubmittedAt": "Tarikh penyerahan",
     "sortArtist": "Artis",
-    "sortTitle": "Tajuk"
+    "sortTitle": "Tajuk",
+    "needsAudio": "Memerlukan audio"
   },
   "auth": {
     "noVerificationToken": "Tiada token pengesahan diberikan",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Hentikan audio",
       "loadingAudio": "Memuatkan: {stem}…",
       "previewDiffersNote": "Pratonton ini ialah render pantas untuk menyemak penyegerakan lirik anda. Ia menggunakan latar belakang hitam kosong untuk mempercepat proses, jadi ia tidak akan kelihatan sama persis dengan video akhir anda yang menggunakan latar belakang dan gaya penuh anda.",
-      "previewNoTranslationNote": "Lirik terjemahan ({language}) akan ditambah selepas semakan, jadi ia akan dipaparkan dalam video akhir tetapi bukan dalam pratonton ini."
+      "previewNoTranslationNote": "Lirik terjemahan ({language}) akan ditambah selepas semakan, jadi ia akan dipaparkan dalam video akhir tetapi bukan dalam pratonton ini.",
+      "backgroundImage": "Latar belakang video",
+      "backgroundLabel": "Latar belakang pratonton:",
+      "backgroundPlain": "Hitam (lebih pantas)",
+      "previewWithBackgroundNote": "Pratonton ini menggunakan imej latar belakang video anda, jadi ia mengambil masa lebih sedikit untuk dihasilkan. Ia masih merupakan paparan resolusi rendah untuk menyemak penyegerakan lirik anda.",
+      "backgroundUnavailable": "Tidak dapat menghasilkan pratonton dengan latar belakang video buat masa ini. Beralih ke Hitam (lebih pantas) untuk menyemak penyegerakan lirik anda."
     },
     "gapNavigator": {
       "previousGap": "Jurang sebelumnya (P)",

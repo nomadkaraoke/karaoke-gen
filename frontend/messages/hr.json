@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Nedavno aktivno",
     "sortSubmittedAt": "Datum slanja",
     "sortArtist": "Izvođač",
-    "sortTitle": "Naslov"
+    "sortTitle": "Naslov",
+    "needsAudio": "Potreban zvuk"
   },
   "auth": {
     "noVerificationToken": "Nije naveden token za provjeru",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Zaustavi zvuk",
       "loadingAudio": "Učitavanje: {stem}…",
       "previewDiffersNote": "Ovaj je pretpregled brzi render za provjeru sinkronizacije teksta. Radi brzine koristi običnu crnu pozadinu, pa neće izgledati točno kao tvoj konačni video koji koristi tvoju punu pozadinu i stil.",
-      "previewNoTranslationNote": "Prevedeni tekst ({language}) dodaje se nakon pregleda, pa će se prikazati u konačnom videu, ali ne i u ovom pretpregledu."
+      "previewNoTranslationNote": "Prevedeni tekst ({language}) dodaje se nakon pregleda, pa će se prikazati u konačnom videu, ali ne i u ovom pretpregledu.",
+      "backgroundImage": "Pozadina videozapisa",
+      "backgroundLabel": "Pozadina pretpregleda:",
+      "backgroundPlain": "Crna (brže)",
+      "previewWithBackgroundNote": "Ovaj pretpregled koristi pozadinsku sliku tvog videozapisa, pa izrada traje malo dulje. To je i dalje render niže rezolucije namijenjen provjeri sinkronizacije teksta.",
+      "backgroundUnavailable": "Trenutačno nije moguće izraditi pretpregled s videopozadinom. Prebaci se na Crno (brže) da provjeriš sinkronizaciju teksta."
     },
     "gapNavigator": {
       "previousGap": "Prethodna praznina (P)",

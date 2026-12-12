@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Attivi di recente",
     "sortSubmittedAt": "Data di invio",
     "sortArtist": "Artista",
-    "sortTitle": "Titolo"
+    "sortTitle": "Titolo",
+    "needsAudio": "Audio mancante"
   },
   "auth": {
     "noVerificationToken": "Nessun token di verifica fornito",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Ferma audio",
       "loadingAudio": "Caricamento: {stem}…",
       "previewDiffersNote": "Questa anteprima è un rendering rapido per verificare la sincronizzazione del testo. Usa un semplice sfondo nero per velocizzare i tempi, quindi non sarà esattamente come il tuo video finale, che utilizzerà lo sfondo e lo stile completi.",
-      "previewNoTranslationNote": "Il testo tradotto ({language}) viene aggiunto dopo la revisione, quindi apparirà nel video finale ma non in questa anteprima."
+      "previewNoTranslationNote": "Il testo tradotto ({language}) viene aggiunto dopo la revisione, quindi apparirà nel video finale ma non in questa anteprima.",
+      "backgroundImage": "Sfondo del video",
+      "backgroundLabel": "Sfondo dell'anteprima:",
+      "backgroundPlain": "Nero (più veloce)",
+      "previewWithBackgroundNote": "Questa anteprima usa l'immagine di sfondo del tuo video, quindi richiede un po' più di tempo per essere creata. È comunque un rendering a risoluzione inferiore per controllare la sincronizzazione del testo.",
+      "backgroundUnavailable": "Al momento non è stato possibile creare l'anteprima con lo sfondo video. Passa a Nero (più veloce) per controllare la sincronizzazione del testo."
     },
     "gapNavigator": {
       "previousGap": "Lacuna precedente (P)",

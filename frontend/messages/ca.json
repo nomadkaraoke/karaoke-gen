@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Actiu recentment",
     "sortSubmittedAt": "Data d'enviament",
     "sortArtist": "Artista",
-    "sortTitle": "Títol"
+    "sortTitle": "Títol",
+    "needsAudio": "Necessita àudio"
   },
   "auth": {
     "noVerificationToken": "No s'ha proporcionat cap testimoni de verificació",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Atura l'àudio",
       "loadingAudio": "S'està carregant: {stem}…",
       "previewDiffersNote": "Aquesta previsualització és una renderització ràpida per comprovar la sincronització de la lletra. Utilitza un fons negre llis per anar més ràpid, així que no es veurà exactament com el teu vídeo final, que utilitza el teu fons i estil complets.",
-      "previewNoTranslationNote": "La lletra traduïda ({language}) s'afegeix després de la revisió, així que apareixerà al vídeo final, però no en aquesta previsualització."
+      "previewNoTranslationNote": "La lletra traduïda ({language}) s'afegeix després de la revisió, així que apareixerà al vídeo final, però no en aquesta previsualització.",
+      "backgroundImage": "Fons del vídeo",
+      "backgroundLabel": "Fons de la previsualització:",
+      "backgroundPlain": "Negre (més ràpid)",
+      "previewWithBackgroundNote": "Aquesta previsualització utilitza la imatge de fons del teu vídeo, de manera que triga una mica més a generar-se. Tot i així, és una renderització de resolució més baixa pensada per comprovar la sincronització de la lletra.",
+      "backgroundUnavailable": "No s'ha pogut crear la previsualització amb el fons de vídeo ara mateix. Canvia a Negre (més ràpid) per comprovar la sincronització de la lletra."
     },
     "gapNavigator": {
       "previousGap": "Buit anterior (P)",

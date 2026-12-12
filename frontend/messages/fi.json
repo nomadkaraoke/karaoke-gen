@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Viimeksi aktiivinen",
     "sortSubmittedAt": "Lähetyspäivä",
     "sortArtist": "Artisti",
-    "sortTitle": "Nimi"
+    "sortTitle": "Nimi",
+    "needsAudio": "Tarvitsee ääniraidan"
   },
   "auth": {
     "noVerificationToken": "Vahvistustunnusta ei annettu",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Pysäytä ääni",
       "loadingAudio": "Ladataan: {stem}…",
       "previewDiffersNote": "Tämä esikatselu on nopea renderöinti sanoitusten synkronoinnin tarkistamiseen. Siinä käytetään nopeuden vuoksi pelkkää mustaa taustaa, joten se ei näytä aivan samalta kuin lopullinen videosi, jossa käytetään valitsemaasi taustaa ja tyyliä.",
-      "previewNoTranslationNote": "Käännetyt sanoitukset ({language}) lisätään tarkistuksen jälkeen, joten ne näkyvät lopullisessa videossa, mutta eivät tässä esikatselussa."
+      "previewNoTranslationNote": "Käännetyt sanoitukset ({language}) lisätään tarkistuksen jälkeen, joten ne näkyvät lopullisessa videossa, mutta eivät tässä esikatselussa.",
+      "backgroundImage": "Videon taustakuva",
+      "backgroundLabel": "Esikatselun tausta:",
+      "backgroundPlain": "Musta (nopeampi)",
+      "previewWithBackgroundNote": "Tässä esikatselussa käytetään videosi taustakuvaa, joten sen luominen kestää hieman kauemmin. Kyseessä on silti matalamman resoluution versio sanoitusten synkronoinnin tarkistamista varten.",
+      "backgroundUnavailable": "Esikatselua videotaustalla ei voitu luoda juuri nyt. Vaihda mustaan taustaan (nopeampi), jotta voit tarkistaa sanoitusten synkronoinnin."
     },
     "gapNavigator": {
       "previousGap": "Edellinen aukko (P)",

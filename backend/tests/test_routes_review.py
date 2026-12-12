@@ -1941,6 +1941,102 @@ class TestPreviewVideoAsyncFlow:
         assert kwargs["encode_kwargs"]["audio_gcs_path"] == \
             "gs://test-bucket/jobs/job-preview-async/previews/hash123_audio.flac"
 
+    def test_background_image_preview_uses_job_background_and_keys_hash_on_it(self, mock_job):
+        """Preview with the video background: the encoder gets the job's karaoke
+        background, and the hashed payload names that exact object, so replacing
+        the background (admin custom background) yields a new preview."""
+        mock_job.style_assets = {"karaoke_background": "jobs/job-preview-async/style/karaoke_background.jpg"}
+        background_mock = AsyncMock()
+        updated_data = {"use_background_image": True}
+        import backend.api.routes.review as review_mod
+        real_version = review_mod._karaoke_background_version
+        storage = MagicMock()
+        storage.list_blob_meta.return_value = [
+            {"name": "jobs/job-preview-async/style/karaoke_background.jpg", "generation": 42},
+        ]
+        with patch.object(review_mod, "_karaoke_background_version",
+                          side_effect=lambda job, _s: real_version(job, storage)):
+            result, _, mock_co = self._run_gce_preview(
+                mock_job, mp4_exists=False, background_mock=background_mock, updated_data=updated_data)
+        assert result["status"] == "generating"
+        hashed = mock_co.generate_preview_video.call_args.kwargs["updated_data"]
+        assert hashed["background_version"] == "jobs/job-preview-async/style/karaoke_background.jpg@42"
+        encode = background_mock.call_args.kwargs["encode_kwargs"]
+        assert encode["background_image_gcs_path"] == \
+            "gs://test-bucket/jobs/job-preview-async/style/karaoke_background.jpg"
+
+    def test_black_preview_has_no_background(self, mock_job):
+        mock_job.style_assets = {"karaoke_background": "themes/nomad/assets/bg.png"}
+        background_mock = AsyncMock()
+        _, _, mock_co = self._run_gce_preview(mock_job, mp4_exists=False, background_mock=background_mock)
+        assert "background_version" not in mock_co.generate_preview_video.call_args.kwargs["updated_data"]
+        assert background_mock.call_args.kwargs["encode_kwargs"]["background_image_gcs_path"] is None
+
+
+class TestPreviewLocalPathWithBackgroundRequest:
+    """GCE preview off: the local render is black, so it is hashed and labelled black."""
+
+    def test_strips_background_flags_and_reports_black(self):
+        import asyncio
+        from backend.models.job import Job, JobStatus
+        from backend.api.routes.review import generate_preview_video
+        job = MagicMock(spec=Job)
+        job.job_id = "job-local"
+        job.status = JobStatus.AWAITING_REVIEW
+        job.style_assets = {"karaoke_background": "a/bg.png"}
+        job_manager = MagicMock()
+        job_manager.get_job.return_value = job
+        encoding_service = MagicMock()
+        encoding_service.is_preview_enabled = False
+        storage = MagicMock()
+        storage.list_blob_meta.return_value = [{"name": "a/bg.png", "generation": 3}]
+        seen = {}
+
+        async def fake_local(_job, data, _duet):
+            seen.update(data)
+            return "blackhash"
+
+        with patch("backend.api.routes.review.JobManager", return_value=job_manager), \
+             patch("backend.api.routes.review.StorageService", return_value=storage), \
+             patch("backend.api.routes.review.get_encoding_service", return_value=encoding_service), \
+             patch("backend.api.routes.review._render_preview_locally", side_effect=fake_local):
+            result = asyncio.run(generate_preview_video(
+                job_id="job-local", updated_data={"use_background_image": True},
+                auth_info=("user@test.com", "job_owner"),
+            ))
+        assert result["preview_hash"] == "blackhash"
+        assert result["background_rendered"] is False
+        assert "use_background_image" not in seen and "background_version" not in seen
+
+
+class TestKaraokeBackgroundVersion:
+    def _job(self, assets):
+        job = MagicMock()
+        job.job_id = "j"
+        job.style_assets = assets
+        return job
+
+    def test_none_without_background(self):
+        from backend.api.routes.review import _karaoke_background_version
+        assert _karaoke_background_version(self._job({}), MagicMock()) is None
+
+    def test_unique_key_when_metadata_unavailable(self):
+        """Without the generation a same-path replacement can't be detected, so
+        never produce a key that could hit an old cached preview."""
+        from backend.api.routes.review import _karaoke_background_version
+        storage = MagicMock()
+        storage.list_blob_meta.side_effect = Exception("boom")
+        job = self._job({"karaoke_background": "a/b.png"})
+        first = _karaoke_background_version(job, storage)
+        assert first.startswith("a/b.png@unknown-")
+        assert first != _karaoke_background_version(job, storage)
+
+    def test_ignores_other_objects_sharing_the_prefix(self):
+        from backend.api.routes.review import _karaoke_background_version
+        storage = MagicMock()
+        storage.list_blob_meta.return_value = [{"name": "a/b.png.bak", "generation": 1}, {"name": "a/b.png", "generation": 7}]
+        assert _karaoke_background_version(self._job({"karaoke_background": "a/b.png"}), storage) == "a/b.png@7"
+
 
 class TestPreviewVideoStatusEndpoint:
     """GET /{job_id}/preview-video/{hash}/status — poll target for async encodes."""
@@ -1968,6 +2064,12 @@ class TestPreviewVideoStatusEndpoint:
         result = self._call(mock_storage)
         assert result["status"] == "error"
         assert result["message"] == "encoder exploded"
+
+    def test_error_passes_marker_code_through(self):
+        mock_storage = MagicMock()
+        mock_storage.file_exists.side_effect = lambda p: p.endswith(".error.json")
+        mock_storage.download_json.return_value = {"error": "x", "code": "background_unavailable"}
+        assert self._call(mock_storage)["code"] == "background_unavailable"
 
     def test_generating_when_neither_exists(self):
         mock_storage = MagicMock()
@@ -2030,6 +2132,28 @@ class TestEncodePreviewInBackground:
             "jobs/job-bg/previews/h1.error.json",
             {"error": "ffmpeg died"},
         )
+
+    def test_background_image_gce_failure_writes_marker_not_black_fallback(self, mock_job):
+        """The local renderer can only do black: never store that under a
+        background-image preview hash."""
+        import asyncio
+        from backend.api.routes.review import _encode_preview_in_background
+        encoding_service = MagicMock()
+        encoding_service.encode_preview_video = AsyncMock(side_effect=RuntimeError("stockout"))
+        storage = MagicMock()
+        local_render = AsyncMock(return_value="h1")
+        with patch("backend.api.routes.review.get_encoding_service", return_value=encoding_service), \
+             patch("backend.api.routes.review.StorageService", return_value=storage), \
+             patch("backend.api.routes.review._render_preview_locally", local_render):
+            asyncio.run(_encode_preview_in_background(
+                job=mock_job, preview_hash="h1",
+                encode_kwargs={"job_id": "preview_job-bg_h1", "background_image_gcs_path": "gs://b/bg.jpg"},
+                updated_data={}, is_duet=False,
+            ))
+        local_render.assert_not_called()
+        path, marker = storage.upload_json.call_args[0]
+        assert path == "jobs/job-bg/previews/h1.error.json"
+        assert marker["code"] == "background_unavailable"
 
 
 class TestPreviewAbandonedWhenJobLeavesReview:

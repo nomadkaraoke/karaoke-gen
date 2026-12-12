@@ -19,7 +19,10 @@ import {
 } from "@/components/ui/select"
 import { Music2, RefreshCw, Loader2, Search, Gift, X, Shield, ShieldOff, ArrowUp, ArrowDown } from "lucide-react"
 import { useTranslations, useLocale } from "next-intl"
-import { sortJobsByDate, sortJobs, shouldShowJobOnDashboard, JobSortField, SortDirection } from "@/lib/job-status"
+import {
+  sortJobsByDate, sortJobs, shouldShowJobOnDashboard, JobSortField, SortDirection,
+  NEEDS_AUDIO_FILTER, normalizeStatusFilter, statusFilterAfterLoad,
+} from "@/lib/job-status"
 import { WarmingUpLoader } from "@/components/WarmingUpLoader"
 import { JobCard } from "@/components/job"
 import { GuidedJobFlow } from "@/components/job/GuidedJobFlow"
@@ -73,8 +76,11 @@ function AppPageContent() {
   })
   const [statusFilter, setStatusFilter] = useState<string>(() => {
     if (typeof window === "undefined") return "all"
-    return localStorage.getItem("nomad-karaoke-status-filter") || "all"
+    return normalizeStatusFilter(localStorage.getItem("nomad-karaoke-status-filter"))
   })
+  // Latest filter, so a slow jobs load can't switch away from a newer choice
+  const statusFilterRef = useRef(statusFilter)
+  statusFilterRef.current = statusFilter
   const [searchInput, setSearchInput] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [sortField, setSortField] = useState<JobSortField>(() => {
@@ -126,9 +132,10 @@ function AppPageContent() {
   useEffect(() => {
     const statusParam = searchParams.get("status")
     if (statusParam) {
-      setStatusFilter(statusParam)
+      const filter = normalizeStatusFilter(statusParam)
+      setStatusFilter(filter)
       if (typeof window !== "undefined") {
-        localStorage.setItem("nomad-karaoke-status-filter", statusParam)
+        localStorage.setItem("nomad-karaoke-status-filter", filter)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,6 +158,16 @@ function AppPageContent() {
         search: searchQuery || undefined,
       })
       setAllJobs(sortJobsByDate(data))
+      // Once the last job needing audio has had it picked, move on to "active".
+      // Count only jobs this viewer is shown, and ignore a response for a filter
+      // the user has already changed away from (poll in flight).
+      const visible = data.filter((job) => shouldShowJobOnDashboard(job, { viewerEmail, showOthersAwaitingAudio }))
+      const nextFilter = statusFilterAfterLoad(statusFilter, visible, searchQuery, data.length >= jobLimit)
+      if (nextFilter && statusFilterRef.current === statusFilter) {
+        statusFilterRef.current = nextFilter
+        setStatusFilter(nextFilter)
+        localStorage.setItem("nomad-karaoke-status-filter", nextFilter)
+      }
     } catch (err: any) {
       if (err?.status !== 401) {
         console.error("Failed to load jobs:", err)
@@ -160,7 +177,7 @@ function AppPageContent() {
       setIsInitialLoad(false)
       setHasFetchedSuccessfully(true)
     }
-  }, [isAdmin, showTestData, jobLimit, statusFilter, searchQuery])
+  }, [isAdmin, showTestData, jobLimit, statusFilter, searchQuery, viewerEmail, showOthersAwaitingAudio])
 
   // Enable notifications for job status changes (sound + title animation)
   useJobNotifications(allJobs)
@@ -461,6 +478,7 @@ function AppPageContent() {
                     <SelectContent>
                       <SelectItem value="all">{t('allStatuses')}</SelectItem>
                       <SelectItem value="active">{t('active')}</SelectItem>
+                      <SelectItem value={NEEDS_AUDIO_FILTER}>{t('needsAudio')}</SelectItem>
                       <SelectItem value="failed">{t('failed')}</SelectItem>
                       <SelectItem value="complete">{t('completed')}</SelectItem>
                       <SelectItem value="cancelled">{t('cancelled')}</SelectItem>

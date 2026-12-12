@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Kamakailang aktibo",
     "sortSubmittedAt": "Petsa ng pagsusumite",
     "sortArtist": "Artist",
-    "sortTitle": "Pamagat"
+    "sortTitle": "Pamagat",
+    "needsAudio": "Kailangan ng audio"
   },
   "auth": {
     "noVerificationToken": "Walang ibinigay na verification token",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Itigil ang audio",
       "loadingAudio": "Naglo-load: {stem}…",
       "previewDiffersNote": "Ang preview na ito ay isang mabilisang render para masuri ang sync ng iyong lyrics. Gumagamit ito ng simpleng itim na background para mas mabilis, kaya hindi ito magiging eksaktong katulad ng iyong final na video, na gagamit ng iyong buong background at estilo.",
-      "previewNoTranslationNote": "Ang mga isinaling lyrics ({language}) ay idinaragdag pagkatapos ng pagsusuri, kaya lalabas ang mga ito sa final na video pero hindi sa preview na ito."
+      "previewNoTranslationNote": "Ang mga isinaling lyrics ({language}) ay idinaragdag pagkatapos ng pagsusuri, kaya lalabas ang mga ito sa final na video pero hindi sa preview na ito.",
+      "backgroundImage": "Background ng video",
+      "backgroundLabel": "Background ng preview:",
+      "backgroundPlain": "Itim (mas mabilis)",
+      "previewWithBackgroundNote": "Ginagamit ng preview na ito ang background image ng iyong video, kaya medyo mas matagal itong gawin. Isa pa rin itong lower-resolution render para masuri ang lyrics sync mo.",
+      "backgroundUnavailable": "Hindi magawa ang preview gamit ang video background sa ngayon. Lumipat sa Black (mas mabilis) para masuri ang lyrics sync mo."
     },
     "gapNavigator": {
       "previousGap": "Nakaraang gap (P)",

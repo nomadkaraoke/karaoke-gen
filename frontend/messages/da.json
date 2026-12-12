@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Senest aktive",
     "sortSubmittedAt": "Indsendelsesdato",
     "sortArtist": "Kunstner",
-    "sortTitle": "Titel"
+    "sortTitle": "Titel",
+    "needsAudio": "Mangler lyd"
   },
   "auth": {
     "noVerificationToken": "Ingen bekræftelsestoken angivet",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Stop lyd",
       "loadingAudio": "Indlæser: {stem}…",
       "previewDiffersNote": "Denne forhåndsvisning er en hurtig rendering til at tjekke tekstsynkroniseringen. Den bruger en helt sort baggrund af hensyn til hastigheden, så den ser ikke helt ud som din endelige video, der bruger din fulde baggrund og stil.",
-      "previewNoTranslationNote": "Oversatte sangtekster ({language}) tilføjes efter gennemgang, så de vises i den endelige video, men ikke i denne forhåndsvisning."
+      "previewNoTranslationNote": "Oversatte sangtekster ({language}) tilføjes efter gennemgang, så de vises i den endelige video, men ikke i denne forhåndsvisning.",
+      "backgroundImage": "Videobaggrund",
+      "backgroundLabel": "Baggrund for forhåndsvisning:",
+      "backgroundPlain": "Sort (hurtigere)",
+      "previewWithBackgroundNote": "Denne forhåndsvisning bruger din videos baggrundsbillede, så den tager lidt længere tid at lave. Den gengives stadig i en lavere opløsning, så du hurtigt kan tjekke synkroniseringen af din sangtekst.",
+      "backgroundUnavailable": "Kunne ikke oprette forhåndsvisningen med videobaggrunden lige nu. Skift til Sort (hurtigere) for at tjekke synkroniseringen af dine sangtekster."
     },
     "gapNavigator": {
       "previousGap": "Forrige hul (P)",

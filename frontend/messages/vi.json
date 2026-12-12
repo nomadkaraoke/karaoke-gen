@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Hoạt động gần đây",
     "sortSubmittedAt": "Ngày gửi",
     "sortArtist": "Nghệ sĩ",
-    "sortTitle": "Tiêu đề"
+    "sortTitle": "Tiêu đề",
+    "needsAudio": "Cần có âm thanh"
   },
   "auth": {
     "noVerificationToken": "Không có mã xác minh được cung cấp",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Dừng âm thanh",
       "loadingAudio": "Đang tải: {stem}…",
       "previewDiffersNote": "Bản xem trước này được kết xuất nhanh để bạn kiểm tra độ đồng bộ lời bài hát. Bản xem trước sử dụng nền đen trơn để xử lý nhanh hơn, vì vậy sẽ không hoàn toàn giống với video hoàn chỉnh của bạn vốn có đầy đủ hình nền và phong cách bạn đã chọn.",
-      "previewNoTranslationNote": "Bản dịch lời bài hát ({language}) được thêm vào sau khi xem lại, nên sẽ xuất hiện trong video hoàn chỉnh chứ không có trong bản xem trước này."
+      "previewNoTranslationNote": "Bản dịch lời bài hát ({language}) được thêm vào sau khi xem lại, nên sẽ xuất hiện trong video hoàn chỉnh chứ không có trong bản xem trước này.",
+      "backgroundImage": "Hình nền video",
+      "backgroundLabel": "Hình nền xem trước:",
+      "backgroundPlain": "Nền đen (nhanh hơn)",
+      "previewWithBackgroundNote": "Bản xem trước này sử dụng hình nền video của bạn, nên sẽ mất thêm một chút thời gian để tạo. Đây vẫn là bản xuất có độ phân giải thấp hơn để bạn kiểm tra độ khớp của lời bài hát.",
+      "backgroundUnavailable": "Hiện không thể tạo bản xem trước với nền video. Bạn hãy chuyển sang nền Đen (nhanh hơn) để kiểm tra độ đồng bộ của lời bài hát nhé."
     },
     "gapNavigator": {
       "previousGap": "Đoạn trống trước (P)",

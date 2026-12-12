@@ -253,7 +253,8 @@
     "sortRecentlyActive": "Nylig aktiv",
     "sortSubmittedAt": "Innsendingsdato",
     "sortArtist": "Artist",
-    "sortTitle": "Tittel"
+    "sortTitle": "Tittel",
+    "needsAudio": "Trenger lyd"
   },
   "auth": {
     "noVerificationToken": "Ingen bekreftelseskode oppgitt",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Stopp lyd",
       "loadingAudio": "Laster inn: {stem}…",
       "previewDiffersNote": "Denne forhåndsvisningen er en rask rendring for å sjekke synkroniseringen av sangteksten. Den bruker en enkel, svart bakgrunn for at det skal gå raskt, så den vil ikke se helt lik ut som den endelige videoen din, som bruker den fullstendige bakgrunnen og stilen din.",
-      "previewNoTranslationNote": "Oversatt sangtekst ({language}) legges til etter gjennomgangen, så den vises i den endelige videoen, men ikke i denne forhåndsvisningen."
+      "previewNoTranslationNote": "Oversatt sangtekst ({language}) legges til etter gjennomgangen, så den vises i den endelige videoen, men ikke i denne forhåndsvisningen.",
+      "backgroundImage": "Videobakgrunn",
+      "backgroundLabel": "Bakgrunn for forhåndsvisning:",
+      "backgroundPlain": "Svart (raskere)",
+      "previewWithBackgroundNote": "Denne forhåndsvisningen bruker videoens bakgrunnsbilde, så den tar litt lengre tid å lage. Den er fortsatt i en lavere oppløsning ment for å sjekke at teksten er synkronisert.",
+      "backgroundUnavailable": "Kunne ikke lage forhåndsvisningen med videobakgrunnen akkurat nå. Bytt til Svart (raskere) for å sjekke synkroniseringen av teksten din."
     },
     "gapNavigator": {
       "previousGap": "Forrige hull (P)",

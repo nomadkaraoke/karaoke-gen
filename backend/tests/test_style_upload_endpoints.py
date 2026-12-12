@@ -15,6 +15,7 @@ sys.modules['google.cloud.firestore'] = MagicMock()
 sys.modules['google.cloud.storage'] = MagicMock()
 
 from backend.api.routes.file_upload import (
+    ADMIN_STYLE_UPLOAD_EXTRA_STATUSES,
     STYLE_FILE_TYPES,
     STYLE_UPLOAD_CUTOFF_STATUSES,
     StyleUploadUrlsRequest,
@@ -251,7 +252,7 @@ class TestCompleteStyleUploads:
         self, mock_job_manager, mock_storage_service, admin_auth, pending_job
     ):
         mock_job_manager.get_job.return_value = pending_job
-        mock_storage_service.list_files.return_value = ["jobs/job-abc/style/karaoke_background.png"]
+        mock_storage_service.list_blob_meta.return_value = [{"name": "jobs/job-abc/style/karaoke_background.png", "updated": None}]
 
         # Mock theme service
         with patch('backend.api.routes.file_upload.get_theme_service') as mock_get_ts:
@@ -287,7 +288,7 @@ class TestCompleteStyleUploads:
         self, mock_job_manager, mock_storage_service, admin_auth, pending_job
     ):
         mock_job_manager.get_job.return_value = pending_job
-        mock_storage_service.list_files.return_value = ["jobs/job-abc/style/intro_background.png"]
+        mock_storage_service.list_blob_meta.return_value = [{"name": "jobs/job-abc/style/intro_background.png", "updated": None}]
 
         with patch('backend.api.routes.file_upload.get_theme_service') as mock_get_ts:
             mock_ts = Mock()
@@ -322,7 +323,7 @@ class TestCompleteStyleUploads:
         self, mock_job_manager, mock_storage_service, admin_auth, pending_job
     ):
         mock_job_manager.get_job.return_value = pending_job
-        mock_storage_service.list_files.return_value = []  # File not found
+        mock_storage_service.list_blob_meta.return_value = []  # File not found
 
         body = StyleUploadsCompleteRequest(
             uploaded_files=["style_karaoke_background"],
@@ -347,3 +348,135 @@ class TestCompleteStyleUploads:
         with pytest.raises(HTTPException) as exc_info:
             complete_style_uploads("job-abc", body, admin_auth)
         assert exc_info.value.status_code == 400
+
+
+class TestStyleParamsReadFailure:
+    def test_other_read_errors_fail_without_overwriting_saved_style(
+        self, mock_job_manager, mock_storage_service, admin_auth, pending_job
+    ):
+        pending_job.status = JobStatus.AWAITING_REVIEW
+        pending_job.style_params_gcs_path = "jobs/job-abc/style/style_params.json"
+        mock_job_manager.get_job.return_value = pending_job
+        mock_storage_service.list_blob_meta.return_value = [
+            {"name": "jobs/job-abc/style/karaoke_background.jpg", "updated": None}
+        ]
+        mock_storage_service.download_json.side_effect = Exception("GCS 503")
+
+        from fastapi import HTTPException
+        with patch('backend.api.routes.file_upload.get_theme_service'):
+            with pytest.raises(HTTPException) as exc_info:
+                complete_style_uploads(
+                    "job-abc", StyleUploadsCompleteRequest(uploaded_files=["style_karaoke_background"]), admin_auth
+                )
+        assert exc_info.value.status_code == 500
+        mock_storage_service.upload_json.assert_not_called()
+        mock_job_manager.update_job.assert_not_called()
+
+
+class TestAdminStyleUploadAfterScreens:
+    """Admins can replace backgrounds while the job waits for review."""
+
+    def _body(self):
+        return StyleUploadUrlsRequest(files=[
+            FileUploadRequest(filename="xmas.jpg", content_type="image/jpeg", file_type="style_karaoke_background")
+        ])
+
+    def test_extra_statuses_are_review_waits_only(self):
+        assert ADMIN_STYLE_UPLOAD_EXTRA_STATUSES == {JobStatus.AWAITING_REVIEW, JobStatus.IN_REVIEW}
+
+    @pytest.mark.parametrize("status", [JobStatus.AWAITING_REVIEW, JobStatus.IN_REVIEW])
+    def test_admin_gets_urls_while_awaiting_review(
+        self, status, mock_job_manager, mock_storage_service, admin_auth, pending_job
+    ):
+        pending_job.status = status
+        mock_job_manager.get_job.return_value = pending_job
+        mock_storage_service.generate_signed_upload_url.return_value = "https://signed"
+
+        result = get_style_upload_urls("job-abc", self._body(), admin_auth)
+
+        assert result["upload_urls"][0]["gcs_path"] == "jobs/job-abc/style/karaoke_background.jpg"
+
+    @pytest.mark.parametrize("status", [JobStatus.AWAITING_REVIEW, JobStatus.IN_REVIEW])
+    def test_owner_still_blocked_while_awaiting_review(
+        self, status, mock_job_manager, mock_storage_service, user_auth, pending_job
+    ):
+        pending_job.status = status
+        mock_job_manager.get_job.return_value = pending_job
+
+        from fastapi import HTTPException
+        with pytest.raises(HTTPException) as exc_info:
+            get_style_upload_urls("job-abc", self._body(), user_auth)
+        assert exc_info.value.status_code == 400
+
+    @pytest.mark.parametrize("status", [
+        JobStatus.GENERATING_SCREENS, JobStatus.REVIEW_COMPLETE, JobStatus.RENDERING_VIDEO, JobStatus.COMPLETE,
+    ])
+    def test_admin_blocked_outside_review_wait(
+        self, status, mock_job_manager, mock_storage_service, admin_auth, pending_job
+    ):
+        pending_job.status = status
+        mock_job_manager.get_job.return_value = pending_job
+
+        from fastapi import HTTPException
+        with pytest.raises(HTTPException) as exc_info:
+            get_style_upload_urls("job-abc", self._body(), admin_auth)
+        assert exc_info.value.status_code == 400
+        with pytest.raises(HTTPException):
+            complete_style_uploads(
+                "job-abc", StyleUploadsCompleteRequest(uploaded_files=["style_karaoke_background"]), admin_auth
+            )
+
+    def test_admin_complete_keeps_existing_style_and_uses_newest_upload(
+        self, mock_job_manager, mock_storage_service, admin_auth, pending_job
+    ):
+        pending_job.status = JobStatus.AWAITING_REVIEW
+        pending_job.style_params_gcs_path = "jobs/job-abc/style/style_params.json"
+        mock_job_manager.get_job.return_value = pending_job
+        mock_storage_service.list_blob_meta.return_value = [
+            {"name": "jobs/job-abc/style/karaoke_background.png", "updated": datetime(2026, 12, 1, tzinfo=UTC)},
+            {"name": "jobs/job-abc/style/karaoke_background.jpg", "updated": datetime(2026, 12, 12, tzinfo=UTC)},
+        ]
+        existing = {
+            "intro": {"background_image": "gs://b/themes/nomad/intro.png", "artist_color": "#123456"},
+            "karaoke": {"background_image": "gs://b/themes/nomad/k.png"},
+            "end": {"background_image": "gs://b/themes/nomad/end.png"},
+        }
+        mock_storage_service.download_json.return_value = existing
+
+        with patch('backend.api.routes.file_upload.get_theme_service') as mock_get_ts:
+            result = complete_style_uploads(
+                "job-abc", StyleUploadsCompleteRequest(uploaded_files=["style_karaoke_background"]), admin_auth
+            )
+            mock_get_ts.return_value.get_theme_style_params.assert_not_called()
+
+        assert result["assets_updated"] == ["karaoke_background"]
+        uploaded = mock_storage_service.upload_json.call_args[0][1]
+        assert uploaded["karaoke"]["background_image"] == "gs://test-bucket/jobs/job-abc/style/karaoke_background.jpg"
+        # Earlier customisation survives; untouched screens keep their image
+        assert uploaded["intro"]["artist_color"] == "#123456"
+        assert uploaded["end"]["background_image"] == "gs://b/themes/nomad/end.png"
+        update_data = mock_job_manager.update_job.call_args[0][1]
+        assert update_data["style_assets"]["karaoke_background"] == "jobs/job-abc/style/karaoke_background.jpg"
+        assert update_data["style_assets"]["font"] == "themes/nomad/assets/font.ttf"
+
+    def test_complete_falls_back_to_theme_when_existing_style_unreadable(
+        self, mock_job_manager, mock_storage_service, admin_auth, pending_job
+    ):
+        pending_job.style_params_gcs_path = "jobs/job-abc/style/style_params.json"
+        mock_job_manager.get_job.return_value = pending_job
+        mock_storage_service.list_blob_meta.return_value = [
+            {"name": "jobs/job-abc/style/end_background.png", "updated": None}
+        ]
+        from google.cloud.exceptions import NotFound
+        mock_storage_service.download_json.side_effect = NotFound("gone")
+
+        with patch('backend.api.routes.file_upload.get_theme_service') as mock_get_ts:
+            theme_params = {"intro": {}, "karaoke": {}, "end": {"background_image": "old"}}
+            mock_get_ts.return_value.get_theme_style_params.return_value = theme_params
+            mock_get_ts.return_value._update_asset_paths_in_style.side_effect = lambda tid, sp: sp
+            complete_style_uploads(
+                "job-abc", StyleUploadsCompleteRequest(uploaded_files=["style_end_background"]), admin_auth
+            )
+
+        uploaded = mock_storage_service.upload_json.call_args[0][1]
+        assert uploaded["end"]["background_image"] == "gs://test-bucket/jobs/job-abc/style/end_background.png"

@@ -57,6 +57,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Separator } from "@/components/ui/separator"
 import { LocaleBadge } from "@/components/admin/locale-badge"
 import { IpInfo } from "@/components/admin/ip-info"
+import { CustomBackgroundCard } from "@/components/admin/custom-background-card"
 import {
   Search,
   RefreshCw,
@@ -1468,6 +1469,15 @@ function AdminJobsPageContent() {
                     )}
                   </CardContent>
                 </Card>
+              </div>
+              <div className="mt-4">
+                <CustomBackgroundCard
+                  job={selectedJob}
+                  onApplied={() => {
+                    loadJobDetail(selectedJob.job_id)
+                    loadLogs(selectedJob.job_id)
+                  }}
+                />
               </div>
             </TabsContent>
 

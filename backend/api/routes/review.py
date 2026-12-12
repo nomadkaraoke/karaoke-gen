@@ -20,6 +20,7 @@ import json
 import os
 import tempfile
 import threading
+import uuid
 from collections import OrderedDict
 from pathlib import Path
 from typing import Dict, Any, List, Literal, Optional, Set, Tuple
@@ -529,6 +530,17 @@ async def _run_preview_encode(
             return
         except Exception as gce_error:
             logger.warning(f"Job {job_id}: GCE preview encoding failed, falling back to local: {gce_error}")
+            if encode_kwargs.get("background_image_gcs_path"):
+                # The local renderer can only do black; storing that under this
+                # background-image hash would serve it as the image preview later.
+                try:
+                    storage.upload_json(
+                        _preview_error_marker_path(job_id, preview_hash),
+                        {"error": f"Background preview encode failed: {gce_error}", "code": BACKGROUND_UNAVAILABLE},
+                    )
+                except Exception:
+                    logger.exception(f"Job {job_id}: Failed to write preview error marker")
+                return
 
         try:
             await _render_preview_locally(job, updated_data, is_duet, abandoned=abandoned)
@@ -2017,6 +2029,28 @@ def search_lyrics(
                 raise HTTPException(status_code=500, detail=t("en", "review.lyricsSearchError", error=str(e)))
 
 
+# Error-marker code: a background-image preview couldn't be encoded (the local
+# fallback renders black only). The review UI suggests the black preview.
+BACKGROUND_UNAVAILABLE = "background_unavailable"
+
+
+def _karaoke_background_version(job, storage) -> Optional[str]:
+    """``path@generation`` of the job's karaoke background, or None if it has none."""
+    style_assets = job.style_assets or {}
+    path = style_assets.get("karaoke_background") or style_assets.get("style_karaoke_background")
+    if not path:
+        return None
+    try:
+        meta = next((b for b in storage.list_blob_meta(path) if b["name"] == path), None)
+    except Exception as e:
+        logger.warning(f"Job {job.job_id}: could not read background metadata for {path}: {e}")
+        meta = None
+    if meta:
+        return f"{path}@{meta['generation']}"
+    # Unknown generation: never reuse a cached preview, the image may have changed
+    return f"{path}@unknown-{uuid.uuid4().hex}"
+
+
 @router.post("/{job_id}/preview-video")
 async def generate_preview_video(
     job_id: str,
@@ -2072,6 +2106,13 @@ async def generate_preview_video(
 
     # Check if user wants theme background image (slower) or black background (faster, default)
     use_background_image = updated_data.get("use_background_image", False)
+    if use_background_image:
+        # The preview hash covers updated_data, so name the exact background
+        # object (path + GCS generation): replacing the job's background (admin
+        # custom background) must not return a cached preview with the old one.
+        updated_data["background_version"] = await asyncio.to_thread(
+            _karaoke_background_version, job, storage
+        )
 
     # === is_duet flag (optional, defaults to False) ===
     is_duet_raw = updated_data.get("is_duet", False)
@@ -2219,13 +2260,21 @@ async def generate_preview_video(
 
                 # Local path (GCE preview disabled, or GCE setup failed): render
                 # the full preview synchronously — no cold-start problem, but slow.
+                # It renders black only, so hash and label it as a black preview.
+                background_rendered = not use_background_image
+                if use_background_image:
+                    updated_data.pop("use_background_image", None)
+                    updated_data.pop("background_version", None)
                 preview_hash = await _render_preview_locally(job, updated_data, is_duet)
 
                 logger.info(f"Job {job_id}: Preview video generated: {preview_hash}")
                 span.set_attribute("preview_hash", preview_hash)
                 span.set_attribute("success", True)
 
-                return {"status": "success", "preview_hash": preview_hash, "countdown_padding_seconds": countdown_padding_seconds}
+                response = {"status": "success", "preview_hash": preview_hash, "countdown_padding_seconds": countdown_padding_seconds}
+                if not background_rendered:
+                    response["background_rendered"] = False
+                return response
 
             except LyricsTimingError as timing_err:
                 # Untimed lyrics (e.g. custom lyrics not yet tap-synced) — this is a
@@ -2304,15 +2353,21 @@ def get_preview_video_status(
     marker_path = _preview_error_marker_path(job_id, preview_hash)
     if storage.file_exists(marker_path):
         message = None
+        code = None
         try:
-            message = storage.download_json(marker_path).get("error")
+            marker = storage.download_json(marker_path)
+            message = marker.get("error")
+            code = marker.get("code")
         except Exception:
             logger.warning(f"Job {job_id}: Unreadable preview error marker {marker_path}")
-        return {
+        response = {
             "status": "error",
             "preview_hash": preview_hash,
             "message": message or t("en", "review.previewVideoGenerationError", error="encoding failed"),
         }
+        if code:
+            response["code"] = code
+        return response
 
     return {"status": "generating", "preview_hash": preview_hash}
 

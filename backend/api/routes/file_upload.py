@@ -20,6 +20,7 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Background
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Tuple, Literal
 
+from google.cloud.exceptions import NotFound
 from pydantic import BaseModel, Field
 
 from backend.services.job_access import can_access_job
@@ -1063,6 +1064,36 @@ STYLE_UPLOAD_CUTOFF_STATUSES = {
     JobStatus.FAILED,
     JobStatus.CANCELLED,
 }
+
+# Admins may still replace backgrounds after the screens exist, up to the moment
+# the review is submitted (e.g. a made-for-you order whose notes ask for a
+# Christmas background). The admin page then regenerates the title/end screens;
+# the lyrics video is rendered after review, so it picks the new one up itself.
+ADMIN_STYLE_UPLOAD_EXTRA_STATUSES = {
+    JobStatus.AWAITING_REVIEW,
+    JobStatus.IN_REVIEW,
+}
+
+
+def _style_upload_blocked(job, is_admin: bool) -> bool:
+    """Whether the job is past the point where its backgrounds can change."""
+    try:
+        current_status = JobStatus(job.status)
+    except ValueError:
+        return False
+    if is_admin and current_status in ADMIN_STYLE_UPLOAD_EXTRA_STATUSES:
+        return False
+    return current_status in STYLE_UPLOAD_CUTOFF_STATUSES
+
+
+def _latest_style_asset(prefix: str) -> Optional[str]:
+    """Newest object under ``prefix``: a re-upload with another extension
+    (bg.png, then bg.jpg) leaves the old file behind, and the new one must win."""
+    blobs = storage_service.list_blob_meta(prefix)
+    if not blobs:
+        return None
+    newest = max(blobs, key=lambda b: (b.get("updated") is not None, b.get("updated") or 0))
+    return newest["name"]
 
 # Valid file types for finalise-only mode (Batch 6)
 ALLOWED_VIDEO_EXTENSIONS = {'.mkv', '.mov', '.mp4'}
@@ -2830,11 +2861,7 @@ def get_style_upload_urls(
             raise HTTPException(status_code=403, detail="Not authorized to modify this job")
 
         # Check cutoff - reject if job is too far along
-        try:
-            current_status = JobStatus(job.status)
-        except ValueError:
-            current_status = None
-        if current_status in STYLE_UPLOAD_CUTOFF_STATUSES:
+        if _style_upload_blocked(job, auth_result.user_type == UserType.ADMIN):
             raise HTTPException(
                 status_code=400,
                 detail=f"Job {job_id} is past the style upload cutoff (status: {job.status}). "
@@ -2910,11 +2937,7 @@ def complete_style_uploads(
             raise HTTPException(status_code=403, detail="Not authorized to modify this job")
 
         # Check cutoff
-        try:
-            current_status = JobStatus(job.status)
-        except ValueError:
-            current_status = None
-        if current_status in STYLE_UPLOAD_CUTOFF_STATUSES:
+        if _style_upload_blocked(job, auth_result.user_type == UserType.ADMIN):
             raise HTTPException(
                 status_code=400,
                 detail=f"Job {job_id} is past the style upload cutoff (status: {job.status})."
@@ -2929,13 +2952,13 @@ def complete_style_uploads(
 
             asset_key = file_type.replace('style_', '')
             prefix = f"jobs/{job_id}/style/{asset_key}"
-            files = storage_service.list_files(prefix)
-            if not files:
+            latest = _latest_style_asset(prefix)
+            if not latest:
                 raise HTTPException(
                     status_code=400,
                     detail=f"File for '{file_type}' was not uploaded to GCS. Expected prefix: {prefix}"
                 )
-            new_style_assets[asset_key] = files[0]
+            new_style_assets[asset_key] = latest
 
         # Merge with existing style_assets (preserve font, other theme assets)
         existing_assets = dict(job.style_assets) if job.style_assets else {}
@@ -2947,16 +2970,31 @@ def complete_style_uploads(
         theme_id = getattr(job, 'theme_id', None)
         if theme_id:
             theme_service = get_theme_service()
-            style_params = theme_service.get_theme_style_params(theme_id)
+            style_params = None
+            # With no colour changes, keep the job's current style_params.json
+            # (it may already carry earlier customisations) and only swap the
+            # backgrounds. Colour changes rebuild it from the theme as before.
+            existing_path = getattr(job, 'style_params_gcs_path', None)
+            if not body.color_overrides and existing_path:
+                try:
+                    style_params = storage_service.download_json(existing_path)
+                except NotFound:
+                    # Only a missing file falls back to the theme. Any other read
+                    # error fails the request before anything is written, so the
+                    # saved style isn't replaced by theme defaults.
+                    logger.warning(f"Job {job_id}: {existing_path} not found; rebuilding style from theme {theme_id}")
+                    style_params = None
+            if not style_params:
+                style_params = theme_service.get_theme_style_params(theme_id)
+                if style_params:
+                    # Apply color overrides if provided
+                    if body.color_overrides:
+                        color_overrides_model = ColorOverrides(**body.color_overrides)
+                        style_params = theme_service.apply_color_overrides(style_params, color_overrides_model)
+
+                    # Update asset paths in style_params to use theme paths first
+                    style_params = theme_service._update_asset_paths_in_style(theme_id, style_params)
             if style_params:
-                # Apply color overrides if provided
-                if body.color_overrides:
-                    color_overrides_model = ColorOverrides(**body.color_overrides)
-                    style_params = theme_service.apply_color_overrides(style_params, color_overrides_model)
-
-                # Update asset paths in style_params to use theme paths first
-                style_params = theme_service._update_asset_paths_in_style(theme_id, style_params)
-
                 # Overwrite background paths with custom uploads
                 for asset_key, gcs_path in new_style_assets.items():
                     bucket_name = storage_service.bucket.name

@@ -253,7 +253,8 @@
     "sortRecentlyActive": "En son aktif",
     "sortSubmittedAt": "Gönderim tarihi",
     "sortArtist": "Sanatçı",
-    "sortTitle": "Başlık"
+    "sortTitle": "Başlık",
+    "needsAudio": "Ses gerekiyor"
   },
   "auth": {
     "noVerificationToken": "Doğrulama belirteci sağlanmadı",
@@ -1112,7 +1113,12 @@
       "stopAudio": "Sesi durdur",
       "loadingAudio": "Yükleniyor: {stem}…",
       "previewDiffersNote": "Bu önizleme, şarkı sözü senkronizasyonunu kontrol etmen için hızlıca render edilmiştir. Hız kazandırmak için düz siyah bir arka plan kullanılır; bu yüzden asıl arka planını ve stilini kullanan nihai videonla birebir aynı görünmeyecektir.",
-      "previewNoTranslationNote": "Çevrilen şarkı sözleri ({language}) incelemeden sonra eklenir; bu yüzden nihai videoda görünür ancak bu önizlemede yer almaz."
+      "previewNoTranslationNote": "Çevrilen şarkı sözleri ({language}) incelemeden sonra eklenir; bu yüzden nihai videoda görünür ancak bu önizlemede yer almaz.",
+      "backgroundImage": "Video arka planı",
+      "backgroundLabel": "Ön izleme arka planı:",
+      "backgroundPlain": "Siyah (daha hızlı)",
+      "previewWithBackgroundNote": "Bu ön izleme videonun arka plan görselini kullandığından hazırlanması biraz daha uzun sürer. Şarkı sözü senkronizasyonunu kontrol edebilmen için yine de daha düşük çözünürlüklü bir ön işlemedir.",
+      "backgroundUnavailable": "Video arka planlı önizleme şu anda oluşturulamadı. Şarkı sözü senkronizasyonunu kontrol etmek için Siyah (daha hızlı) seçeneğine geçebilirsin."
     },
     "gapNavigator": {
       "previousGap": "Önceki boşluk (P)",
