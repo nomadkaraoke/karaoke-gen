@@ -396,10 +396,12 @@ async def async_main():
     if args.list_themes:
         from backend.services.theme_service import ThemeService
         theme_service = ThemeService()
-        themes = theme_service.list_themes()
+        themes = theme_service.list_themes(include_unpublished=True)
         print("Available themes:")
         for theme in themes:
             marker = " (default)" if theme.is_default else ""
+            if not theme.published:
+                marker += " (unpublished)"
             print(f"  {theme.id}: {theme.name}{marker}")
             print(f"    {theme.description}")
         sys.exit(0)

@@ -123,7 +123,8 @@ EDITABLE_JOB_FIELDS = {
     "artist",
     "title",
     "user_email",
-    "theme_id",
+    # theme_id is NOT editable here: renaming it alone never changed the style the
+    # job renders with. Use POST /admin/jobs/{id}/theme, which snapshots the style.
     "brand_prefix",
     "discord_webhook_url",
     "youtube_description",
@@ -2321,7 +2322,12 @@ async def regenerate_screens(
 
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+    return await _regenerate_screens_for(job, job_manager, admin_email)
 
+
+async def _regenerate_screens_for(job, job_manager: JobManager, admin_email: str) -> RegenerateScreensResponse:
+    """Delete a job's title/end screens and re-run the screens worker (status restored after)."""
+    job_id = job.job_id
     # Validate job state
     if job.status not in REGENERATE_SCREENS_ALLOWED_STATES:
         raise HTTPException(
@@ -2550,6 +2556,94 @@ async def admin_rerender_job(
         cleanup_results=result["cleanup_results"],
         warnings=result.get("warnings") or [],
     )
+
+
+# =============================================================================
+# Apply Theme Endpoint
+# =============================================================================
+
+class ApplyThemeRequest(BaseModel):
+    """Request body for POST /api/admin/jobs/{job_id}/theme."""
+    theme_id: str = Field(..., min_length=1, max_length=64)
+
+
+class ApplyThemeResponse(BaseModel):
+    job_id: str
+    theme_id: str
+    # applied | regenerate_screens | screens_at_render | needs_rerender
+    outcome: str
+    message: str
+    screens_regenerating: bool = False
+    needs_rerender: bool = False
+    error: Optional[str] = None
+
+
+@router.post("/jobs/{job_id}/theme", response_model=ApplyThemeResponse)
+async def apply_job_theme(
+    job_id: str,
+    body: ApplyThemeRequest,
+    auth_data: AuthResult = Depends(require_admin),
+):
+    """
+    Switch a job to a theme (published or not), admin only.
+
+    Copies the theme's current style onto the job (the customer's order-time
+    colour choices are dropped, so the job gets exactly that theme). Then, by
+    status: jobs in review get their title/end screens regenerated now; jobs
+    whose screens exist but aren't reviewable get them regenerated when the
+    render starts; finished jobs report ``needs_rerender`` (call
+    ``/rerender`` to update the videos).
+    """
+    from backend.services.theme_change_service import (
+        APPLY_AT_RENDER,
+        APPLY_NEEDS_RERENDER,
+        APPLY_REGENERATE_SCREENS,
+        ThemeApplyError,
+        apply_theme_to_job,
+    )
+    from backend.services.theme_service import get_theme_service
+
+    admin_email = auth_data.user_email or "unknown"
+    theme_id = body.theme_id.strip()
+    if not await asyncio.to_thread(get_theme_service().theme_exists, theme_id):
+        raise HTTPException(status_code=404, detail=f"Theme '{theme_id}' not found")
+    job_manager = JobManager()
+    job = await asyncio.to_thread(job_manager.get_job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+
+    try:
+        outcome = await asyncio.to_thread(apply_theme_to_job, job, theme_id, admin_email, job_manager)
+    except ThemeApplyError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[job:{job_id}] Applying theme '{theme_id}' failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Couldn't apply the theme: {e}")
+
+    response = ApplyThemeResponse(job_id=job_id, theme_id=theme_id, outcome=outcome,
+                                  message="Steps from here on will use the new theme.")
+    if outcome == APPLY_REGENERATE_SCREENS:
+        refreshed = await asyncio.to_thread(job_manager.get_job, job_id)
+        try:
+            regen = await _regenerate_screens_for(refreshed or job, job_manager, admin_email)
+            response.screens_regenerating = regen.worker_triggered
+            response.error = regen.error
+            response.message = (
+                "Title and end screens are being regenerated."
+                if regen.worker_triggered
+                else "The title and end screens couldn't be regenerated. Use Regen Screens to retry."
+            )
+        except HTTPException as e:
+            response.error = str(e.detail)
+            response.message = "The title and end screens couldn't be regenerated. Use Regen Screens to retry."
+    elif outcome == APPLY_AT_RENDER:
+        response.message = "Title and end screens will be regenerated when the video renders."
+    elif outcome == APPLY_NEEDS_RERENDER:
+        response.needs_rerender = True
+        response.message = "Re-render the job to update its videos."
+    return response
 
 
 # =============================================================================

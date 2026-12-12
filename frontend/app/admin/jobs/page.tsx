@@ -58,6 +58,7 @@ import { Separator } from "@/components/ui/separator"
 import { LocaleBadge } from "@/components/admin/locale-badge"
 import { IpInfo } from "@/components/admin/ip-info"
 import { CustomBackgroundCard } from "@/components/admin/custom-background-card"
+import { JobThemeControl } from "@/components/admin/job-theme-control"
 import {
   Search,
   RefreshCw,
@@ -1334,7 +1335,6 @@ function AdminJobsPageContent() {
                       { key: "artist", label: "Artist", value: selectedJob.artist },
                       { key: "title", label: "Title", value: selectedJob.title },
                       { key: "user_email", label: "User Email", value: selectedJob.user_email },
-                      { key: "theme_id", label: "Theme", value: selectedJob.theme_id || "default" },
                       { key: "brand_prefix", label: "Brand Prefix", value: selectedJob.brand_prefix },
                       { key: "customer_email", label: "Customer Email", value: selectedJob.customer_email },
                       // Language code (e.g. "es"); clear to turn translated lyrics off
@@ -1380,6 +1380,14 @@ function AdminJobsPageContent() {
                         )}
                       </div>
                     ))}
+
+                    <JobThemeControl
+                      job={selectedJob}
+                      onApplied={() => {
+                        loadJobDetail(selectedJob.job_id)
+                        loadLogs(selectedJob.job_id)
+                      }}
+                    />
 
                     {/* Private (non-published) toggle */}
                     <div className="flex items-center gap-2 pt-2 border-t">

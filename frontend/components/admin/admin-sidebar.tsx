@@ -19,6 +19,7 @@ import {
   Building2,
   ListChecks,
   History,
+  Palette,
 } from "lucide-react"
 
 import {
@@ -70,6 +71,11 @@ const navItems = [
     title: "Community Reviews",
     href: "/admin/community-reviews",
     icon: ListChecks,
+  },
+  {
+    title: "Themes",
+    href: "/admin/themes",
+    icon: Palette,
   },
   {
     title: "Tenants",

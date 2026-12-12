@@ -414,6 +414,12 @@ simulator). Set `LOCAL_STACK_API_URL` to that address before `up`, so fake-check
 URLs open on the device. Seed state with `curl -X POST .../api/test/scenario`, and read
 sign-in codes from `/api/test/emails`.
 
+**ffmpeg needs libass.** Homebrew's `ffmpeg` 9.x is built without libass, so every subtitle
+render fails locally ("No option name near '….ass'"): the review preview video, the theme
+editor's karaoke/end-screen previews and the 13 `backend/tests/test_theme_preview_service.py`
+render tests. Title cards (PIL) still preview. CI and prod ffmpeg have libass. Check with
+`ffmpeg -hide_banner -filters | grep ' ass '`.
+
 **Ports:** `LOCAL_STACK_API_PORT` (8010) and `LOCAL_STACK_WEB_PORT` (3010). The
 emulators use the fixed 8080 / 4443 that `start-emulators.sh` uses, so stop other
 emulator runs first.

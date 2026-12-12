@@ -128,22 +128,7 @@ async def upload_asset(
     purpose: Optional[str] = Form(None),
     config: TenantConfig = Depends(require_tenant_member),
 ):
-    if purpose not in (None, "", "cdg"):
-        raise HTTPException(status_code=400, detail="Unknown upload purpose.")
-    # Read in chunks and stop as soon as the limit is exceeded, so an oversized
-    # upload never gets materialised in memory in full.
-    chunks, size = [], 0
-    while True:
-        chunk = await file.read(1024 * 1024)
-        if not chunk:
-            break
-        size += len(chunk)
-        if size > MAX_UPLOAD_BYTES:
-            raise HTTPException(status_code=400, detail="The file is too large (max 15 MB).")
-        chunks.append(chunk)
-    data = b"".join(chunks)
-    if not data:
-        raise HTTPException(status_code=400, detail="The file is empty.")
+    data = await read_theme_upload(file, purpose)
     try:
         name = await run_in_threadpool(
             lambda: store_uploaded_asset(config, file.filename or "asset", data, purpose=purpose or None)
@@ -160,12 +145,38 @@ async def preview_theme(body: PreviewRequest, config: TenantConfig = Depends(req
     except TenantValidationError as exc:
         _raise_http(exc)
 
+    return await render_preview_response(_theme_id_for(config), styles, body)
+
+
+async def read_theme_upload(file: UploadFile, purpose: Optional[str]) -> bytes:
+    """Read an editor upload (bounded size); 400 on a bad purpose, empty or oversized file."""
+    if purpose not in (None, "", "cdg"):
+        raise HTTPException(status_code=400, detail="Unknown upload purpose.")
+    # Read in chunks and stop as soon as the limit is exceeded, so an oversized
+    # upload never gets materialised in memory in full.
+    chunks, size = [], 0
+    while True:
+        chunk = await file.read(1024 * 1024)
+        if not chunk:
+            break
+        size += len(chunk)
+        if size > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=400, detail="The file is too large (max 15 MB).")
+        chunks.append(chunk)
+    data = b"".join(chunks)
+    if not data:
+        raise HTTPException(status_code=400, detail="The file is empty.")
+    return data
+
+
+async def render_preview_images(theme_id: str, styles: Dict, body: "PreviewRequest"):
+    """Render the editor's preview screens with bounded concurrency and a timeout."""
     loop = asyncio.get_running_loop()
     await _PREVIEW_SEMAPHORE.acquire()
     future = loop.run_in_executor(
         _PREVIEW_EXECUTOR,
         lambda: render_theme_preview(
-            _theme_id_for(config),
+            theme_id,
             styles,
             artist=body.sample.artist,
             title=body.sample.title,
@@ -179,11 +190,15 @@ async def preview_theme(body: PreviewRequest, config: TenantConfig = Depends(req
     # queue unbounded work behind it.
     future.add_done_callback(lambda _f: _PREVIEW_SEMAPHORE.release())
     try:
-        images = await asyncio.wait_for(asyncio.shield(future), timeout=PREVIEW_TIMEOUT_S)
+        return await asyncio.wait_for(asyncio.shield(future), timeout=PREVIEW_TIMEOUT_S)
     except ThemePreviewError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="The preview took too long to render. Try again.")
+
+
+async def render_preview_response(theme_id: str, styles: Dict, body: "PreviewRequest") -> "PreviewResponse":
+    images = await render_preview_images(theme_id, styles, body)
     return PreviewResponse(**images.as_data_urls())
 
 

@@ -360,3 +360,43 @@ describe("leaving out the title card / end screen", () => {
     expect(screen.getByTestId("end-enabled")).toBeChecked()
   })
 })
+
+describe("with an injected api (admin theme editor)", () => {
+  function adminApi() {
+    return {
+      get: jest.fn().mockResolvedValue({ ...DATA, theme_id: "xmas", style_params: { ...THEME, cdg: { font_path: "AvenirNext-Bold.ttf" } } }),
+      preview: jest.fn().mockResolvedValue(IMAGES),
+      save: jest.fn(async (sp: unknown) => ({ ...DATA, style_params: sp, refreshed_jobs: 0, outdated_job_ids: ["a"] })),
+      uploadAsset: jest.fn().mockResolvedValue({ name: "Snow-1a2b3c4d.jpg" }),
+    }
+  }
+
+  it("loads, previews and saves through the given api, never the portal's", async () => {
+    const api = adminApi()
+    const onSaved = jest.fn()
+    render(
+      <TenantThemeEditorDialog open onClose={jest.fn()} api={api} title="Edit theme: Christmas"
+        description="Admin description" footerNote="Jobs keep their copy." sampleArtist="Artist Name"
+        onSaved={onSaved} cdgEnabled />,
+    )
+    expect(await screen.findByText("Edit theme: Christmas")).toBeInTheDocument()
+    expect(screen.getByText("Admin description")).toBeInTheDocument()
+    expect(screen.getByText("Jobs keep their copy.")).toBeInTheDocument()
+    // CD+G tab offered by the prop (no portal features here)
+    expect(await screen.findByRole("tab", { name: "tabs.cdg" })).toBeInTheDocument()
+    await flushPreview()
+    await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(1))
+    expect(api.preview.mock.calls[0][1]).toEqual({ artist: "Artist Name", title: "sampleTitleDefault" })
+
+    fireEvent.click(screen.getByRole("tab", { name: "tabs.endScreen" }))
+    fireEvent.change(screen.getByLabelText("closingMessage"), { target: { value: "MERRY CHRISTMAS" } })
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "save" })) })
+    expect(api.save.mock.calls[0][0].end.extra_text).toBe("MERRY CHRISTMAS")
+    expect(onSaved).toHaveBeenCalledTimes(1)
+    // No portal re-render offer without rerenderOutdated
+    expect(screen.queryByTestId("theme-rerender-all")).not.toBeInTheDocument()
+    expect(get).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+    expect(preview).not.toHaveBeenCalled()
+  })
+})

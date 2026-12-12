@@ -20,7 +20,7 @@ import logging
 import os
 import tempfile
 import threading
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.models.theme import (
@@ -92,9 +92,13 @@ class ThemeService:
             # Return empty registry on error
             return ThemeRegistry(version=1, themes=[])
 
-    def list_themes(self) -> List[ThemeSummary]:
+    def list_themes(self, include_unpublished: bool = False) -> List[ThemeSummary]:
         """
-        List all available themes with signed preview URLs.
+        List themes with signed preview URLs.
+
+        Args:
+            include_unpublished: Also list unpublished themes (admin only). By
+                default only published themes, the ones customers may pick.
 
         Returns:
             List of ThemeSummary objects with preview URLs
@@ -103,6 +107,8 @@ class ThemeService:
         summaries = []
 
         for theme in metadata.themes:
+            if not include_unpublished and not theme.published:
+                continue
             try:
                 # Generate signed URLs for preview images
                 preview_path = self._get_theme_path(theme.id, "preview.png")
@@ -128,6 +134,8 @@ class ThemeService:
                         preview_url=preview_url,
                         thumbnail_url=thumbnail_url,
                         is_default=theme.is_default,
+                        published=theme.published,
+                        updated_at=theme.updated_at,
                     )
                 )
             except Exception as e:
@@ -139,6 +147,8 @@ class ThemeService:
                         name=theme.name,
                         description=theme.description,
                         is_default=theme.is_default,
+                        published=theme.published,
+                        updated_at=theme.updated_at,
                     )
                 )
 
@@ -448,6 +458,54 @@ class ThemeService:
         # before rejecting.
         metadata = self._load_metadata(force_refresh=True)
         return any(t.id == theme_id for t in metadata.themes)
+
+    def get_metadata(self, theme_id: str, force_refresh: bool = False) -> Optional[ThemeMetadata]:
+        """The registry entry for ``theme_id`` (re-read once from GCS if not cached)."""
+        metadata = self._load_metadata(force_refresh=force_refresh)
+        found = next((t for t in metadata.themes if t.id == theme_id), None)
+        if found is None and not force_refresh:
+            metadata = self._load_metadata(force_refresh=True)
+            found = next((t for t in metadata.themes if t.id == theme_id), None)
+        return found
+
+    def is_published(self, theme_id: str) -> bool:
+        """True if customers may pick ``theme_id`` (fresh read for unpublished,
+        so a theme just published on another instance is accepted)."""
+        meta = self.get_metadata(theme_id)
+        if meta is not None and not meta.published:
+            meta = self.get_metadata(theme_id, force_refresh=True)
+        return bool(meta and meta.published)
+
+    def upsert_metadata(self, theme_id: str, **fields: Any) -> ThemeMetadata:
+        """Create or update a registry entry (read-modify-write of _metadata.json).
+
+        ``fields`` are ThemeMetadata attributes (name, description, published,
+        is_default...). ``updated_at`` is always bumped.
+        """
+        try:
+            registry = self.storage.download_json(METADATA_FILE)
+        except Exception:
+            registry = {"version": 1, "themes": []}
+        # Parse (applies the legacy published rule), then write the explicit form.
+        parsed = ThemeRegistry(**registry)
+        now = datetime.now(timezone.utc)
+        entry = next((t for t in parsed.themes if t.id == theme_id), None)
+        if entry is None:
+            entry = ThemeMetadata(
+                id=theme_id,
+                name=fields.pop("name", theme_id),
+                description=fields.pop("description", ""),
+                created_at=now,
+            )
+            parsed.themes.append(entry)
+        for key, value in fields.items():
+            if not hasattr(entry, key):
+                raise ValueError(f"Unknown theme metadata field: {key}")
+            setattr(entry, key, value)
+        entry.updated_at = now
+        self.storage.upload_json(METADATA_FILE, parsed.model_dump(mode="json", exclude_none=True))
+        self.invalidate_cache()
+        return entry
 
     def get_default_theme_id(self) -> Optional[str]:
         """

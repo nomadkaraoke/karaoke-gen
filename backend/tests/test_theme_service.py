@@ -176,13 +176,63 @@ class TestThemeService:
         mock_storage.generate_signed_url.return_value = "https://signed-url.com/preview.png"
 
         service = ThemeService(storage=mock_storage)
+        # Legacy registry (no published flags): only the default theme is public.
         themes = service.list_themes()
-
-        assert len(themes) == 2
-        assert themes[0].id == "nomad"
+        assert [t.id for t in themes] == ["nomad"]
         assert themes[0].name == "Nomad Karaoke"
         assert themes[0].is_default is True
+        assert themes[0].published is True
         assert themes[0].preview_url is not None
+
+        all_themes = service.list_themes(include_unpublished=True)
+        assert [(t.id, t.published) for t in all_themes] == [("nomad", True), ("default", False)]
+
+    def test_list_themes_uses_explicit_published_flags(self, mock_storage, sample_metadata):
+        sample_metadata["themes"][0]["published"] = False
+        sample_metadata["themes"][1]["published"] = True
+        mock_storage.download_json.return_value = sample_metadata
+        mock_storage.file_exists.return_value = False
+
+        service = ThemeService(storage=mock_storage)
+        assert [t.id for t in service.list_themes()] == ["default"]
+        assert service.is_published("default") is True
+        assert service.is_published("nomad") is False
+        assert service.is_published("missing") is False
+
+    def test_is_published_rereads_registry_for_unpublished(self, mock_storage, sample_metadata):
+        """A theme just published on another instance is accepted (cache re-read)."""
+        mock_storage.download_json.return_value = sample_metadata
+        service = ThemeService(storage=mock_storage)
+        assert service.is_published("default") is False
+        published = json.loads(json.dumps(sample_metadata))
+        for theme in published["themes"]:
+            theme["published"] = True
+        mock_storage.download_json.return_value = published
+        assert service.is_published("default") is True
+
+    def test_upsert_metadata_creates_and_updates(self, mock_storage, sample_metadata):
+        mock_storage.download_json.return_value = sample_metadata
+        service = ThemeService(storage=mock_storage)
+
+        entry = service.upsert_metadata("xmas", name="Christmas", description="Snow", published=False)
+        written = mock_storage.upload_json.call_args[0][1]
+        ids = {t["id"]: t for t in written["themes"]}
+        # Legacy entries are written back with their explicit published flag.
+        assert ids["nomad"]["published"] is True
+        assert ids["default"]["published"] is False
+        assert ids["xmas"]["name"] == "Christmas"
+        assert ids["xmas"]["published"] is False
+        assert entry.created_at is not None and entry.updated_at is not None
+
+        mock_storage.download_json.return_value = written
+        service.upsert_metadata("xmas", published=True)
+        written = mock_storage.upload_json.call_args[0][1]
+        assert next(t for t in written["themes"] if t["id"] == "xmas")["published"] is True
+
+    def test_upsert_metadata_rejects_unknown_field(self, mock_storage, sample_metadata):
+        mock_storage.download_json.return_value = sample_metadata
+        with pytest.raises(ValueError):
+            ThemeService(storage=mock_storage).upsert_metadata("nomad", bogus=1)
 
     def test_list_themes_handles_missing_preview(self, mock_storage, sample_metadata):
         """Test list_themes handles missing preview images gracefully."""
@@ -190,7 +240,7 @@ class TestThemeService:
         mock_storage.file_exists.return_value = False
 
         service = ThemeService(storage=mock_storage)
-        themes = service.list_themes()
+        themes = service.list_themes(include_unpublished=True)
 
         assert len(themes) == 2
         assert themes[0].preview_url is None

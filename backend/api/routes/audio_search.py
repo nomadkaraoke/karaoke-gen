@@ -815,6 +815,10 @@ async def search_audio(
             tenant_id=tenant_config.id if tenant_config else "",
             locale=get_full_locale_from_request(request),
         )
+        from backend.api.routes.file_upload import _require_theme_exists
+        _require_theme_exists(
+            effective_theme_id, locale, tenant_config=tenant_config, is_admin=auth_result.is_admin
+        )
         job = job_manager.create_job(job_create, is_admin=auth_result.is_admin)
         job_id = job.job_id
 
