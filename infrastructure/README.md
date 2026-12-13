@@ -34,6 +34,8 @@ infrastructure/
 │       ├── backend_sa.py   # karaoke-backend service account
 │       ├── github_actions_sa.py # WIF + deployer permissions
 │       ├── claude_automation_sa.py # Claude Code automation
+│       ├── claude_readonly_sa.py # Claude Code read-only SA + break-glass SA
+│       ├── autopilot_readonly_sa.py # Autopilot ops agent read-only SA
 │       └── worker_sas.py   # VM service accounts
 │
 ├── compute/                 # VM-based resources
@@ -114,6 +116,11 @@ Service accounts organized by purpose:
 - `backend_sa.py`: Cloud Run backend permissions
 - `github_actions_sa.py`: CI/CD via Workload Identity Federation
 - `worker_sas.py`: VM service accounts (flacfetch, encoding, runners)
+- `claude_readonly_sa.py`: `claude-readonly@` (default ADC for Claude sessions; reads every secret value) and `break-glass@`
+- `autopilot_readonly_sa.py`: `autopilot-readonly@` for the Autopilot ops agent on the build host (workspace
+  `docs/AUTOPILOT.md`). Same read roles as claude-readonly, but secret values only for `admin-tokens`
+  (`AUTOPILOT_ACCESSIBLE_SECRETS`); project-wide it sees secret metadata only. Its key is created by hand and
+  lives only on the build host, never in Pulumi state.
 
 ### compute/
 VM definitions with startup scripts as separate files. Each module creates:
