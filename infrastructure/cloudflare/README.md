@@ -82,7 +82,7 @@ zones, plus tunnels/Access/Pages/Worker domains on the account, and cannot manag
 |---|---|
 | `autopilot_access_aud` | AUD tag of the `autopilot.nomadkaraoke.com` Access app. Goes in `access_aud` in the build host's `autopilot.toml` (the server verifies the Access JWT itself). Not secret |
 | `autopilot_tunnel_id` | `nomad-autopilot` tunnel ID (the `autopilot` CNAME points at `<id>.cfargotunnel.com`) |
-| `autopilot_tunnel_token` | **Secret.** Connector token for the build host's `~/.config/autopilot/tunnel-token` (mode 600). Read it without echoing, e.g. `pulumi stack output autopilot_tunnel_token --show-secrets \| ssh andrewmastech 'umask 077; cat > ~/.config/autopilot/tunnel-token'` |
+| `autopilot_tunnel_token` | **Secret.** Connector token for the build host's `~/.config/autopilot/tunnel-token` (mode 600). Read it without echoing, e.g. `pulumi stack output autopilot_tunnel_token --show-secrets \| ssh andrewmastech 'f=~/.config/autopilot/tunnel-token; umask 077; touch "$f" && chmod 600 "$f" && cat > "$f"'` (the chmod covers an existing file too) |
 
 ## Adopting resources created outside Pulumi
 
