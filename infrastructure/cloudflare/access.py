@@ -93,3 +93,40 @@ access_app_kjbox_nomadkaraoke_com = cloudflare.ZeroTrustAccessApplication("acces
     ],
     session_duration="730h",
     type="self_hosted")
+
+# Autopilot approval server (autopilot.nomadkaraoke.com, tunnel nomad-autopilot). The whole host is
+# Andrew-only (same explicit-email policy as FiverrBot); the server also verifies the Access JWT
+# itself against this app's AUD tag (exported). Approve/Pause links tapped from ntfy have no Access
+# session, so `/a/*` is a separate, more specific app with a Bypass policy: those URLs carry
+# HMAC-signed tokens that the server checks.
+policy_autopilot_action_links_bypass = cloudflare.ZeroTrustAccessPolicy("access-policy-autopilot-action-links-bypass",
+    account_id=ACCOUNT_ID,
+    name="Autopilot: signed action links (bypass, server checks HMAC token)",
+    decision="bypass",
+    includes=[{"everyone": {}}])
+access_app_autopilot_nomadkaraoke_com = cloudflare.ZeroTrustAccessApplication("access-app-autopilot-nomadkaraoke-com",
+    account_id=ACCOUNT_ID,
+    app_launcher_visible=True,
+    destinations=[{
+        "type": "public",
+        "uri": "autopilot.nomadkaraoke.com",
+    }],
+    domain="autopilot.nomadkaraoke.com",
+    http_only_cookie_attribute=True,
+    name="Autopilot",
+    policies=[{"id": policy_fiverrbot_users.id, "precedence": 1}],
+    session_duration="730h",
+    type="self_hosted")
+access_app_autopilot_action_links = cloudflare.ZeroTrustAccessApplication("access-app-autopilot-action-links",
+    account_id=ACCOUNT_ID,
+    app_launcher_visible=False,
+    destinations=[{
+        "type": "public",
+        "uri": "autopilot.nomadkaraoke.com/a/*",
+    }],
+    domain="autopilot.nomadkaraoke.com/a/*",
+    http_only_cookie_attribute=True,
+    name="Autopilot action links (bypass)",
+    policies=[{"id": policy_autopilot_action_links_bypass.id, "precedence": 1}],
+    session_duration="730h",
+    type="self_hosted")

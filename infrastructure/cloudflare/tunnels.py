@@ -73,3 +73,32 @@ tunnel_config_nomad_kjbox = cloudflare.ZeroTrustTunnelCloudflaredConfig("tunnel-
     },
     source="cloudflare",
     tunnel_id="04c88337-f076-45ed-bc19-4ac1222b4228")
+
+# Autopilot approval server on the build host (andrewmastech). The server listens on loopback only
+# (127.0.0.1:8787), so the connector runs on the build host itself
+# (`com.nomadkaraoke.autopilot-tunnel` LaunchAgent, token in ~/.config/autopilot/tunnel-token).
+# Not imported: created by this stack, so its connector token is exported (secret) below.
+tunnel_nomad_autopilot = cloudflare.ZeroTrustTunnelCloudflared("tunnel-nomad-autopilot",
+    account_id=ACCOUNT_ID,
+    config_src="cloudflare",
+    name="nomad-autopilot")
+tunnel_config_nomad_autopilot = cloudflare.ZeroTrustTunnelCloudflaredConfig("tunnel-config-nomad-autopilot",
+    account_id=ACCOUNT_ID,
+    config={
+        "ingresses": [
+            {
+                "hostname": "autopilot.nomadkaraoke.com",
+                "service": "http://127.0.0.1:8787",
+            },
+            {
+                "service": "http_status:404",
+            },
+        ],
+    },
+    source="cloudflare",
+    tunnel_id=tunnel_nomad_autopilot.id)
+tunnel_nomad_autopilot_token = pulumi.Output.secret(
+    cloudflare.get_zero_trust_tunnel_cloudflared_token_output(
+        account_id=ACCOUNT_ID,
+        tunnel_id=tunnel_nomad_autopilot.id,
+    ).token)

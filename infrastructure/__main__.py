@@ -46,7 +46,7 @@ from modules import play_rtdn
 from modules import gpu_artifact_registry
 from modules import encoding_worker_manager
 from modules import error_monitor as error_monitor_module
-from modules.iam import backend_sa, github_actions_sa, claude_automation_sa, claude_readonly_sa, worker_sas
+from modules.iam import backend_sa, github_actions_sa, claude_automation_sa, claude_readonly_sa, autopilot_readonly_sa, worker_sas
 from compute import encoding_worker_vm, github_runners, divebar_sync_vm
 
 # ==================== Core Infrastructure ====================
@@ -145,6 +145,12 @@ claude_readonly_iam_bindings = claude_readonly_sa.grant_claude_readonly_permissi
 )
 claude_readonly_impersonation = claude_readonly_sa.grant_impersonation_permission(
     claude_readonly_service_account
+)
+
+# Autopilot read-only service account (ops agent on the build host; key made by hand)
+autopilot_readonly_service_account = autopilot_readonly_sa.create_autopilot_readonly_service_account()
+autopilot_readonly_iam_bindings = autopilot_readonly_sa.grant_autopilot_readonly_permissions(
+    autopilot_readonly_service_account
 )
 
 # Break-glass service account (excepted from deny policies)
@@ -824,6 +830,7 @@ pulumi.export("service_account_email", backend_service_account.email)
 pulumi.export("github_actions_service_account", github_actions_service_account.email)
 pulumi.export("claude_automation_service_account", claude_automation_service_account.email)
 pulumi.export("claude_readonly_service_account", claude_readonly_service_account.email)
+pulumi.export("autopilot_readonly_service_account", autopilot_readonly_service_account.email)
 pulumi.export("break_glass_service_account", break_glass_service_account.email)
 
 # Artifact Registry

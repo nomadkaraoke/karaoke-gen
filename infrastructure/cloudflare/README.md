@@ -16,8 +16,8 @@ only app-specific stacks (e.g. karaoke-decide's Cloud Run + its API-proxy Worker
 | `dns.py` | 76 DNS records across all zones (exclusions below), including every zone's SPF/DMARC. Who may send mail as Nomad domains, and the DMARC rollout state, are in the workspace's `docs/EMAIL-AUTH.md` |
 | `rulesets.py` | Zone ruleset entrypoints: dynamic redirects (all zones), config settings + origin rules (nomadkaraoke.com: flacfetch), karaokehunt.com's custom WAF rule |
 | `email_routing.py` | Gmail destination address; Email Routing enablement (**protected**), catch-all and `google@` rules for nomadkaraoke.com, nomadkaroke.com, karaokehunt.com |
-| `tunnels.py` | `nomad-kjbox` (NomadPC: sing, kjbox, kjssh, kjvnc) and `nomad-hf2` (fiverrbot) tunnels (**protected**) + ingress |
-| `access.py` | Zero Trust org (**protected**), one-time-PIN + Google IdPs (Google OAuth client in GCP `nomadkaraoke`, secret in Pulumi config `googleOauthClientSecret`), `claude-code-kjbox` service token, reusable policies and the KJ Controller / FiverrBot noVNC apps |
+| `tunnels.py` | `nomad-kjbox` (NomadPC: sing, kjbox, kjssh, kjvnc) and `nomad-hf2` (fiverrbot) tunnels (**protected**) + ingress; `nomad-autopilot` (build host: `autopilot.nomadkaraoke.com` → `127.0.0.1:8787`), created by this stack |
+| `access.py` | Zero Trust org (**protected**), one-time-PIN + Google IdPs (Google OAuth client in GCP `nomadkaraoke`, secret in Pulumi config `googleOauthClientSecret`), `claude-code-kjbox` service token, reusable policies and the KJ Controller / FiverrBot noVNC / Autopilot apps. Autopilot is two apps: the host (Andrew only, the FiverrBot policy) and a more specific `autopilot.nomadkaraoke.com/a/*` app with a Bypass policy for ntfy action links, which carry HMAC-signed tokens the server checks |
 | `pages_workers.py` | Pages projects `karaoke-gen` + `karaoke-gen-tenant`, `gen.nomadkaraoke.com` Pages domain, nomadkaraoke.com/www Worker custom domains, `create.karaokehunt.com/*` and `requests.nomadkaraoke.com/*` routes, plus the `kjbox-cc-well-known` Worker script (`kjbox-cc-well-known/worker.js`, built by `well_known.py`) and its `kjbox.cc/.well-known/*` route |
 
 All resource IDs (`ids.py`) are non-secret. Removing a non-protected resource from code deletes it
@@ -33,7 +33,7 @@ on the next `pulumi up`, and `pulumi preview` always shows that first.
 | Worker/Pages **code** deploys | gen CI (`wrangler pages deploy`), public-website Workers Builds, `karaokehunt-interceptor/deploy.sh` (its route + DNS "ensure" steps match what's declared here), `requests-host/deploy.sh` (script only) |
 | Read-only DNS records (Email Routing MX/DKIM, Worker custom-domain AAAAs) | Owned by Email Routing / Workers custom domains |
 | karaokehunt.com `http_config_settings` ("SSL for create.karaokehunt.com", "Disable challenge for create API") | Dashboard. pulumi-cloudflare 6.22.1 drops `set_config bic:false`, so every refresh fails |
-| Tunnel connector tokens / cloudflared processes | NomadPC systemd `cloudflared-nomad`, hf2 `~/nomad-tunnel` compose |
+| Tunnel connector tokens / cloudflared processes | NomadPC systemd `cloudflared-nomad`, hf2 `~/nomad-tunnel` compose, build host `com.nomadkaraoke.autopilot-tunnel` LaunchAgent (its token is the `autopilot_tunnel_token` stack output, see below) |
 | Registrar, billing, API tokens, account members | Dashboard (admin@nomadkaraoke.com) |
 
 ## Email auth (SPF / DMARC) and Cloudflare DMARC Management
@@ -75,6 +75,14 @@ As with the GCP project, **CI does not run Pulumi**. Apply locally, then merge t
 The `cloudflare:apiToken` in `Pulumi.prod.yaml` is the account-owned token
 `nomad-cloudflare-pulumi`. It is scoped to zones/DNS/rules/email routing/Workers routes on all
 zones, plus tunnels/Access/Pages/Worker domains on the account, and cannot manage tokens or billing.
+
+## Stack outputs (Autopilot)
+
+| Output | Use |
+|---|---|
+| `autopilot_access_aud` | AUD tag of the `autopilot.nomadkaraoke.com` Access app. Goes in `access_aud` in the build host's `autopilot.toml` (the server verifies the Access JWT itself). Not secret |
+| `autopilot_tunnel_id` | `nomad-autopilot` tunnel ID (the `autopilot` CNAME points at `<id>.cfargotunnel.com`) |
+| `autopilot_tunnel_token` | **Secret.** Connector token for the build host's `~/.config/autopilot/tunnel-token` (mode 600). Read it without echoing, e.g. `pulumi stack output autopilot_tunnel_token --show-secrets \| ssh andrewmastech 'f=~/.config/autopilot/tunnel-token; umask 077; touch "$f" && chmod 600 "$f" && cat > "$f"'` (the chmod covers an existing file too) |
 
 ## Adopting resources created outside Pulumi
 

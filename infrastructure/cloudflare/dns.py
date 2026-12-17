@@ -6,6 +6,7 @@ Adopted from the live account with `pulumi import` (2026-10-15); see README.md.
 import pulumi
 import pulumi_cloudflare as cloudflare
 
+import tunnels
 from ids import ACCOUNT_ID, ZONE_IDS
 
 dns_karaokehunt_com_dmarc_txt = cloudflare.DnsRecord("dns-karaokehunt-com-dmarc-txt",
@@ -203,6 +204,13 @@ dns_nomadkaraoke_com_discord_cname = cloudflare.DnsRecord("dns-nomadkaraoke-com-
 dns_nomadkaraoke_com_em_fw_support_shop_cname = cloudflare.DnsRecord("dns-nomadkaraoke-com-em-fw-support-shop-cname",
     content="u48267109.wl110.sendgrid.net",
     name="em-fw.support.shop.nomadkaraoke.com",
+    ttl=1,
+    type="CNAME",
+    zone_id=ZONE_IDS["nomadkaraoke.com"])
+dns_nomadkaraoke_com_autopilot_cname = cloudflare.DnsRecord("dns-nomadkaraoke-com-autopilot-cname",
+    content=tunnels.tunnel_nomad_autopilot.id.apply(lambda tunnel_id: f"{tunnel_id}.cfargotunnel.com"),
+    name="autopilot.nomadkaraoke.com",
+    proxied=True,
     ttl=1,
     type="CNAME",
     zone_id=ZONE_IDS["nomadkaraoke.com"])
