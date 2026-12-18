@@ -249,9 +249,6 @@ async def generate_screens(job_id: str) -> bool:
                     job_id, SCREENS_INCLUDED_KEY, {"title": include_title, "end": include_end}
                 )
 
-                # Apply countdown padding if needed
-                await _apply_countdown_padding_if_needed(job_id, job_manager, job)
-
                 # Note: backing vocals analysis now runs in audio_worker after stems are uploaded,
                 # since screens_worker triggers on lyrics completion and audio may not be done yet.
 
@@ -785,50 +782,3 @@ async def _transcode_review_audio(
     from backend.services.review_assets import prepare_review_assets
 
     await prepare_review_assets(job_id, job_manager, job_log)
-
-
-async def _apply_countdown_padding_if_needed(
-    job_id: str,
-    job_manager: JobManager,
-    job
-) -> None:
-    """
-    Apply countdown padding to instrumentals if needed.
-    
-    If lyrics start very early (within 3 seconds), LyricsTranscriber
-    adds a countdown intro ("3... 2... 1...") to the vocal audio.
-    We need to pad the instrumentals to match.
-    
-    Single Responsibility: Only handles padding logic.
-    
-    Args:
-        job_id: Job ID
-        job_manager: Job manager instance
-        job: Job object with lyrics metadata
-    """
-    # Check if countdown padding was added
-    lyrics_metadata = job.state_data.get('lyrics_metadata', {})
-    has_countdown = lyrics_metadata.get('has_countdown_padding', False)
-    
-    if has_countdown:
-        logger.info(f"Job {job_id}: Countdown padding detected, applying to instrumentals")
-        
-        # Transition to APPLYING_PADDING state
-        job_manager.transition_to_state(
-            job_id=job_id,
-            new_status=JobStatus.APPLYING_PADDING,
-            progress=52,
-            message="Synchronizing countdown padding"
-        )
-        
-        # TODO: Implement padding application
-        # This requires:
-        # 1. Download instrumental stems from GCS
-        # 2. Add silence to beginning
-        # 3. Re-upload padded versions
-        # For now, we'll skip this and just transition back
-        
-        logger.info(f"Job {job_id}: Padding applied (TODO: implement actual padding)")
-    else:
-        logger.info(f"Job {job_id}: No countdown padding needed")
-

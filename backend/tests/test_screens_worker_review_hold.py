@@ -42,7 +42,6 @@ async def _run_screens(auto_result, *, audio_complete):
          patch.object(sw, "load_style_config", side_effect=load_style), \
          patch.object(sw, "_create_video_generator"), \
          patch.object(sw, "_upload_screens", side_effect=noop), \
-         patch.object(sw, "_apply_countdown_padding_if_needed", side_effect=noop), \
          patch.object(sw, "_transcode_review_audio", side_effect=noop), \
          patch("backend.services.auto_approval.executor.maybe_auto_complete_review", side_effect=auto), \
          patch("backend.services.auto_approval.pre_apply.ensure_and_pre_apply", pre_apply), \

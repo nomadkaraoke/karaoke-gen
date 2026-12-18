@@ -74,7 +74,6 @@ async def test_screens_worker_skips_omitted_screens_and_records_them(tmp_path, i
          patch.object(sw, "_generate_title_screen", title_gen), \
          patch.object(sw, "_generate_end_screen", end_gen), \
          patch.object(sw, "_upload_screens", upload), \
-         patch.object(sw, "_apply_countdown_padding_if_needed", side_effect=noop), \
          patch.object(sw, "_transcode_review_audio", side_effect=noop), \
          patch("backend.services.auto_approval.executor.maybe_auto_complete_review", side_effect=noop), \
          patch("backend.services.auto_approval.pre_apply.ensure_and_pre_apply", side_effect=noop):
