@@ -51,10 +51,6 @@ interface ApiClient {
 // genuinely-broken stem (404, not just expiry) can't spin in a refresh→error loop.
 const MAX_URL_REFRESHES = 3
 
-// Remembers whether the reviewer prefers previews over the video's background
-// image (slower) or plain black (default, fastest).
-const BACKGROUND_PREF_KEY = 'nomad-preview-background'
-
 export type InstrumentalChoice = 'clean' | 'with_backing'
 
 export interface PreviewVideoHandle {
@@ -117,25 +113,12 @@ function PreviewVideoSection(
   }, [translationLanguage, uiLocale])
   const [previewState, setPreviewState] = useState<PreviewState>({ status: 'generating' })
   const [retryNonce, setRetryNonce] = useState(0)
-  const [useBackgroundImage, setUseBackgroundImage] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false
-    try {
-      return localStorage.getItem(BACKGROUND_PREF_KEY) === 'image'
-    } catch {
-      return false
-    }
-  })
+  // Always starts on black (fast). Deliberately not remembered between reviews:
+  // trying the image background once must not make every later preview slow.
+  const [useBackgroundImage, setUseBackgroundImage] = useState(false)
   // What the current preview was actually rendered over (the server falls back
   // to black when it can't use the image).
   const [renderedWithBackground, setRenderedWithBackground] = useState(useBackgroundImage)
-  const chooseBackground = (image: boolean) => {
-    setUseBackgroundImage(image)
-    try {
-      localStorage.setItem(BACKGROUND_PREF_KEY, image ? 'image' : 'plain')
-    } catch {
-      // Private mode etc.: the choice still applies to this preview
-    }
-  }
   // Whether the instrumental stem (vs the original with-vocals audio) is playing.
   const [isInstrumental, setIsInstrumental] = useState(false)
   // Whether the stem is audibly playing standalone (no video yet) — drives the
@@ -642,7 +625,7 @@ function PreviewVideoSection(
           <button
             type="button"
             aria-pressed={!useBackgroundImage}
-            onClick={() => chooseBackground(false)}
+            onClick={() => setUseBackgroundImage(false)}
             className={`px-3 py-1 text-sm transition-colors ${
               !useBackgroundImage
                 ? 'bg-primary text-primary-foreground'
@@ -654,7 +637,7 @@ function PreviewVideoSection(
           <button
             type="button"
             aria-pressed={useBackgroundImage}
-            onClick={() => chooseBackground(true)}
+            onClick={() => setUseBackgroundImage(true)}
             className={`px-3 py-1 text-sm transition-colors ${
               useBackgroundImage
                 ? 'bg-primary text-primary-foreground'
