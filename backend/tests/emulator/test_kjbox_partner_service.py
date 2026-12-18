@@ -182,10 +182,15 @@ class TestShowCredit:
             key = uuid.uuid4().hex
 
             def attempt(_):
-                try:
-                    return _grant(svc, ref, email, key).granted
-                except kps.TransactionContention:
-                    return False
+                # Contention writes nothing and the API answers 409 busy_retry,
+                # so retry with the same key as kjbox does. Without this all 6
+                # could lose on a slow runner (flaked on #1287, 2026-12-18).
+                for _try in range(20):
+                    try:
+                        return _grant(svc, ref, email, key).granted
+                    except kps.TransactionContention:
+                        time.sleep(0.05)
+                return False
 
             results = list(pool.map(attempt, range(6)))
         assert sum(results) == 1
