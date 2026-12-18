@@ -62,7 +62,7 @@ describe('PreviewVideoSection', () => {
   })
 
   describe('preview background toggle', () => {
-    beforeEach(() => localStorage.removeItem('nomad-preview-background'))
+    afterEach(() => localStorage.removeItem('nomad-preview-background'))
 
     it('renders over black by default', async () => {
       const apiClient = makeApiClient()
@@ -72,7 +72,7 @@ describe('PreviewVideoSection', () => {
       expect(screen.getByRole('button', { name: 'Black (faster)' })).toHaveAttribute('aria-pressed', 'true')
     })
 
-    it('re-renders over the video background, says it is slower, and remembers the choice', async () => {
+    it('re-renders over the video background, and says it is slower', async () => {
       const apiClient = makeApiClient()
       renderSection(apiClient)
       await flush()
@@ -82,24 +82,25 @@ describe('PreviewVideoSection', () => {
 
       expect(apiClient.generatePreviewVideo).toHaveBeenLastCalledWith(data, undefined, { useBackgroundImage: true })
       expect(screen.getByTestId('preview-differs-note')).toHaveTextContent(/background image, so it takes a little longer/)
-      expect(localStorage.getItem('nomad-preview-background')).toBe('image')
     })
 
     it('labels the preview as black when the server could not use the image', async () => {
-      localStorage.setItem('nomad-preview-background', 'image')
       renderSection(makeApiClient({
         generatePreviewVideo: jest.fn().mockResolvedValue({ status: 'success', preview_hash: 'h', background_rendered: false }),
       }))
+      await flush()
+      fireEvent.click(screen.getByRole('button', { name: 'Video background' }))
       await flush()
       expect(screen.getByTestId('preview-differs-note')).toHaveTextContent(/plain black background/)
     })
 
     it('suggests the black preview when the background render failed', async () => {
-      localStorage.setItem('nomad-preview-background', 'image')
       renderSection(makeApiClient({
         generatePreviewVideo: jest.fn().mockResolvedValue({ status: 'generating', preview_hash: 'h' }),
         getPreviewVideoStatus: jest.fn().mockResolvedValue({ status: 'error', code: 'background_unavailable', message: 'raw' }),
       }))
+      await flush()
+      fireEvent.click(screen.getByRole('button', { name: 'Video background' }))
       await flush()
       await act(async () => { await jest.advanceTimersByTimeAsync(3000) })
       expect(screen.getByText(/Switch to Black \(faster\)/)).toBeInTheDocument()
@@ -125,13 +126,14 @@ describe('PreviewVideoSection', () => {
       expect(screen.queryByText('Encoding preview video...')).toBeNull()
     })
 
-    it('starts with the video background when that was chosen before', async () => {
+    it('starts on black even if the video background was chosen in an earlier review', async () => {
+      // Older versions saved the choice under this key; it must no longer apply.
       localStorage.setItem('nomad-preview-background', 'image')
       const apiClient = makeApiClient()
       renderSection(apiClient)
       await flush()
       expect(apiClient.generatePreviewVideo).toHaveBeenCalledTimes(1)
-      expect(apiClient.generatePreviewVideo).toHaveBeenCalledWith(data, undefined, { useBackgroundImage: true })
+      expect(apiClient.generatePreviewVideo).toHaveBeenCalledWith(data, undefined, { useBackgroundImage: false })
     })
   })
 
