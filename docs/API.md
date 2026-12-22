@@ -3011,6 +3011,12 @@ a different song (typo guard), or when nothing at all is published under the old
 them, writes `release_replacements/{old}` (`status` `complete`/`partial`, per-service
 `results`, `confirmed_by`) and republishes the KJ box manifest
 `files/Nomad Karaoke/release-replacements.json` (`{"version":1,"replacements":[{"old","new","artist","title"}]}`).
+Before deleting the old Drive files it **fills the old number's Drive slot**: each of the new
+release's public-share files (MP4, MP4-720p, CDG) is copied server-side as `{old} - Artist - Title.ext`
+in the same folder, so the share's numbering never has a gap (the GDrive validator flags gaps).
+The copies are recorded in `drive_fill` and never treated as old files on a re-run; the preview
+returns the plan as `drive_fill` (`{kind: filename}`). The nightly Drive→GCS sync then mirrors them
+under the old number too; the KJ box hides them via the replacements manifest.
 Safe to re-run to finish a `partial` replacement; each run is appended to the doc's `runs`. The old brand code is not recycled.
 
 

@@ -30,6 +30,7 @@ function preview(overrides: Partial<ReleaseReplacementPreview> = {}): ReleaseRep
       privacy_status: "public", published_at: "2023-06-12T02:48:59Z",
     }],
     existing_replacement: null,
+    drive_fill: { mp4: "NOMAD-0165 - This Is Me Smiling - So Excited to Sleep.mp4" },
     ...overrides,
   }
 }
@@ -47,6 +48,7 @@ it("lists the old copies and deletes them with the chosen YouTube action", async
   render(<ReplaceReleaseDialog jobId="j1" open onOpenChange={() => {}} />)
 
   expect(await screen.findByText(/2 files/)).toBeInTheDocument()
+  expect(screen.getByText("Google Drive keeps NOMAD-0165 as a copy of NOMAD-1986")).toBeInTheDocument()
   expect(screen.getByText(/1,234 views/)).toBeInTheDocument()
   expect(mockPreview).toHaveBeenCalledWith("j1", null, null)
 

@@ -317,10 +317,25 @@ class ReleaseReplacementService:
             "candidates": candidates,
             "candidate_youtube_video_ids": candidate_videos,
             "old_brand_code": old or None,
-            "old": self.inventory(job, old) if old else None,
+            "old": self._preview_inventory(job, old, existing) if old else None,
             "youtube_videos": self._safe_youtube_details(video_ids),
             "existing_replacement": _json_safe(existing),
+            "drive_fill": self._safe_fill_plan(job, old) if old else {},
         }
+
+    def _preview_inventory(self, job, old: str, existing: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        inv = self.inventory(job, old)
+        filled = {f.get("file_id") for f in ((existing or {}).get("drive_fill") or {}).values()
+                  if isinstance(f, dict)}
+        inv["gdrive"] = [fid for fid in inv["gdrive"] if fid not in filled]
+        return inv
+
+    def _safe_fill_plan(self, job, old: str) -> Dict[str, str]:
+        try:
+            return self.drive_fill_plan(job, old)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Drive fill plan failed: {e}")
+            return {}
 
     def _safe_youtube_details(self, video_ids: List[str]) -> List[Dict[str, Any]]:
         try:
@@ -364,7 +379,15 @@ class ReleaseReplacementService:
         if problems:
             raise ReplacementError(" ".join(problems))
 
+        ref = self.db.collection(REPLACEMENTS_COLLECTION).document(old)
+        snap = ref.get()
+        previous = (snap.to_dict() or {}) if snap.exists else {}
+        filled_ids = {f.get("file_id") for f in (previous.get("drive_fill") or {}).values()
+                      if isinstance(f, dict) and f.get("file_id")}
+
         inv = self.inventory(job, old)
+        # Our own copies of the remake under the old number are not "old copies".
+        inv["gdrive"] = [fid for fid in inv["gdrive"] if fid not in filled_ids]
         if inv["errors"]:
             # Never half-delete on a partial picture: fix the lookup and retry.
             raise ReplacementError("Couldn't list every copy of the old version: " + "; ".join(inv["errors"]))
@@ -374,11 +397,14 @@ class ReleaseReplacementService:
             raise ReplacementError(
                 f"{old} is {titles[0]}, not {new['artist']} - {new['title']}. Check the brand code.")
         if not (inv["gcs"] or inv["gdrive"] or inv["dropbox"] or (video_ids and youtube_action != "keep")):
-            snap = self.db.collection(REPLACEMENTS_COLLECTION).document(old).get()
             if not snap.exists:
                 raise ReplacementError(f"Nothing published was found for {old}. Check the brand code.")
 
+        # Fill the old number's Drive slot with copies of the remake BEFORE deleting the
+        # old files, so the public share never has a gap (the validator flags gaps).
+        drive_fill = self.fill_drive_slot(job, old, previous.get("drive_fill") or {})
         results: Dict[str, Any] = {
+            "drive_fill": drive_fill,
             "youtube": [self._apply_youtube(vid, youtube_action) for vid in video_ids],
             "gdrive": self._delete_gdrive(inv["gdrive"]),
             "dropbox": [self._delete_dropbox(path) for path in inv["dropbox"]],
@@ -389,6 +415,7 @@ class ReleaseReplacementService:
             and all(r["status"] == "success" for r in results["dropbox"])
             and results["gdrive"]["status"] in ("success", "skipped")
             and results["gcs"]["status"] in ("success", "skipped")
+            and all(f.get("status") in ("success", "skipped") for f in drive_fill.values())
         )
         now = datetime.now(timezone.utc)
         record = {
@@ -405,10 +432,8 @@ class ReleaseReplacementService:
             "removed": {"gcs": [o["name"] for o in inv["gcs"]], "gdrive": inv["gdrive"], "dropbox": inv["dropbox"]},
             "confirmed_by": admin_email,
             "updated_at": now,
+            "drive_fill": {kind: f for kind, f in drive_fill.items() if f.get("file_id")},
         }
-        ref = self.db.collection(REPLACEMENTS_COLLECTION).document(old)
-        snap = ref.get()
-        previous = (snap.to_dict() or {}) if snap.exists else {}
         if not snap.exists:
             record["created_at"] = now
         # Keep every run (a re-run after a partial one only sees the leftovers).
@@ -419,6 +444,64 @@ class ReleaseReplacementService:
         ref.set(record, merge=True)
         record["manifest"] = self.publish_manifest()
         return _json_safe(record)
+
+    def _new_drive_files(self, job) -> Dict[str, Dict[str, Any]]:
+        """The remake's public-share files: ``{kind: {"id", "name", "parents"}}``."""
+        out = {}
+        for kind, file_id in ((job.state_data or {}).get("gdrive_files") or {}).items():
+            meta = self.gdrive.service.files().get(
+                fileId=file_id, fields="id,name,parents", supportsAllDrives=True).execute()
+            out[kind] = {"id": file_id, "name": meta.get("name") or "", "parents": meta.get("parents") or []}
+        return out
+
+    def drive_fill_plan(self, job, old: str) -> Dict[str, str]:
+        """``{kind: "NOMAD-0165 - Artist - Title.ext"}``: the copies that will hold the old number."""
+        new_code = (job.state_data or {}).get("brand_code") or ""
+        plan = {}
+        for kind, f in self._new_drive_files(job).items():
+            if f["name"].startswith(f"{new_code} - ") and f["parents"]:
+                plan[kind] = old + f["name"][len(new_code):]
+        return plan
+
+    def fill_drive_slot(self, job, old: str, previous_fill: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+        """Copy each of the remake's Drive files under the old number (server-side copy).
+
+        Andrew can't have gaps in the public share's numbering, so a retired number keeps
+        a copy of the song's new version. Idempotent: a copy made by an earlier run that
+        still exists is kept.
+        """
+        new_code = (job.state_data or {}).get("brand_code") or ""
+        results: Dict[str, Dict[str, Any]] = {}
+        try:
+            files = self._new_drive_files(job)
+        except Exception as e:  # noqa: BLE001
+            return {"_lookup": {"status": "error", "error": f"Couldn't read the new version's Drive files: {e}"}}
+        for kind, f in files.items():
+            if not f["name"].startswith(f"{new_code} - ") or not f["parents"]:
+                results[kind] = {"status": "skipped", "reason": f"unexpected name {f['name']!r}"}
+                continue
+            target = old + f["name"][len(new_code):]
+            earlier = (previous_fill or {}).get(kind) or {}
+            if earlier.get("file_id"):
+                try:
+                    meta = self.gdrive.service.files().get(
+                        fileId=earlier["file_id"], fields="id,name,trashed", supportsAllDrives=True).execute()
+                    if not meta.get("trashed") and meta.get("name") == target:
+                        results[kind] = {"status": "skipped", "reason": "already filled",
+                                         "file_id": earlier["file_id"], "name": target}
+                        continue
+                except Exception:  # noqa: BLE001 - gone or unreadable: copy again
+                    pass
+            try:
+                copied = self.gdrive.service.files().copy(
+                    fileId=f["id"], body={"name": target, "parents": f["parents"][:1]},
+                    fields="id", supportsAllDrives=True).execute()
+                results[kind] = {"status": "success", "file_id": copied["id"], "name": target,
+                                 "copied_from": f["id"]}
+            except Exception as e:  # noqa: BLE001
+                logger.error(f"Drive copy of {f['name']} as {target} failed: {e}", exc_info=True)
+                results[kind] = {"status": "error", "error": str(e), "name": target}
+        return results
 
     def _apply_youtube(self, video_id: str, action: str) -> Dict[str, Any]:
         if action == "keep":

@@ -19,6 +19,9 @@ recycles the code) is later than `scheduled_at`. A job with no stored brand code
 the check, because the orchestrator writes `state_data.brand_code` after scheduling. The global scan still runs. This was the
 NOMAD-1955 false "PARTIAL PUBLISH" on 2026-12-07 (job c6457055 edited 4 min after publish).
 
+**Replaced releases:** the admin "Replaces Old" action (see API.md § Replace an older release)
+copies the remake's files under the old number, so replacing a release never creates a gap.
+
 ## Overview
 
 The public share folder (`1laRKAyxo0v817SstfM5XkpbWiNKNAMSX`) contains all published karaoke tracks organized into subfolders:
