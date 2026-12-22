@@ -148,6 +148,9 @@ export function ReplaceReleaseDialog({ jobId, open, onOpenChange }: Props) {
               {result.results.youtube.map((y) => (
                 <li key={y.video_id}>YouTube {y.video_id}: {y.action || y.reason || y.status}{y.error ? ` (${y.error})` : ""}</li>
               ))}
+              {Object.entries(result.results.drive_fill || {}).map(([kind, f]) => (
+                <li key={kind}>Drive copy {f.name || kind}: {f.reason || f.status}{f.error ? ` (${f.error})` : ""}</li>
+              ))}
               <li>Storage files: {result.results.gcs.deleted?.length ?? 0} deleted{result.results.gcs.failed?.length ? `, ${result.results.gcs.failed.length} failed` : ""}</li>
               <li>Google Drive: {result.results.gdrive.status}{result.results.gdrive.error ? ` (${result.results.gdrive.error})` : ""}</li>
               {result.results.dropbox.map((d) => (
@@ -194,6 +197,16 @@ export function ReplaceReleaseDialog({ jobId, open, onOpenChange }: Props) {
                 <p className="text-muted-foreground">No older release of this song was found. Enter its brand code.</p>
               )}
             </section>
+
+            {Object.keys(preview.drive_fill || {}).length > 0 && (
+              <section className="space-y-1">
+                <p className="font-medium">Google Drive keeps {preview.old_brand_code} as a copy of {preview.new.brand_code}</p>
+                <p className="text-xs text-muted-foreground">So the public share has no gap in its numbering.</p>
+                <ul className="text-xs space-y-0.5 break-all">
+                  {Object.values(preview.drive_fill).map((name) => <li key={name}>{name}</li>)}
+                </ul>
+              </section>
+            )}
 
             {old && (
               <section className="space-y-1">

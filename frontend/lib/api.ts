@@ -4981,6 +4981,8 @@ export interface ReleaseReplacementPreview {
   } | null;
   youtube_videos: ReleaseReplacementVideo[];
   existing_replacement: Record<string, unknown> | null;
+  /** Drive copies of the remake that will keep the old number (no gap): kind -> file name. */
+  drive_fill: Record<string, string>;
 }
 
 export interface ReleaseReplacementResult {
@@ -4988,6 +4990,7 @@ export interface ReleaseReplacementResult {
   new_brand_code: string;
   status: 'complete' | 'partial';
   results: {
+    drive_fill?: Record<string, { status: string; name?: string; error?: string; reason?: string }>;
     youtube: { video_id: string; status: string; action?: string; error?: string; reason?: string }[];
     gdrive: { status: string; files?: Record<string, boolean>; error?: string };
     dropbox: { path: string; status: string; error?: string }[];

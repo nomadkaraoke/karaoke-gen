@@ -113,6 +113,30 @@ class FakeDb:
         return self.collections.setdefault(name, FakeCollection())
 
 
+class FakeDriveFiles:
+    """Just enough of Drive v3 ``files()`` for get + copy."""
+
+    def __init__(self, files):
+        self.files, self.copies, self.fail_copy = files, [], False
+
+    def get(self, fileId, fields=None, supportsAllDrives=None):
+        def run():
+            if fileId not in self.files:
+                raise RuntimeError("404")
+            return dict(self.files[fileId], id=fileId)
+        return MagicMock(execute=run)
+
+    def copy(self, fileId, body, fields=None, supportsAllDrives=None):
+        def run():
+            if self.fail_copy:
+                raise RuntimeError("quota")
+            new_id = f"copy{len(self.copies) + 1}"
+            self.files[new_id] = {"name": body["name"], "parents": body["parents"]}
+            self.copies.append((fileId, body))
+            return {"id": new_id}
+        return MagicMock(execute=run)
+
+
 def make_youtube(existing=None):
     existing = existing if existing is not None else {}
     yt = MagicMock()
@@ -145,7 +169,7 @@ def make_job(**overrides):
     state = {
         "brand_code": "NOMAD-1986",
         "youtube_url": "https://www.youtube.com/watch?v=NEWVIDEO001",
-        "gdrive_files": {"mp4": "x"},
+        "gdrive_files": {"mp4": "new_mp4", "cdg": "new_cdg"},
     }
     state.update(overrides.pop("state", {}))
     return SimpleNamespace(
@@ -170,6 +194,11 @@ def env():
                         "song_title": "Prettier", "artist": "This Is Me Smiling"},
     })
     gdrive = MagicMock(is_configured=True)
+    drive = FakeDriveFiles({
+        "new_mp4": {"name": "NOMAD-1986 - This Is Me Smiling - So Excited to Sleep.mp4", "parents": ["MP4"]},
+        "new_cdg": {"name": "NOMAD-1986 - This Is Me Smiling - So Excited to Sleep.zip", "parents": ["CDG"]},
+    })
+    gdrive.service.files.return_value = drive
     drive_files = {"NOMAD-0165": ["d1", "d2"], "NOMAD-1986": ["n1"]}
     gdrive.find_files_by_brand_code.side_effect = lambda root, code: list(drive_files.get(code, []))
     gdrive.delete_files.side_effect = lambda ids: {i: True for i in ids}
@@ -187,7 +216,7 @@ def env():
     }})
     svc = ReleaseReplacementService(db=db, storage_client=FakeStorage(bucket), gdrive=gdrive,
                                     dropbox=dropbox, youtube=youtube)
-    return SimpleNamespace(svc=svc, bucket=bucket, drive_files=drive_files, db=db, gdrive=gdrive, dropbox=dropbox, youtube=youtube)
+    return SimpleNamespace(svc=svc, bucket=bucket, drive_files=drive_files, drive=drive, db=db, gdrive=gdrive, dropbox=dropbox, youtube=youtube)
 
 
 # ----------------------------------------------------------------- helpers
@@ -407,3 +436,57 @@ class TestReviewFixes:
         runs = env.db.collection("release_replacements").docs["NOMAD-0165"]["runs"]
         assert [r["status"] for r in runs] == ["partial", "complete"]
         assert len(runs[0]["removed"]["gcs"]) == 3 and runs[1]["removed"]["gcs"] == [OLD_OBJECTS[1]]
+
+
+class TestDriveFill:
+    """The public share must never have a numbering gap: the retired number keeps a copy
+    of the remake (2026-12-22, after the validator flagged NOMAD-0165 as missing)."""
+
+    def test_copies_the_remake_under_the_old_number(self, env):
+        order = []
+        env.gdrive.delete_files.side_effect = lambda ids: order.append("delete") or {i: True for i in ids}
+        real_copy = env.drive.copy
+        env.drive.copy = lambda **kw: order.append("copy") or real_copy(**kw)
+        r = env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        assert r["status"] == "complete"
+        assert sorted((src, body["name"], tuple(body["parents"])) for src, body in env.drive.copies) == [
+            ("new_cdg", "NOMAD-0165 - This Is Me Smiling - So Excited to Sleep.zip", ("CDG",)),
+            ("new_mp4", "NOMAD-0165 - This Is Me Smiling - So Excited to Sleep.mp4", ("MP4",)),
+        ]
+        assert order == ["copy", "copy", "delete"]  # filled before the old files go
+        doc = env.db.collection("release_replacements").docs["NOMAD-0165"]
+        assert {k: v["file_id"] for k, v in doc["drive_fill"].items()} == {"mp4": "copy1", "cdg": "copy2"}
+
+    def test_preview_shows_the_plan(self, env):
+        p = env.svc.preview(make_job())
+        assert p["drive_fill"] == {
+            "mp4": "NOMAD-0165 - This Is Me Smiling - So Excited to Sleep.mp4",
+            "cdg": "NOMAD-0165 - This Is Me Smiling - So Excited to Sleep.zip",
+        }
+        assert env.drive.copies == []
+
+    def test_rerun_keeps_the_copies_and_never_deletes_them(self, env):
+        env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        # Drive now finds our copies under the old number.
+        env.drive_files["NOMAD-0165"] = ["copy1", "copy2"]
+        env.gdrive.delete_files.reset_mock()
+        p = env.svc.preview(make_job(), old_brand_code="NOMAD-0165")
+        assert p["old"]["gdrive"] == []
+        r = env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        assert r["status"] == "complete"
+        env.gdrive.delete_files.assert_not_called()
+        assert len(env.drive.copies) == 2
+        assert {f["status"] for f in r["results"]["drive_fill"].values()} == {"skipped"}
+
+    def test_a_lost_copy_is_made_again(self, env):
+        env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        del env.drive.files["copy1"]
+        r = env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        assert r["results"]["drive_fill"]["mp4"]["status"] == "success"
+        assert len(env.drive.copies) == 3
+
+    def test_copy_failure_marks_partial(self, env):
+        env.drive.fail_copy = True
+        r = env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        assert r["status"] == "partial"
+        assert r["results"]["drive_fill"]["mp4"]["status"] == "error"
