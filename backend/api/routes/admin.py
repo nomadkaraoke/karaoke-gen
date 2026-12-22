@@ -1878,6 +1878,79 @@ def delete_job_outputs(
     )
 
 
+# =============================================================================
+# Replace an older release with this job (remakes of early Nomad tracks)
+# =============================================================================
+
+class ReplaceReleasePreviewRequest(BaseModel):
+    """Which old release to look at. Omit both to get suggestions."""
+    old_brand_code: Optional[str] = None
+    # None = the suggested videos of the same song; [] = none.
+    youtube_video_ids: Optional[List[str]] = None
+
+
+class ReplaceReleaseRequest(BaseModel):
+    old_brand_code: str
+    youtube_video_ids: List[str] = []
+    youtube_action: Literal["delete", "unlisted", "keep"] = "delete"
+    confirm: bool = False
+
+
+def _release_replacement_job(job_id: str):
+    job = JobManager().get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found")
+    return job
+
+
+@router.post("/jobs/{job_id}/replace-release/preview")
+def preview_release_replacement(
+    job_id: str,
+    req: ReplaceReleasePreviewRequest,
+    auth_data: AuthResult = Depends(require_admin),
+) -> dict:
+    """Show every copy of an older release this job would replace. Changes nothing."""
+    from backend.services.release_replacement_service import ReleaseReplacementService, ReplacementError
+
+    job = _release_replacement_job(job_id)
+    try:
+        return ReleaseReplacementService().preview(job, req.old_brand_code, req.youtube_video_ids)
+    except ReplacementError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/jobs/{job_id}/replace-release")
+def replace_release(
+    job_id: str,
+    req: ReplaceReleaseRequest,
+    auth_data: AuthResult = Depends(require_admin),
+) -> dict:
+    """Delete an older release's published copies after the admin confirms.
+
+    The old brand code is retired (never recycled) and the replacement is recorded
+    for the KJ box. Safe to re-run: each run lists what is still there and removes it.
+    """
+    from backend.services.release_replacement_service import ReleaseReplacementService, ReplacementError
+
+    if not req.confirm:
+        raise HTTPException(status_code=400, detail="Set confirm=true to delete the old version.")
+    admin_email = auth_data.user_email or "unknown"
+    job = _release_replacement_job(job_id)
+    log_to_job(job_id, "admin", "INFO",
+               f"Replacing {req.old_brand_code} with this release, confirmed by {admin_email}",
+               {"youtube_video_ids": req.youtube_video_ids, "youtube_action": req.youtube_action})
+    try:
+        result = ReleaseReplacementService().execute(
+            job, req.old_brand_code, req.youtube_video_ids, req.youtube_action, admin_email
+        )
+    except ReplacementError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    log_to_job(job_id, "admin", "INFO",
+               f"Replaced {result['old_brand_code']}: {result['status']}", {"results": result["results"]})
+    logger.info(f"Admin {admin_email} replaced {result['old_brand_code']} with job {job_id}: {result['status']}")
+    return result
+
+
 class OrphanedOutputsCleanupRequest(BaseModel):
     """Explicit targets for cleaning up distributed outputs whose owning job doc no
     longer exists (e.g. a job deleted before its outputs were cleaned up)."""

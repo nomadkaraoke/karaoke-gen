@@ -59,6 +59,7 @@ import { LocaleBadge } from "@/components/admin/locale-badge"
 import { IpInfo } from "@/components/admin/ip-info"
 import { CustomBackgroundCard } from "@/components/admin/custom-background-card"
 import { JobThemeControl } from "@/components/admin/job-theme-control"
+import { ReplaceReleaseDialog } from "@/components/admin/replace-release-dialog"
 import {
   Search,
   RefreshCw,
@@ -80,6 +81,7 @@ import {
   Settings,
   RotateCcw,
   CloudOff,
+  Replace,
   Terminal,
   Music,
   Mic,
@@ -188,6 +190,7 @@ function AdminJobsPageContent() {
 
   // Delete outputs state
   const [deleteOutputsDialogOpen, setDeleteOutputsDialogOpen] = useState(false)
+  const [replaceReleaseOpen, setReplaceReleaseOpen] = useState(false)
   const [deletingOutputs, setDeletingOutputs] = useState(false)
   const [deleteOutputsResult, setDeleteOutputsResult] = useState<DeleteOutputsResponse | null>(null)
   const [deleteOutputsResultOpen, setDeleteOutputsResultOpen] = useState(false)
@@ -1005,6 +1008,26 @@ function AdminJobsPageContent() {
                 </TooltipContent>
               </Tooltip>
 
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => setReplaceReleaseOpen(true)}
+                    disabled={selectedJob.status !== "complete" || !!selectedJob.outputs_deleted_at}
+                  >
+                    <Replace className="w-3 h-3 mr-1" />
+                    Replaces Old
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {selectedJob.status !== "complete"
+                    ? "Only for complete jobs"
+                    : "Delete an older release of this song, after you confirm"}
+                </TooltipContent>
+              </Tooltip>
+
               {/* Admin Actions */}
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -1793,6 +1816,12 @@ function AdminJobsPageContent() {
           </AlertDialog>
 
           {/* Delete Outputs Confirmation Dialog */}
+          <ReplaceReleaseDialog
+            jobId={selectedJob.job_id}
+            open={replaceReleaseOpen}
+            onOpenChange={setReplaceReleaseOpen}
+          />
+
           <AlertDialog open={deleteOutputsDialogOpen} onOpenChange={setDeleteOutputsDialogOpen}>
             <AlertDialogContent>
               <AlertDialogHeader>
