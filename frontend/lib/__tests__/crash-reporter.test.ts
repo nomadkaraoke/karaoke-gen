@@ -22,6 +22,41 @@ describe('isBenignError', () => {
     expect(isBenignError(abort)).toBe(true)
   })
 
+  describe('browser-extension errors', () => {
+    const withStack = (stack: string) => {
+      const e = new TypeError('r.ethereum.setExternalProvider is not a function')
+      e.stack = stack
+      return e
+    }
+
+    it('is benign when every frame is from an extension', () => {
+      expect(
+        isBenignError(
+          withStack(
+            'TypeError: x\n    at chrome-extension://amkmjjmmflddogmhpjloimipbofnfjih/injected.bundle.js:1:3859'
+          )
+        )
+      ).toBe(true)
+      expect(isBenignError(withStack('TypeError: x\n    at fn@moz-extension://abc/inj.js:1:2'))).toBe(
+        true
+      )
+    })
+
+    it('still reports when any frame is from our page', () => {
+      expect(
+        isBenignError(
+          withStack(
+            'TypeError: x\n    at chrome-extension://abc/inj.js:1:2\n    at https://gen.nomadkaraoke.com/_next/static/app.js:1:99'
+          )
+        )
+      ).toBe(false)
+    })
+
+    it('does not treat a stackless error as extension noise', () => {
+      expect(isBenignError(withStack(''))).toBe(false)
+    })
+  })
+
   describe('translate-induced DOM conflicts', () => {
     const removeChild = new Error(
       "Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node."
