@@ -138,7 +138,20 @@ function isPageMachineTranslated(): boolean {
   return document.querySelector('font[style*="vertical-align: inherit"]') !== null
 }
 
+/**
+ * True when every frame of the stack is code from a browser extension (wallets,
+ * ad blockers, ...). Those run in the user's browser, not our bundle, so the
+ * error is not ours to fix. A stack with any page frame is still reported.
+ */
+const EXTENSION_FRAME = /\b(?:chrome|moz|safari-web|safari)-extension:\/\//
+function isExtensionOnlyStack(stack: string | undefined): boolean {
+  if (!stack) return false
+  const frames = stack.split('\n').filter((l) => /^\s*at\s/.test(l) || /@\S+:\d+:\d+\s*$/.test(l))
+  return frames.length > 0 && frames.every((l) => EXTENSION_FRAME.test(l))
+}
+
 export function isBenignError(e: unknown): boolean {
+  if (e instanceof Error && isExtensionOnlyStack(e.stack)) return true
   if (e instanceof DOMException && e.name === 'AbortError') return true
   // Some browsers surface the same media abort as a plain Error.
   if (e instanceof Error && e.name === 'AbortError') return true
