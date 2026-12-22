@@ -87,6 +87,7 @@ class ReleaseReplacementService:
         self._gdrive = gdrive
         self._dropbox = dropbox
         self._youtube = youtube  # an authorised youtube v3 client, built lazily
+        self._dropbox_listing: Dict[str, List[str]] = {}
 
     # ------------------------------------------------------------------ clients
     @property
@@ -178,11 +179,11 @@ class ReleaseReplacementService:
     def _gdrive_root(self, job) -> Optional[str]:
         return getattr(job, "gdrive_folder_id", None) or settings.default_gdrive_folder_id
 
-    def _dropbox_folders_for(self, root: Optional[str], brand_code: str) -> List[str]:
-        if not root or not self.dropbox.is_configured:
-            return []
+    def _dropbox_folders_for(self, root: str, brand_code: str) -> List[str]:
+        if root not in self._dropbox_listing:
+            self._dropbox_listing[root] = self.dropbox.list_folders(root)
         prefix = f"{brand_code} - "
-        return [f"{root.rstrip('/')}/{name}" for name in self.dropbox.list_folders(root) if name.startswith(prefix)]
+        return [f"{root.rstrip('/')}/{name}" for name in self._dropbox_listing[root] if name.startswith(prefix)]
 
     def _youtube_details(self, video_ids: List[str]) -> List[Dict[str, Any]]:
         if not video_ids:
@@ -208,20 +209,48 @@ class ReleaseReplacementService:
         return out
 
     def inventory(self, job, old_brand_code: str) -> Dict[str, Any]:
-        """Every copy of ``old_brand_code`` we can delete (nothing is changed)."""
+        """Every copy of ``old_brand_code`` we can delete (nothing is changed).
+
+        A search that can't run, or that looks in the wrong place, is an error, never
+        "nothing there": each store must also find the NEW release, which proves the
+        search reached the folder the releases live in.
+        """
         result: Dict[str, Any] = {"gcs": [], "gdrive": [], "dropbox": [], "errors": []}
+        self._dropbox_listing = {}  # one fresh listing per inventory
+        new_code = (job.state_data or {}).get("brand_code")
         result["gcs"] = self._gcs_objects_for(old_brand_code)
         try:
             root = self._gdrive_root(job)
-            if root and self.gdrive.is_configured:
+            if not root or not self.gdrive.is_configured:
+                result["errors"].append("Google Drive isn't set up for this release, so it can't be searched.")
+            else:
                 result["gdrive"] = self.gdrive.find_files_by_brand_code(root, old_brand_code)
-        except Exception as e:  # noqa: BLE001 - shown to the admin, blocks nothing silently
+                if new_code and not self.gdrive.find_files_by_brand_code(root, new_code):
+                    result["errors"].append(
+                        f"Google Drive search didn't find {new_code} either, so it's looking in the wrong place.")
+        except Exception as e:  # noqa: BLE001 - shown to the admin and blocks the delete
             result["errors"].append(f"Google Drive search failed: {e}")
         try:
-            result["dropbox"] = self._dropbox_folders_for(self._dropbox_root(job), old_brand_code)
+            root = self._dropbox_root(job)
+            if not root or not self.dropbox.is_configured:
+                result["errors"].append("Dropbox isn't set up for this release, so it can't be searched.")
+            else:
+                result["dropbox"] = self._dropbox_folders_for(root, old_brand_code)
+                if new_code and not self._dropbox_folders_for(root, new_code):
+                    result["errors"].append(
+                        f"Dropbox search didn't find {new_code} either, so it's looking in the wrong place.")
         except Exception as e:  # noqa: BLE001
             result["errors"].append(f"Dropbox search failed: {e}")
         return result
+
+    def old_release_titles(self, inv: Dict[str, Any]) -> List[str]:
+        """``Artist - Title`` of the old release, from its file names."""
+        titles = []
+        for obj in inv.get("gcs") or []:
+            _code, rest = _parse_release_filename(obj["name"].rsplit("/", 1)[-1])
+            if rest and rest not in titles:
+                titles.append(rest)
+        return titles
 
     # ------------------------------------------------------------- candidates
     def find_candidate_brand_codes(self, new: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -339,6 +368,15 @@ class ReleaseReplacementService:
         if inv["errors"]:
             # Never half-delete on a partial picture: fix the lookup and retry.
             raise ReplacementError("Couldn't list every copy of the old version: " + "; ".join(inv["errors"]))
+        titles = self.old_release_titles(inv)
+        if titles and not any(normalize_song_key(t) == new["song_key"] for t in titles):
+            # A typo'd code would otherwise delete a different song.
+            raise ReplacementError(
+                f"{old} is {titles[0]}, not {new['artist']} - {new['title']}. Check the brand code.")
+        if not (inv["gcs"] or inv["gdrive"] or inv["dropbox"] or (video_ids and youtube_action != "keep")):
+            snap = self.db.collection(REPLACEMENTS_COLLECTION).document(old).get()
+            if not snap.exists:
+                raise ReplacementError(f"Nothing published was found for {old}. Check the brand code.")
 
         results: Dict[str, Any] = {
             "youtube": [self._apply_youtube(vid, youtube_action) for vid in video_ids],
@@ -370,8 +408,14 @@ class ReleaseReplacementService:
         }
         ref = self.db.collection(REPLACEMENTS_COLLECTION).document(old)
         snap = ref.get()
+        previous = (snap.to_dict() or {}) if snap.exists else {}
         if not snap.exists:
             record["created_at"] = now
+        # Keep every run (a re-run after a partial one only sees the leftovers).
+        record["runs"] = list(previous.get("runs") or []) + [{
+            "at": now, "confirmed_by": admin_email, "status": record["status"],
+            "removed": record["removed"], "youtube_video_ids": video_ids, "youtube_action": youtube_action,
+        }]
         ref.set(record, merge=True)
         record["manifest"] = self.publish_manifest()
         return _json_safe(record)
@@ -392,8 +436,12 @@ class ReleaseReplacementService:
             if not items:
                 return {"video_id": video_id, "status": "skipped", "reason": "video not found"}
             status = dict(items[0].get("status") or {})
+            if status.get("privacyStatus") in ("private", "unlisted"):
+                # Never widen a private video's audience.
+                return {"video_id": video_id, "status": "skipped",
+                        "reason": f"already {status.get('privacyStatus')}"}
             status["privacyStatus"] = "unlisted"
-            for read_only in ("uploadStatus", "failureReason", "rejectionReason", "madeForKids"):
+            for read_only in ("uploadStatus", "failureReason", "rejectionReason", "madeForKids", "publishAt"):
                 status.pop(read_only, None)
             self.youtube.videos().update(part="status", body={"id": video_id, "status": status}).execute()
             return {"video_id": video_id, "status": "success", "action": "unlisted"}

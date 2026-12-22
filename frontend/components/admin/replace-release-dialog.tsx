@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   adminApi,
   ReleaseReplacementPreview,
@@ -56,6 +56,7 @@ export function ReplaceReleaseDialog({ jobId, open, onOpenChange }: Props) {
   const [youtubeAction, setYoutubeAction] = useState<ReleaseReplacementYouTubeAction>("delete")
   const [running, setRunning] = useState(false)
   const [result, setResult] = useState<ReleaseReplacementResult | null>(null)
+  const knownRef = useRef<Set<string>>(new Set())
 
   const load = useCallback(async (code: string | null, ids: string[] | null) => {
     setLoading(true)
@@ -67,7 +68,13 @@ export function ReplaceReleaseDialog({ jobId, open, onOpenChange }: Props) {
       setOldCode(p.old_brand_code || "")
       const found = p.youtube_videos.map((v) => v.video_id)
       setVideoIds(found)
-      setSelectedVideos(new Set(p.youtube_videos.filter((v) => v.found !== false).map((v) => v.video_id)))
+      // Keep the admin's earlier choices; pre-select only newly listed videos whose
+      // details loaded (never one they couldn't see).
+      const known = knownRef.current
+      knownRef.current = new Set([...known, ...found])
+      setSelectedVideos((prev) => new Set(p.youtube_videos
+        .filter((v) => v.found === true && (prev.has(v.video_id) || !known.has(v.video_id)))
+        .map((v) => v.video_id)))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -79,6 +86,8 @@ export function ReplaceReleaseDialog({ jobId, open, onOpenChange }: Props) {
     if (!open) return
     setPreview(null)
     setResult(null)
+    setSelectedVideos(new Set())
+    knownRef.current = new Set()
     setExtraVideo("")
     setYoutubeAction("delete")
     load(null, null)
@@ -218,7 +227,7 @@ export function ReplaceReleaseDialog({ jobId, open, onOpenChange }: Props) {
                 <label key={v.video_id} className="flex items-start gap-2">
                   <Checkbox
                     checked={selectedVideos.has(v.video_id)}
-                    disabled={v.found === false}
+                    disabled={v.found !== true}
                     onCheckedChange={(checked) => {
                       const next = new Set(selectedVideos)
                       if (checked) next.add(v.video_id)

@@ -3003,12 +3003,15 @@ POST /api/admin/jobs/{job_id}/replace-release
 {"old_brand_code": "NOMAD-0165", "youtube_video_ids": [...], "youtube_action": "delete" | "unlisted" | "keep", "confirm": true}
 ```
 
-Refuses (400) without `confirm`, while the new version has `new_release_problems`, or when any
-lookup failed (never deletes on a partial picture). Re-lists every copy server-side, deletes
+Refuses (400) without `confirm`, while the new version has `new_release_problems`, when any
+lookup failed or looked in the wrong place (Drive and Dropbox must also find the NEW release,
+or the search is treated as broken, never as "nothing there"), when the old code's files are
+a different song (typo guard), or when nothing at all is published under the old code.
+"Unlisted" never touches a video that's already private or unlisted. Re-lists every copy server-side, deletes
 them, writes `release_replacements/{old}` (`status` `complete`/`partial`, per-service
 `results`, `confirmed_by`) and republishes the KJ box manifest
 `files/Nomad Karaoke/release-replacements.json` (`{"version":1,"replacements":[{"old","new","artist","title"}]}`).
-Safe to re-run to finish a `partial` replacement. The old brand code is not recycled.
+Safe to re-run to finish a `partial` replacement; each run is appended to the doc's `runs`. The old brand code is not recycled.
 
 
 #### Delete Job Outputs

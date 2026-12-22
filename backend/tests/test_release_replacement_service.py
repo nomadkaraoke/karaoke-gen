@@ -170,11 +170,13 @@ def env():
                         "song_title": "Prettier", "artist": "This Is Me Smiling"},
     })
     gdrive = MagicMock(is_configured=True)
-    gdrive.find_files_by_brand_code.return_value = ["d1", "d2"]
+    drive_files = {"NOMAD-0165": ["d1", "d2"], "NOMAD-1986": ["n1"]}
+    gdrive.find_files_by_brand_code.side_effect = lambda root, code: list(drive_files.get(code, []))
     gdrive.delete_files.side_effect = lambda ids: {i: True for i in ids}
     dropbox = MagicMock(is_configured=True)
     dropbox.list_folders.return_value = [
         "NOMAD-0165 - This Is Me Smiling - So Excited to Sleep", "NOMAD-0166 - Someone Else - Other Song",
+        "NOMAD-1986 - This Is Me Smiling - So Excited to Sleep",
     ]
     dropbox.delete_folder.return_value = True
     youtube = make_youtube({"OLDVIDEO001": {
@@ -185,7 +187,7 @@ def env():
     }})
     svc = ReleaseReplacementService(db=db, storage_client=FakeStorage(bucket), gdrive=gdrive,
                                     dropbox=dropbox, youtube=youtube)
-    return SimpleNamespace(svc=svc, bucket=bucket, db=db, gdrive=gdrive, dropbox=dropbox, youtube=youtube)
+    return SimpleNamespace(svc=svc, bucket=bucket, drive_files=drive_files, db=db, gdrive=gdrive, dropbox=dropbox, youtube=youtube)
 
 
 # ----------------------------------------------------------------- helpers
@@ -221,7 +223,7 @@ class TestPreview:
         assert p["candidate_youtube_video_ids"] == ["OLDVIDEO001"]
         assert p["youtube_videos"][0]["view_count"] == 1234
         assert p["new_release_problems"] == []
-        env.gdrive.find_files_by_brand_code.assert_called_with("root", "NOMAD-0165")
+        env.gdrive.find_files_by_brand_code.assert_any_call("root", "NOMAD-0165")
         assert env.bucket.deleted == [] and env.bucket.uploads == {}
 
     def test_already_replaced_releases_are_not_suggested(self, env):
@@ -294,8 +296,8 @@ class TestExecute:
     def test_rerun_is_safe_and_keeps_created_at(self, env):
         env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
         created = env.db.collection("release_replacements").docs["NOMAD-0165"]["created_at"]
-        env.gdrive.find_files_by_brand_code.return_value = []
-        env.dropbox.list_folders.return_value = []
+        env.drive_files["NOMAD-0165"] = []
+        env.dropbox.list_folders.return_value = ["NOMAD-1986 - This Is Me Smiling - So Excited to Sleep"]
         r = env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
         assert r["status"] == "complete"
         assert r["results"]["gcs"]["status"] == "skipped"
@@ -355,3 +357,53 @@ class TestExecute:
         r = env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
         assert r["manifest"]["status"] == "error"
         assert r["status"] == "complete"
+
+
+class TestReviewFixes:
+    """Guards added after code review: a search that can't run, or looks in the wrong
+    place, must block the delete instead of reading as "nothing there"."""
+
+    def test_drive_search_in_the_wrong_place_blocks(self, env):
+        env.drive_files["NOMAD-1986"] = []
+        p = env.svc.preview(make_job())
+        assert any("Google Drive search didn't find NOMAD-1986" in e for e in p["old"]["errors"])
+        with pytest.raises(ReplacementError, match="Couldn't list every copy"):
+            env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        assert env.bucket.deleted == []
+
+    def test_dropbox_missing_root_blocks(self, env):
+        env.dropbox.list_folders.return_value = []
+        with pytest.raises(ReplacementError, match="Dropbox search didn't find NOMAD-1986"):
+            env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+
+    def test_unconfigured_services_block(self, env):
+        env.gdrive.is_configured = False
+        env.dropbox.is_configured = False
+        errors = env.svc.preview(make_job())["old"]["errors"]
+        assert len(errors) == 2 and all("isn't set up" in e for e in errors)
+
+    def test_a_different_song_is_refused(self, env):
+        env.bucket.objects[f"{ROOT}MP4-720p/NOMAD-0166 - Someone Else - Other Song.mp4"] = 1
+        with pytest.raises(ReplacementError, match="NOMAD-0166 is Someone Else - Other Song"):
+            env.svc.execute(make_job(), "NOMAD-0166", [], "delete", "admin@x")
+        assert env.bucket.deleted == []
+
+    def test_a_code_with_nothing_published_is_refused(self, env):
+        with pytest.raises(ReplacementError, match="Nothing published was found for NOMAD-0999"):
+            env.svc.execute(make_job(), "NOMAD-0999", [], "delete", "admin@x")
+        assert "NOMAD-0999" not in env.db.collection("release_replacements").docs
+
+    def test_unlisted_never_widens_a_private_video(self, env):
+        env.svc._youtube = make_youtube({"OLDVIDEO001": {"status": {"privacyStatus": "private"}}})
+        r = env.svc.execute(make_job(), "NOMAD-0165", ["OLDVIDEO001"], "unlisted", "admin@x")
+        assert r["results"]["youtube"][0] == {"video_id": "OLDVIDEO001", "status": "skipped", "reason": "already private"}
+        env.svc._youtube.videos.return_value.update.assert_not_called()
+
+    def test_every_run_is_kept(self, env):
+        env.bucket.fail_delete.add(OLD_OBJECTS[1])
+        env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@x")
+        env.bucket.fail_delete.clear()
+        env.svc.execute(make_job(), "NOMAD-0165", [], "delete", "admin@y")
+        runs = env.db.collection("release_replacements").docs["NOMAD-0165"]["runs"]
+        assert [r["status"] for r in runs] == ["partial", "complete"]
+        assert len(runs[0]["removed"]["gcs"]) == 3 and runs[1]["removed"]["gcs"] == [OLD_OBJECTS[1]]

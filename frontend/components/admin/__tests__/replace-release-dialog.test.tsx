@@ -89,3 +89,29 @@ it("shows a lookup error", async () => {
   render(<ReplaceReleaseDialog jobId="j1" open onOpenChange={() => {}} />)
   expect(await screen.findByRole("alert")).toHaveTextContent("Only public")
 })
+
+it("keeps an unchecked video unchecked after Look up", async () => {
+  mockPreview.mockResolvedValue(preview())
+  mockReplace.mockResolvedValue({
+    old_brand_code: "NOMAD-0165", new_brand_code: "NOMAD-1986", status: "complete",
+    results: { youtube: [], gdrive: { status: "success" }, dropbox: [], gcs: { status: "success" } },
+    manifest: { status: "success" },
+  })
+  render(<ReplaceReleaseDialog jobId="j1" open onOpenChange={() => {}} />)
+  fireEvent.click(await screen.findByRole("checkbox"))
+  fireEvent.click(screen.getByRole("button", { name: "Look up" }))
+  await waitFor(() => expect(mockPreview).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(screen.getByRole("checkbox")).not.toBeChecked())
+  fireEvent.click(screen.getByRole("button", { name: "Delete NOMAD-0165" }))
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("j1", "NOMAD-0165", [], "delete"))
+})
+
+it("never pre-selects a video whose details didn't load", async () => {
+  mockPreview.mockResolvedValue(preview({
+    youtube_videos: [{ video_id: "OLDVIDEO001", url: "u", found: null, error: "quota" }],
+  }))
+  render(<ReplaceReleaseDialog jobId="j1" open onOpenChange={() => {}} />)
+  expect(await screen.findByText(/Couldn't load details: quota/)).toBeInTheDocument()
+  expect(screen.getByRole("checkbox")).not.toBeChecked()
+  expect(screen.getByRole("checkbox")).toBeDisabled()
+})
