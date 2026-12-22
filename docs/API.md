@@ -2979,6 +2979,41 @@ If no audio sources found:
 }
 ```
 
+### Replace an older release
+
+For remakes of early Nomad tracks. Both endpoints are admin-only and take the NEW job's id
+(it must be `complete` with a public `NOMAD-####` brand code).
+
+```
+POST /api/admin/jobs/{job_id}/replace-release/preview
+{"old_brand_code": "NOMAD-0165" | null, "youtube_video_ids": ["id or link", ...] | null}
+```
+
+Changes nothing. With no `old_brand_code` it suggests older releases of the same song
+(`candidates`, matched on a loose `artist - title` key against the 720p mirror listing) and
+picks the only one if there is exactly one. `youtube_video_ids: null` means "the same-song
+videos in the `youtube_videos` catalogue". Returns `new`, `new_release_problems` (reasons the
+new version isn't fully published: no YouTube video, no Drive files, no 720p master in the
+mirror), `old` (`gcs` objects under `files/Nomad Karaoke/*/{old} - `, `gdrive` file ids,
+`dropbox` folders, lookup `errors`), `youtube_videos` (views, comments, privacy) and
+`existing_replacement`.
+
+```
+POST /api/admin/jobs/{job_id}/replace-release
+{"old_brand_code": "NOMAD-0165", "youtube_video_ids": [...], "youtube_action": "delete" | "unlisted" | "keep", "confirm": true}
+```
+
+Refuses (400) without `confirm`, while the new version has `new_release_problems`, when any
+lookup failed or looked in the wrong place (Drive and Dropbox must also find the NEW release,
+or the search is treated as broken, never as "nothing there"), when the old code's files are
+a different song (typo guard), or when nothing at all is published under the old code.
+"Unlisted" never touches a video that's already private or unlisted. Re-lists every copy server-side, deletes
+them, writes `release_replacements/{old}` (`status` `complete`/`partial`, per-service
+`results`, `confirmed_by`) and republishes the KJ box manifest
+`files/Nomad Karaoke/release-replacements.json` (`{"version":1,"replacements":[{"old","new","artist","title"}]}`).
+Safe to re-run to finish a `partial` replacement; each run is appended to the doc's `runs`. The old brand code is not recycled.
+
+
 #### Delete Job Outputs
 
 ```http

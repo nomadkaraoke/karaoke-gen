@@ -3543,6 +3543,54 @@ export const adminApi = {
   },
 
   /**
+   * Show every published copy of an older release this job would replace (admin only).
+   * Changes nothing. Omit both arguments to get suggestions.
+   */
+  async previewReleaseReplacement(
+    jobId: string,
+    oldBrandCode?: string | null,
+    youtubeVideoIds?: string[] | null,
+  ): Promise<ReleaseReplacementPreview> {
+    const response = await apiFetch(
+      `${API_BASE_URL}/api/admin/jobs/${jobId}/replace-release/preview`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({
+          old_brand_code: oldBrandCode || null,
+          youtube_video_ids: youtubeVideoIds ?? null,
+        }),
+      }
+    );
+    return handleResponse(response);
+  },
+
+  /**
+   * Delete an older release's published copies, replaced by this job (admin only).
+   */
+  async replaceRelease(
+    jobId: string,
+    oldBrandCode: string,
+    youtubeVideoIds: string[],
+    youtubeAction: ReleaseReplacementYouTubeAction,
+  ): Promise<ReleaseReplacementResult> {
+    const response = await apiFetch(
+      `${API_BASE_URL}/api/admin/jobs/${jobId}/replace-release`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({
+          old_brand_code: oldBrandCode,
+          youtube_video_ids: youtubeVideoIds,
+          youtube_action: youtubeAction,
+          confirm: true,
+        }),
+      }
+    );
+    return handleResponse(response);
+  },
+
+  /**
    * Clear all worker progress markers for a job (admin only).
    * This allows workers to re-execute without skipping due to idempotency checks.
    * Does NOT change job status - use resetJob for that.
@@ -4896,6 +4944,56 @@ export async function heartbeatEncodingWorker(jobId: string): Promise<void> {
   } catch {
     // Fire-and-forget
   }
+}
+
+export type ReleaseReplacementYouTubeAction = 'delete' | 'unlisted' | 'keep';
+
+export interface ReleaseReplacementVideo {
+  video_id: string;
+  url: string;
+  found: boolean | null;
+  title?: string;
+  published_at?: string;
+  privacy_status?: string;
+  view_count?: number;
+  comment_count?: number;
+  error?: string;
+}
+
+export interface ReleaseReplacementPreview {
+  new: {
+    job_id: string;
+    brand_code: string;
+    artist: string;
+    title: string;
+    youtube_url?: string | null;
+    youtube_video_id?: string | null;
+  };
+  new_release_problems: string[];
+  candidates: { brand_code: string; filename: string }[];
+  candidate_youtube_video_ids: string[];
+  old_brand_code: string | null;
+  old: {
+    gcs: { name: string; size?: number }[];
+    gdrive: string[];
+    dropbox: string[];
+    errors: string[];
+  } | null;
+  youtube_videos: ReleaseReplacementVideo[];
+  existing_replacement: Record<string, unknown> | null;
+}
+
+export interface ReleaseReplacementResult {
+  old_brand_code: string;
+  new_brand_code: string;
+  status: 'complete' | 'partial';
+  results: {
+    youtube: { video_id: string; status: string; action?: string; error?: string; reason?: string }[];
+    gdrive: { status: string; files?: Record<string, boolean>; error?: string };
+    dropbox: { path: string; status: string; error?: string }[];
+    gcs: { status: string; deleted?: string[]; failed?: { name: string; error: string }[] };
+  };
+  manifest: { status: string; count?: number; error?: string };
 }
 
 export interface DeleteOutputsResponse {
