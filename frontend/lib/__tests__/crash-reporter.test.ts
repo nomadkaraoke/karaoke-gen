@@ -37,7 +37,7 @@ describe('isBenignError', () => {
           )
         )
       ).toBe(true)
-      expect(isBenignError(withStack('TypeError: x\n    at fn@moz-extension://abc/inj.js:1:2'))).toBe(
+      expect(isBenignError(withStack('x@moz-extension://abc/inj.js:1:2\ny@moz-extension://abc/inj.js:3:4'))).toBe(
         true
       )
     })
