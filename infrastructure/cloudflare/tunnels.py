@@ -49,10 +49,6 @@ tunnel_config_nomad_kjbox = cloudflare.ZeroTrustTunnelCloudflaredConfig("tunnel-
                 "service": "ssh://localhost:22",
             },
             {
-                "hostname": "kjvnc.nomadkaraoke.com",
-                "service": "http://localhost:6080",
-            },
-            {
                 "hostname": "kjbox.nomadkaraoke.com",
                 "origin_request": {
                     "no_tls_verify": True,

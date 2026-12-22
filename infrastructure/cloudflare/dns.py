@@ -255,13 +255,8 @@ dns_nomadkaraoke_com_kjssh_cname = cloudflare.DnsRecord("dns-nomadkaraoke-com-kj
     ttl=1,
     type="CNAME",
     zone_id=ZONE_IDS["nomadkaraoke.com"])
-dns_nomadkaraoke_com_kjvnc_cname = cloudflare.DnsRecord("dns-nomadkaraoke-com-kjvnc-cname",
-    content="04c88337-f076-45ed-bc19-4ac1222b4228.cfargotunnel.com",
-    name="kjvnc.nomadkaraoke.com",
-    proxied=True,
-    ttl=1,
-    type="CNAME",
-    zone_id=ZONE_IDS["nomadkaraoke.com"])
+# kjvnc.nomadkaraoke.com retired 2026-12-22: it exposed NomadPC's websockify (VNC) with no Access app. The KJ page now
+# reaches websockify at kjbox.nomadkaraoke.com/websockify (Caddy, behind the KJ Controller Access app; kjbox #357).
 dns_nomadkaraoke_com_list_a = cloudflare.DnsRecord("dns-nomadkaraoke-com-list-a",
     content="3.13.222.255",
     name="list.nomadkaraoke.com",
