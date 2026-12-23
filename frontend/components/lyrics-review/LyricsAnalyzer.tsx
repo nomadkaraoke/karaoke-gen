@@ -228,7 +228,8 @@ export default function LyricsAnalyzer({
 
   // Advanced mode for transcription view (Simple/Advanced toggle)
   const [isDuet, setIsDuet] = useState<boolean>(
-    (initialData as any).is_duet ?? false
+    // No saved choice (local mode, older jobs): existing singer markers mean a duet.
+    (initialData as any).is_duet ?? hasMultipleSingers(initialData.corrected_segments ?? [])
   )
 
   const [focusedSegmentIndex, setFocusedSegmentIndex] = useState<number | null>(null)
@@ -525,10 +526,20 @@ export default function LyricsAnalyzer({
     if (!isReadOnly) sendHeartbeat()
   }, [data, isReadOnly, sendHeartbeat])
 
+  // Restoring a session turns duet on when it finds singer markers, so don't save
+  // hidden ones left over from before duet was switched off.
+  const sessionData = useMemo(
+    () =>
+      !isDuet && hasMultipleSingers(data.corrected_segments ?? [])
+        ? { ...data, corrected_segments: clearSingers(data.corrected_segments) }
+        : data,
+    [data, isDuet]
+  )
+
   // Server-side session auto-save (periodic backup)
   const { saveSession } = useReviewSessionAutoSave({
     jobId: jobId ?? '',
-    data,
+    data: sessionData,
     initialData,
     historyLength: history.length,
     isReadOnly: isReadOnly || !apiClient?.saveReviewSession,

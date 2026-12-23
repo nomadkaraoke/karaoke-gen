@@ -120,6 +120,8 @@ class ReviewServer:
         # / complete_review request bodies. Exposed after start() returns so the
         # CLI caller can propagate it to the final-render OutputConfig.
         self.is_duet: bool = False
+        # True once a submit has set is_duet, so correction-data can return the choice.
+        self._duet_choice_saved: bool = False
 
         # Create FastAPI instance and configure
         self.app = FastAPI()
@@ -509,6 +511,11 @@ class ReviewServer:
 
         if self.backing_vocals_analysis:
             data["backing_vocals_analysis"] = self.backing_vocals_analysis
+
+        # Same contract as the cloud API: the reviewer's saved choice, omitted until
+        # there is one, so the instrumental screen doesn't guess from old markers.
+        if self._duet_choice_saved:
+            data["is_duet"] = self.is_duet
 
         return data
 
@@ -970,6 +977,7 @@ class ReviewServer:
             is_duet_raw = request_body.get("is_duet")
             if isinstance(is_duet_raw, bool):
                 self.is_duet = is_duet_raw
+                self._duet_choice_saved = True
                 self.logger.info(f"Duet mode: {self.is_duet}")
 
             # Extract the corrections data from the wrapper
