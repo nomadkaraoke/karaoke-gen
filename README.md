@@ -145,10 +145,10 @@ karaoke-gen "https://www.youtube.com/watch?v=dQw4w9WgXcQ" "Rick Astley" "Never G
 
 ### Remote Audio Separation (Optional)
 
-Offload just the GPU-intensive audio separation to Modal.com while keeping other processing local:
+Audio separation runs locally by default. To offload it to your own deployment of the audio-separator API:
 
 ```bash
-export AUDIO_SEPARATOR_API_URL="https://USERNAME--audio-separator-api.modal.run"
+export AUDIO_SEPARATOR_API_URL="https://your-audio-separator-api"
 karaoke-gen "Artist" "Title"
 ```
 
@@ -345,14 +345,13 @@ The cloud backend runs on Google Cloud Platform using:
 - **Cloud Run**: Serverless API hosting
 - **Firestore**: Job state management
 - **Cloud Storage**: File uploads and outputs
-- **Modal.com**: GPU-accelerated audio separation
+- **Cloud Run Jobs (L4 GPU)**: Audio separation
 - **AudioShake**: Lyrics transcription API
 
 ### Prerequisites
 
 - Google Cloud account with billing enabled
 - [Pulumi CLI](https://www.pulumi.com/docs/install/)
-- Modal.com account (for audio separation)
 - AudioShake API key
 
 ### Infrastructure Setup
@@ -392,9 +391,6 @@ echo -n "your-audioshake-key" | gcloud secrets versions add audioshake-api-key -
 
 # Genius API key
 echo -n "your-genius-key" | gcloud secrets versions add genius-api-key --data-file=-
-
-# Modal API URL
-echo -n "https://your-modal-url" | gcloud secrets versions add audio-separator-api-url --data-file=-
 
 # YouTube OAuth credentials (JSON)
 gcloud secrets versions add youtube-oauth-credentials --data-file=./youtube-creds.json

@@ -24,7 +24,6 @@ def create_secrets() -> dict[str, secretmanager.Secret]:
         # LRCLIB registered server-side app (higher rate limits; lrclib.net developer portal)
         "lrclib-app-id",
         "lrclib-api-key",
-        "audio-separator-api-url",
 
         # Payment and email
         "stripe-secret-key",
