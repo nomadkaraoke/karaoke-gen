@@ -525,9 +525,8 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       // Map "uploaded" to "custom" for the API — both use stems/custom_instrumental in GCS
       const apiSelection = selectedOption === "uploaded" ? "custom" : selectedOption
       const correctionData = await lyricsReviewApi.getCorrectionData(job.job_id)
-      // `is_duet` isn't round-tripped through the /corrections response, so
-      // fall back to detecting duet intent from the segment data itself —
-      // if any segment or word has a singer≠1, this is a duet job.
+      // Use the reviewer's saved duet choice. Only when it was never saved (local
+      // mode) fall back to the segment data: any singer≠1 means a duet.
       const isDuet =
         (correctionData as any).is_duet ?? hasMultipleSingers(correctionData.corrected_segments ?? [])
       await lyricsReviewApi.completeReview(job.job_id, correctionData, apiSelection, isDuet)

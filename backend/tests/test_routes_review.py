@@ -1727,6 +1727,29 @@ class TestReplayCorrectionData:
         finally:
             self._teardown()
 
+    @pytest.mark.parametrize("state,expected", [({"is_duet": False}, False), ({"is_duet": True}, True), ({}, None)])
+    def test_returns_saved_duet_choice(self, state, expected):
+        """The instrumental screen needs the saved flag; guessing from leftover singer
+        markers turned duet back on after the reviewer switched it off (job 213219c9)."""
+        client = self._client_with_auth("full")
+        try:
+            with patch("backend.api.routes.review.JobManager") as jm, \
+                 patch("backend.api.routes.review.StorageService") as storage_cls, \
+                 patch("backend.api.routes.review._get_audio_hash", return_value="h1"):
+                job = self._completed_job()
+                job.state_data = {**job.state_data, **state}
+                jm.return_value.get_job.return_value = job
+                storage_cls.return_value.file_exists.return_value = True
+                storage_cls.return_value.download_json.side_effect = lambda p: (
+                    {"entries": []} if p.endswith("edit_log_x.json")
+                    else {"corrected_segments": [], "metadata": {}}
+                )
+                resp = client.get("/api/review/job1/correction-data?replay=true")
+                assert resp.status_code == 200
+                assert resp.json().get("is_duet") is expected
+        finally:
+            self._teardown()
+
     def test_non_replay_completed_job_is_rejected(self):
         client = self._client_with_auth("full")
         try:

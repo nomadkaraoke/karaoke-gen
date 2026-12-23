@@ -4,6 +4,7 @@ import {
   collectSingersInUse,
   hasWordOverrides,
   hasMultipleSingers,
+  clearSingers,
 } from '../duet'
 import type { LyricsSegment, Word, SingerId } from '../types'
 
@@ -100,5 +101,16 @@ describe('hasMultipleSingers', () => {
     // some words have undefined singer (means: inherit from segment).
     const segments = [seg('s1', 1, [word('w1'), word('w2')])]
     expect(hasMultipleSingers(segments)).toBe(false)
+  })
+})
+
+describe('clearSingers', () => {
+  it('removes segment and word markers so the data no longer reads as a duet', () => {
+    const input = [seg('a', 0), seg('b'), seg('c', 1, [word('w1', 2), word('w2')])]
+    const cleared = clearSingers(input)
+    expect(hasMultipleSingers(cleared)).toBe(false)
+    expect(cleared.every(s => !('singer' in s) && s.words.every(w => !('singer' in w)))).toBe(true)
+    expect(cleared.map(s => s.text)).toEqual(input.map(s => s.text))
+    expect(input[0].singer).toBe(0) // original untouched
   })
 })

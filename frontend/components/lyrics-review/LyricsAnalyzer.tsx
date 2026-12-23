@@ -59,7 +59,7 @@ import {
 } from '@/lib/lyrics-review/utils/keyboardHandlers'
 import { createEditLog, addEditEntry, attachFeedback } from '@/lib/lyrics-review/utils/editLog'
 import { useReviewSessionAutoSave } from '@/hooks/use-review-session-autosave'
-import { hasMultipleSingers } from '@/lib/lyrics-review/duet'
+import { clearSingers, hasMultipleSingers } from '@/lib/lyrics-review/duet'
 import SessionRestoreDialog from './SessionRestoreDialog'
 import Header from './Header'
 import GapNavigator from './GapNavigator'
@@ -1155,8 +1155,13 @@ export default function LyricsAnalyzer({
 
     setIsSubmitting(true)
     try {
-      const dataToSubmit =
+      const timedData =
         timingOffsetMs !== 0 ? applyOffsetToCorrectionData(data, timingOffsetMs) : data
+      // Duet off: drop any singer markers set before it was switched off. They're
+      // hidden in the UI, but would otherwise be saved and read as a duet later.
+      const dataToSubmit = isDuet
+        ? timedData
+        : { ...timedData, corrected_segments: clearSingers(timedData.corrected_segments) }
 
       // 1. Save corrections (not final submission yet), including current duet flag
       await apiClient.submitCorrections(dataToSubmit, isDuet)

@@ -945,6 +945,13 @@ async def get_correction_data(
         # shows the existing mark and can revoke it.
         corrections_data['sync_reference'] = job.state_data.get('sync_reference') or None
 
+        # The reviewer's saved duet choice. Without it the instrumental screen guesses
+        # from leftover singer markers and turns duet back on after it was switched off.
+        # Omitted when never set, so clients keep their fallback.
+        saved_is_duet = job.state_data.get('is_duet')
+        if isinstance(saved_is_duet, bool):
+            corrections_data['is_duet'] = saved_is_duet
+
         # Per-screen skip (C1): tell the frontend whether each review half is
         # confidently auto-resolved, so it can skip the instrumental screen (or the
         # lyrics screen). Derived from the stored auto-approval verdict + the job's

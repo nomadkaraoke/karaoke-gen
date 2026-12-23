@@ -1143,6 +1143,25 @@ class TestCorrectionsDuetFlag:
             "(would overwrite a previously-persisted value with False)"
         )
 
+    def test_corrections_never_saves_stale_is_duet_in_lyrics_json(self, mock_job):
+        """The flag echoed back inside corrections is stale after a toggle: don't persist it."""
+        from backend.models.requests import CorrectionsSubmission
+
+        original = CorrectionsSubmission.__init__
+
+        def with_echoed_flag(self_, **kwargs):
+            kwargs["corrections"] = {**kwargs["corrections"], "is_duet": True}
+            original(self_, **kwargs)
+
+        mock_jm, mock_storage = MagicMock(), MagicMock()
+        with patch.object(CorrectionsSubmission, "__init__", with_echoed_flag), \
+             patch("backend.services.storage_service.StorageService", return_value=mock_storage):
+            self._call_submit_corrections(mock_job, False, True, mock_jm, mock_storage)
+
+        saved = mock_storage.upload_json.call_args.args[1]
+        assert "is_duet" not in saved
+        mock_jm.update_state_data.assert_any_call(mock_job.job_id, "is_duet", False)
+
     def test_corrections_submission_model_accepts_is_duet(self):
         """CorrectionsSubmission Pydantic model must accept is_duet=True/False/None."""
         from backend.models.requests import CorrectionsSubmission
