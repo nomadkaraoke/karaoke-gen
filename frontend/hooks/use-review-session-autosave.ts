@@ -59,6 +59,7 @@ export function useReviewSessionAutoSave({
   apiClient,
 }: UseReviewSessionAutoSaveOptions) {
   const lastBackupHistoryLength = useRef(0)
+  const lastSavedData = useRef<CorrectionData | null>(null)
   const isSaving = useRef(false)
   // Store latest values in refs so visibilitychange handler always has current data
   const dataRef = useRef(data)
@@ -73,22 +74,28 @@ export function useReviewSessionAutoSave({
       const currentHistoryLength = historyLengthRef.current
       // No edits yet (only initial state in history)
       if (currentHistoryLength <= 1) return
-      // No new edits since last backup
-      if (currentHistoryLength === lastBackupHistoryLength.current) return
+      const currentData = dataRef.current
+      // Nothing new since last backup. Compare the data too: switching duet off
+      // changes what gets saved without adding a history entry.
+      if (
+        currentHistoryLength === lastBackupHistoryLength.current &&
+        currentData === lastSavedData.current
+      ) return
       // Already saving
       if (isSaving.current) return
 
       isSaving.current = true
       try {
-        const summary = computeSummary(initialDataRef.current, dataRef.current)
+        const summary = computeSummary(initialDataRef.current, currentData)
         const result = await apiClient.saveReviewSession(
-          dataRef.current,
+          currentData,
           currentHistoryLength - 1,
           trigger,
           summary
         )
         if (result.status === 'saved' || result.status === 'skipped') {
           lastBackupHistoryLength.current = currentHistoryLength
+          lastSavedData.current = currentData
         }
       } catch (err) {
         // Don't break the editing experience on backup failure
