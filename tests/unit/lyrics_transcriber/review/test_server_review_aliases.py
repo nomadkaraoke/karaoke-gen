@@ -269,3 +269,16 @@ class TestReviewSessionsPersistence:
         # Frontend treats 200 as idempotent; mirror that even on miss.
         r = client.delete("/api/review/local/sessions/never-existed")
         assert r.status_code == 200, r.text
+
+
+class TestDuetChoiceRoundTrip:
+    """The instrumental screen reads the reviewer's duet choice from correction-data."""
+
+    def test_omitted_until_the_reviewer_submits(self, client):
+        assert "is_duet" not in client.get("/api/review/local/correction-data").json()
+
+    @pytest.mark.parametrize("choice", [True, False])
+    def test_returned_after_submit(self, client, choice):
+        r = client.post("/api/jobs/local/corrections", json={"corrections": {}, "is_duet": choice})
+        assert r.status_code == 200, r.text
+        assert client.get("/api/review/local/correction-data").json()["is_duet"] is choice

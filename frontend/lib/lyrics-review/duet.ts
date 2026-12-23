@@ -42,3 +42,11 @@ export function hasWordOverrides(segment: LyricsSegment): boolean {
 export function hasMultipleSingers(segments: LyricsSegment[]): boolean {
   return collectSingersInUse(segments).length > 1
 }
+
+/** Copy of the segments with every segment- and word-level singer marker removed. */
+export function clearSingers(segments: LyricsSegment[]): LyricsSegment[] {
+  return segments.map(({ singer: _segmentSinger, ...segment }) => ({
+    ...segment,
+    words: segment.words.map(({ singer: _wordSinger, ...word }) => word),
+  }))
+}

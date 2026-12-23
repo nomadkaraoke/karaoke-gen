@@ -140,6 +140,28 @@ describe('useReviewSessionAutoSave', () => {
     expect(apiClient.saveReviewSession).toHaveBeenCalledTimes(1)
   })
 
+  it('saves again when the data changed without a new history entry (duet switched off)', async () => {
+    const apiClient = makeMockApiClient()
+    const props = {
+      jobId: 'job-1',
+      data: makeCorrectionData(),
+      initialData: makeCorrectionData(),
+      historyLength: 2,
+      isReadOnly: false,
+      apiClient,
+    }
+    const { result, rerender } = renderHook((p) => useReviewSessionAutoSave(p), { initialProps: props })
+    await act(async () => { await result.current.saveSession('manual') })
+
+    const withoutMarkers = makeCorrectionData()
+    rerender({ ...props, data: withoutMarkers })
+    await act(async () => { await result.current.saveSession('preview') })
+    await act(async () => { await result.current.saveSession('preview') }) // unchanged: skipped
+
+    expect(apiClient.saveReviewSession).toHaveBeenCalledTimes(2)
+    expect((apiClient.saveReviewSession as jest.Mock).mock.calls[1][0]).toBe(withoutMarkers)
+  })
+
   it('does not auto-save in read-only mode', async () => {
     const apiClient = makeMockApiClient()
     // historyLength=4 would trigger auto-save (4 >= 3 edits threshold) but read-only prevents it

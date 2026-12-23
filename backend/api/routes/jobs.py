@@ -1230,6 +1230,10 @@ def submit_corrections(
             )
         submission.corrections = sanitized
 
+        # state_data.is_duet is the only source of truth. The client echoes back the flag
+        # it loaded, which is stale once the reviewer toggles duet, so never save it here.
+        submission.corrections.pop('is_duet', None)
+
         corrections_gcs_path = f"jobs/{job_id}/lyrics/corrections_updated.json"
         storage.upload_json(corrections_gcs_path, submission.corrections)
         job_manager.update_file_url(job_id, 'lyrics', 'corrections_updated', corrections_gcs_path)

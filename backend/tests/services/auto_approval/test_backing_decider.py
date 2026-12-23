@@ -246,3 +246,44 @@ async def test_confident_keep_needs_with_backing_stem() -> None:
     )
     assert result["outcome"] == "review"
     assert "no_with_backing_stem" in result["blockers"]
+
+
+# --- Second lead singer (duet): the backing call must go to a human ---
+
+# Signals from job 213219c9, a duet where both singers sing every line. It was
+# auto-published with one of the two lead vocals left in the instrumental.
+_CO_LEAD = dict(
+    coverage_ratio=0.9048,
+    backing_audible_fraction=0.7551,
+    lead_audible_fraction=0.7945,
+    vocals_audible_fraction=0.8345,
+    lead_overlap_fraction=0.9486,
+    corr_backing_vocals=0.8733,
+    corr_backing_lead=0.6852,
+    backing_median_db=-19.21,
+    lead_median_db=-16.56,
+)
+
+
+def test_second_lead_singer_goes_to_review() -> None:
+    result = score_backing(_analysis(audible_percentage=78.2, comparison=_comparison(**_CO_LEAD)))
+    assert result.verdict == BackingVerdict.REVIEW
+    assert result.non_subjective is False
+    assert "second lead singer" in result.reasons[-1]
+
+
+@pytest.mark.parametrize("override", [
+    {"coverage_ratio": 0.60},              # only backs part of the song
+    {"backing_audible_fraction": 0.40},
+    {"lead_overlap_fraction": 0.60},       # call and response, not doubling
+    {"backing_median_db": -26.0},          # clearly quieter than the lead
+])
+def test_ordinary_heavy_backing_is_still_kept(override) -> None:
+    result = score_backing(_analysis(audible_percentage=60.0, comparison=_comparison(**{**_CO_LEAD, **override})))
+    assert result.verdict == BackingVerdict.WITH_BACKING
+
+
+def test_second_lead_check_needs_both_levels() -> None:
+    comparison = _comparison(**{**_CO_LEAD, "lead_median_db": None})
+    result = score_backing(_analysis(audible_percentage=78.2, comparison=comparison))
+    assert result.verdict == BackingVerdict.WITH_BACKING

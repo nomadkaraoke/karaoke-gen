@@ -41,7 +41,7 @@ from backend.services.auto_approval.models import (
     LyricsVerdict,
 )
 
-SCORER_VERSION = "0.5.0"
+SCORER_VERSION = "0.6.0"
 
 # --- Lyrics thresholds (deliberately conservative; the safe intersection first) ---
 # The AUTO tier requires a synced reference the transcription matches with ZERO
@@ -123,6 +123,15 @@ NOISE_FLOOR_MAX_CORR = 0.05
 # d508adb6's genuine harmonies overlap the lead 0.89 and must stay keepable.
 BLEED_MAX_AUDIBLE_PCT = 3.0
 BLEED_MIN_LEAD_OVERLAP = 0.95
+# Second lead singer (213219c9, a duet where both sing every line): the "backing"
+# stem is really the other lead. It covers most of the vocal line, sounds almost
+# only while the lead does, and is nearly as loud. Checked on 566 prod jobs
+# (2026-12-23): matches 14 of 361 with_backing verdicts, where reviewers chose
+# with_backing 5, clean 3, custom 3 (3 undecided), so the call is never automatic.
+CO_LEAD_MIN_COVERAGE_RATIO = 0.70
+CO_LEAD_MIN_AUDIBLE_FRACTION = 0.50
+CO_LEAD_MIN_LEAD_OVERLAP = 0.80
+CO_LEAD_MAX_LEVEL_GAP_DB = 6.0  # lead median minus backing median
 
 _TOKEN_STRIP_RE = re.compile(r"^[^\w]+|[^\w]+$")
 
@@ -588,6 +597,19 @@ def backing_is_lead(s: BackingSignals) -> bool:
     )
 
 
+def backing_may_be_second_lead(s: BackingSignals) -> bool:
+    """True when the backing stem looks like a second lead singer (a duet)."""
+    return (
+        s.comparison_present
+        and s.backing_median_db is not None
+        and s.lead_median_db is not None
+        and s.coverage_ratio >= CO_LEAD_MIN_COVERAGE_RATIO
+        and s.backing_audible_fraction >= CO_LEAD_MIN_AUDIBLE_FRACTION
+        and s.lead_overlap_fraction >= CO_LEAD_MIN_LEAD_OVERLAP
+        and s.lead_median_db - s.backing_median_db <= CO_LEAD_MAX_LEVEL_GAP_DB
+    )
+
+
 def score_backing(backing_analysis: Optional[Dict[str, Any]]) -> BackingResult:
     """Decide whether the backing-vocals call is non-subjective (no audible backing)."""
     s = extract_backing_signals(backing_analysis)
@@ -660,9 +682,19 @@ def score_backing(backing_analysis: Optional[Dict[str, Any]]) -> BackingResult:
         )
         return BackingResult(BackingVerdict.REVIEW, False, s, reasons)
 
+    # -- mode 4: the backing stem may be a second lead singer (duet) --
+    if backing_may_be_second_lead(s):
+        reasons.append(
+            f"backing may be a second lead singer (duet): covers {s.coverage_ratio:.0%} "
+            f"of the vocal line, {s.lead_overlap_fraction:.0%} of it alongside the lead, "
+            f"and only {s.lead_median_db - s.backing_median_db:.1f} dB quieter; "
+            "needs a human listen"
+        )
+        return BackingResult(BackingVerdict.REVIEW, False, s, reasons)
+
     # Real pink harmony remains -> KEEP. Corpus: the human under-keeps (every
     # with_backing pick was right, 2 of 8 clean picks were wrong); with the
-    # three don't-keep modes carved out above, retaining is the non-subjective
+    # don't-keep modes carved out above, retaining is the non-subjective
     # default ("retain backing vocals where possible").
     reasons.append(
         f"clear backing-vocal content present ({s.audible_percentage:.1f}%, "
