@@ -42,7 +42,7 @@ Video Worker (user-triggered)
 
 ### 1. Audio Worker (`audio_worker.py`)
 
-**Purpose:** Separates audio into stems using GPU-accelerated Modal API
+**Purpose:** Separates audio into stems on an L4 GPU (`audio-separation-job` Cloud Run Job)
 
 **Stages:**
 1. **Stage 1:** Clean instrumental separation
@@ -64,7 +64,7 @@ Video Worker (user-triggered)
 **Next Stage:** Coordinates with lyrics worker  
 **State Transitions:** `PENDING` → `SEPARATING_STAGE1` → `SEPARATING_STAGE2` → `AUDIO_COMPLETE`
 
-**Integration:** Uses `karaoke_gen.AudioProcessor` with remote Modal API
+**Integration:** Runs `karaoke_gen.AudioProcessor` in-process on the GPU
 
 ---
 
@@ -478,7 +478,7 @@ Response format:
 
 TODO: Create unit tests for each worker
 
-- Test audio separation with mock Modal API
+- Test audio separation with a mock separator
 - Test lyrics transcription with mock AudioShake API
 - Test screen generation with mock VideoGenerator
 - Test error handling
@@ -491,7 +491,8 @@ TODO: Create unit tests for each worker
 Workers require these environment variables:
 
 ### Required
-- `AUDIO_SEPARATOR_API_URL` - Modal audio separation API
+- `MODEL_DIR` - Baked-in separation models (local GPU mode, used in production)
+- `AUDIO_SEPARATOR_API_URL` - Optional remote audio-separator API (not used in production)
 - `AUDIOSHAKE_API_TOKEN` - AudioShake transcription API
 
 ### Optional

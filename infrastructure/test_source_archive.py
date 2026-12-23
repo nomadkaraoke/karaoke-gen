@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent / "modules"))
+# Append, not insert: modules/secrets.py would otherwise shadow the stdlib
+# `secrets` module that pulumi imports.
+sys.path.append(str(Path(__file__).parent / "modules"))
 
 from source_archive import clean_source_archive, source_files  # noqa: E402
 

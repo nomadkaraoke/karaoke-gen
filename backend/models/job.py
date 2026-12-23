@@ -50,8 +50,8 @@ class JobStatus(str, Enum):
     AWAITING_DURATION_CONFIRM = "awaiting_duration_confirm"  # ⚠️ WAITING FOR USER - confirm duration-based cost
 
     # Stage 2a: Audio separation (parallel track 1)
-    SEPARATING_STAGE1 = "separating_stage1"      # Clean instrumental separation (Modal API)
-    SEPARATING_STAGE2 = "separating_stage2"      # Backing vocals separation (Modal API)
+    SEPARATING_STAGE1 = "separating_stage1"      # Clean instrumental separation (GPU)
+    SEPARATING_STAGE2 = "separating_stage2"      # Backing vocals separation (GPU)
     AUDIO_COMPLETE = "audio_complete"            # All audio stems ready
 
     # Stage 2b: Lyrics processing (parallel track 2)
