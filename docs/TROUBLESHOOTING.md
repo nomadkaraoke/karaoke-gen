@@ -846,6 +846,24 @@ print('primary:', doc.to_dict().get('primary'))
 
 ---
 
+## Changing the audio-separator version in the GPU image
+
+`AUDIO_SEPARATOR_VERSION` in `backend/Dockerfile.gpu-base` is what production runs. An unnoticed bump once made
+separation 2-3x slower, so compare the images on the same song before merging:
+
+1. Build the candidate `Dockerfile.gpu-base` in Cloud Build under its own tag. Don't tag it `:latest` or write the
+   shared `:cache` tag: the next deploy would pick it up.
+2. Create a temporary L4 job in us-east4 (not `audio-separation-job`) that runs `backend/scripts/benchmark_separation.py`.
+   Run it on the current production image, then on the candidate, and delete the job afterwards. This needs `/gcp-admin`.
+3. Compare the two `report.json` files: time per model, `cuda_available`, `files_added_to_model_dir` (should be empty),
+   clicks at chunk joins (`over_2`) and stem levels. Compare the `pip-freeze.txt` files too: a rebuild also updates
+   other packages, because the image installs from open version ranges.
+
+Results for 0.47.1 → 0.49.2 (2026-12-23, a 167 s song): 261 s → 269 s. On 0.47.1 the stems had 14 clicks at chunk joins,
+the worst scoring 32 (a clean join is under 2). On 0.49.2 there were none.
+
+**Rollback:** point `audio-separation-job` and `voice-pool-separate-job` at the previous image tag, then revert the version.
+
 ## Surgical job repair: re-run audio separation without losing lyrics/review
 
 **When to use:** Jobs where audio separation failed or produced incomplete stems, but the user has already completed lyrics review. The admin `/restart` endpoint clears ALL state including lyrics — use direct Firestore updates instead.
