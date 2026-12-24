@@ -107,9 +107,10 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # 2026-10-17 rebuild and separation went from ~5 to ~10-16 min. Cause: 0.47 (#299) made
 # RoFormer `overlap` a window count defaulting to each model YAML's num_overlap (4-8 for
 # the karaoke models = 4-6x the forward passes of 0.44's fixed 8 s step). karaoke_gen's
-# audio_processor now passes overlap=2 on >= 0.47 (SEPARATOR_MDXC_PARAMS). Time a real
-# job before bumping this, and read the audio-separator release notes for compute changes.
-ARG AUDIO_SEPARATOR_VERSION=0.47.1
+# audio_processor now passes overlap=2 on >= 0.47 (SEPARATOR_MDXC_PARAMS). Before
+# bumping this, run backend/scripts/benchmark_separation.py on the old and new images with
+# the same song, and read the audio-separator release notes for compute changes.
+ARG AUDIO_SEPARATOR_VERSION=0.49.2
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install torch==2.6.0+cu126 torchvision==0.21.0+cu126 --index-url https://download.pytorch.org/whl/cu126 && \
     pip install "audio-separator[gpu]==${AUDIO_SEPARATOR_VERSION}"
