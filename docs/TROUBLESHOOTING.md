@@ -859,8 +859,8 @@ separation 2-3x slower, so compare the images on the same song before merging:
    clicks at chunk joins (`over_2`) and stem levels. Compare the `pip-freeze.txt` files too: a rebuild also updates
    other packages, because the image installs from open version ranges.
 
-Results for 0.47.1 → 0.49.2 (2026-12-23, a 167 s song): 261 s → 269 s. On 0.47.1 the stems had 10 clicks at chunk joins,
-the worst scoring 16 (a clean join is under 2). On 0.49.2 there were none.
+Results for 0.47.1 → 0.49.2 (2026-12-23, a 167 s song): 261 s → 269 s. On 0.47.1 the stems had 14 clicks at chunk joins,
+the worst scoring 32 (a clean join is under 2). On 0.49.2 there were none.
 
 **Rollback:** point `audio-separation-job` and `voice-pool-separate-job` at the previous image tag, then revert the version.
 

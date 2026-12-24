@@ -75,13 +75,15 @@ def click_scores(path, layouts):
     import soundfile as sf
 
     x, sr = sf.read(path, dtype="float32", always_2d=True)
-    d = np.abs(np.diff(x.mean(1), 2))
+    channels = np.abs(np.diff(x, 2, axis=0)).T  # scored separately: opposite jumps cancel in a mono mix
     scores = {}
     for c in join_positions(len(x), layouts):
-        if c < 3000 or c > len(d) - 3000:
+        if c < 3000 or c > len(x) - 3002:
             continue
-        around = np.r_[d[c - 3000 : c - 100], d[c + 100 : c + 3000]]
-        scores[round(c / sr, 2)] = float(d[c - 60 : c + 60].max() / (np.percentile(around, 99.5) + 2e-5))
+        scores[round(c / sr, 2)] = max(
+            float(d[c - 60 : c + 60].max() / (np.percentile(np.r_[d[c - 3000 : c - 100], d[c + 100 : c + 3000]], 99.5) + 2e-5))
+            for d in channels
+        )
     return {
         "joins": len(scores),
         "over_2": {t: round(v, 1) for t, v in scores.items() if v > 2},

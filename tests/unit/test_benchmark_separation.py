@@ -41,6 +41,14 @@ def test_click_off_the_whole_second_is_found(tmp_path):
     assert list(click_scores(str(clicked), layouts)["over_2"]) == [8.49]
 
 
+def test_opposite_jumps_in_left_and_right_do_not_cancel(tmp_path):
+    path = tmp_path / "stereo.flac"
+    audio = np.stack([_tone(), _tone()], axis=1)
+    audio[374629:] += [0.02, -0.02]
+    sf.write(path, audio, SR)
+    assert list(click_scores(str(path), [(749259, 374629)])["over_2"]) == [8.49]
+
+
 def test_model_replaced_under_the_same_name_is_detected(tmp_path):
     model = tmp_path / "m.ckpt"
     model.write_bytes(b"old")
