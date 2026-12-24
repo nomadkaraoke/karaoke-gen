@@ -39,24 +39,61 @@ class DurationCapture(logging.Handler):
             self.durations.append(hours * 3600 + minutes * 60 + seconds)
 
 
-def click_scores(path):
-    """Jump at each whole second relative to the audio around it (chunks join on whole seconds)."""
+def chunk_layouts(model_dir, overlap):
+    """(chunk, step) in samples for each RoFormer model config in the image."""
+    import yaml
+
+    layouts = set()
+    for name in sorted(os.listdir(model_dir)):
+        if not name.endswith(".yaml"):
+            continue
+        with open(os.path.join(model_dir, name)) as f:
+            config = yaml.load(f, Loader=yaml.BaseLoader)  # BaseLoader: the configs use !!python/tuple
+        hop = config.get("model", {}).get("stft_hop_length")
+        dim_t = config.get("inference", {}).get("dim_t")
+        if hop and dim_t:
+            chunk = int(hop) * (int(dim_t) - 1)
+            layouts.add((chunk, chunk // overlap))
+    return sorted(layouts)
+
+
+def join_positions(length, layouts):
+    """Samples where a chunk starts or ends, mirroring MDXCSeparator._roformer_chunk_starts."""
+    joins = set()
+    for chunk, step in layouts:
+        start = 0
+        while start + chunk < length:
+            joins.update((start, start + chunk))
+            start += step
+        joins.add(max(length - chunk, 0))
+    return sorted(joins)
+
+
+def click_scores(path, layouts):
+    """Jump at each chunk join relative to the audio around it (a clean join scores under 2)."""
     import numpy as np
     import soundfile as sf
 
     x, sr = sf.read(path, dtype="float32", always_2d=True)
     d = np.abs(np.diff(x.mean(1), 2))
-    scores = []
-    for c in range(sr, len(d) - 4000, sr):
+    scores = {}
+    for c in join_positions(len(x), layouts):
+        if c < 3000 or c > len(d) - 3000:
+            continue
         around = np.r_[d[c - 3000 : c - 100], d[c + 100 : c + 3000]]
-        scores.append(float(d[c - 60 : c + 60].max() / (np.percentile(around, 99.5) + 2e-5)))
+        scores[round(c / sr, 2)] = float(d[c - 60 : c + 60].max() / (np.percentile(around, 99.5) + 2e-5))
     return {
         "joins": len(scores),
-        "over_2": {i + 1: round(v, 1) for i, v in enumerate(scores) if v > 2},
-        "max": round(max(scores), 2) if scores else None,
+        "over_2": {t: round(v, 1) for t, v in scores.items() if v > 2},
+        "max": round(max(scores.values()), 2) if scores else None,
         "rms_db": round(float(20 * np.log10(np.sqrt((x**2).mean()) + 1e-9)), 3),
         "peak": round(float(np.abs(x).max()), 4),
     }
+
+
+def model_files(model_dir):
+    """Name, size and mtime: a file that fails its checksum is re-downloaded under the same name."""
+    return {(e.name, e.stat().st_size, e.stat().st_mtime_ns) for e in os.scandir(model_dir)}
 
 
 def main(song_uri, output_uri):
@@ -64,7 +101,7 @@ def main(song_uri, output_uri):
     from google.cloud import storage
     from importlib.metadata import version
 
-    from karaoke_gen.audio_processor import AudioProcessor
+    from karaoke_gen.audio_processor import SEPARATOR_MDXC_PARAMS, AudioProcessor
 
     logging.basicConfig(level=logging.INFO, stream=sys.stdout)
     capture = DurationCapture()
@@ -81,7 +118,8 @@ def main(song_uri, output_uri):
     song = os.path.join(work, "song" + os.path.splitext(song_uri)[1])
     blob(song_uri).download_to_filename(song)
     model_dir = os.environ.get("MODEL_DIR", "/models")
-    models_before = set(os.listdir(model_dir))
+    models_before = model_files(model_dir)
+    layouts = chunk_layouts(model_dir, SEPARATOR_MDXC_PARAMS["overlap"])
 
     processor = AudioProcessor(
         logger=logging.getLogger("separation_benchmark"),
@@ -96,6 +134,8 @@ def main(song_uri, output_uri):
     )
     processor.instrumental_preset = INSTRUMENTAL_PRESET
     processor.karaoke_preset = KARAOKE_PRESET
+    # Peak normalisation would hide level differences between the two images
+    processor._normalize_audio_files = lambda *args, **kwargs: None
 
     started = time.time()
     result = processor.process_audio_separation(song, "Benchmark", work)
@@ -115,10 +155,11 @@ def main(song_uri, output_uri):
         "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "total_seconds": round(total, 1),
         "model_seconds": capture.durations,
-        # Anything here was missing from the image and had to be fetched at run time
-        "files_added_to_model_dir": sorted(set(os.listdir(model_dir)) - models_before),
-        "original": click_scores(song),
-        "stems": {name: click_scores(path) for name, path in stems.items()},
+        # Anything here was missing or stale in the image and had to be fetched at run time
+        "files_added_to_model_dir": sorted(f[0] for f in model_files(model_dir) - models_before),
+        "chunk_layouts": layouts,
+        "original": click_scores(song, layouts),  # drum hits near a join score high here too
+        "stems": {name: click_scores(path, layouts) for name, path in stems.items()},
     }
     freeze = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True).stdout
     for name, path in stems.items():
