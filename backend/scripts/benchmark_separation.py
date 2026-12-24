@@ -23,6 +23,7 @@ import time
 
 INSTRUMENTAL_PRESET = "instrumental_clean"
 KARAOKE_PRESET = "karaoke"
+MODEL_SAMPLE_RATE = 44100
 
 
 class DurationCapture(logging.Handler):
@@ -77,7 +78,9 @@ def click_scores(path, layouts):
     x, sr = sf.read(path, dtype="float32", always_2d=True)
     channels = np.abs(np.diff(x, 2, axis=0)).T  # scored separately: opposite jumps cancel in a mono mix
     scores = {}
-    for c in join_positions(len(x), layouts):
+    scale = sr / MODEL_SAMPLE_RATE  # the original may not be at the models' rate
+    for join in join_positions(round(len(x) / scale), layouts):
+        c = round(join * scale)
         if c < 3000 or c > len(x) - 3002:
             continue
         scores[round(c / sr, 2)] = max(
