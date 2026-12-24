@@ -25,14 +25,11 @@
             text-align: center;
             font-size: 2rem;
             margin-bottom: 0.5rem;
-            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+            color: #00d4ff;
         }
         .subtitle {
             text-align: center;
-            color: #888;
+            color: #aaa;
             margin-bottom: 30px;
         }
         .input-group {
@@ -65,7 +62,7 @@
             border-color: #00d4ff;
         }
         input[type="text"]::placeholder {
-            color: #444;
+            color: #888;
         }
         .buttons {
             display: flex;
@@ -95,7 +92,7 @@
             color: #000;
         }
         .btn-primary:hover {
-            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.4);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
         }
         .btn-secondary {
             background: rgba(255,255,255,0.1);
@@ -138,11 +135,11 @@
             padding: 20px 30px;
             margin-bottom: 20px;
         }
-        .quick-links h3 {
+        .quick-links h2 {
             font-size: 0.8rem;
             text-transform: uppercase;
             letter-spacing: 1px;
-            color: #666;
+            color: #aaa;
             margin: 0 0 15px 0;
         }
         .quick-links a {
@@ -179,15 +176,15 @@
         .guide-header:hover {
             background: rgba(255,255,255,0.02);
         }
-        .guide-header h3 {
+        .guide-header h2 {
             font-size: 0.8rem;
             text-transform: uppercase;
             letter-spacing: 1px;
-            color: #666;
+            color: #aaa;
             margin: 0;
         }
         .guide-header .toggle {
-            color: #666;
+            color: #aaa;
             transition: transform 0.3s;
         }
         .guide-header.open .toggle {
@@ -200,14 +197,14 @@
         .guide-content.open {
             display: block;
         }
-        .guide-content h4 {
+        .guide-content h3 {
             color: #00d4ff;
             font-size: 1rem;
             margin: 20px 0 10px 0;
             padding-bottom: 5px;
             border-bottom: 1px solid #333;
         }
-        .guide-content h4:first-child {
+        .guide-content h3:first-child {
             margin-top: 0;
         }
         .guide-content p {
@@ -254,10 +251,10 @@
             font-weight: 600;
             text-transform: uppercase;
         }
-        .status-badge.error { background: #ff4757; color: #fff; }
+        .status-badge.error { background: #c9202f; color: #fff; }
         .status-badge.warning { background: #ffa502; color: #000; }
         .status-badge.success { background: #2ed573; color: #000; }
-        .status-badge.info { background: #1e90ff; color: #fff; }
+        .status-badge.info { background: #1769c2; color: #fff; }
         
         .pipeline-flow {
             display: flex;
@@ -284,7 +281,7 @@
         
         .hint {
             text-align: center;
-            color: #555;
+            color: #aaa;
             font-size: 0.85rem;
             margin-top: 20px;
         }
@@ -292,7 +289,7 @@
         .copy-btn {
             background: rgba(255,255,255,0.1);
             border: none;
-            color: #888;
+            color: #aaa;
             padding: 4px 10px;
             border-radius: 4px;
             cursor: pointer;
@@ -348,7 +345,7 @@
         </div>
         
         <div class="quick-links">
-            <h3>Quick Links</h3>
+            <h2>Quick Links</h2>
             <a onclick="openLink('monitoring/dashboards/builder/0ea8ed34-409c-4fa4-b663-d8e282f3b3a2')">
                 📊 System Dashboard
             </a>
@@ -366,11 +363,11 @@
         <!-- Job Pipeline Guide -->
         <div class="guide-section">
             <div class="guide-header" onclick="toggleGuide('pipeline')">
-                <h3>📚 Understanding the Job Pipeline</h3>
+                <h2>📚 Understanding the Job Pipeline</h2>
                 <span class="toggle">▼</span>
             </div>
             <div class="guide-content" id="guide-pipeline">
-                <h4>Job Processing Flow</h4>
+                <h3>Job Processing Flow</h3>
                 <p>When a job is submitted, it goes through these stages:</p>
                 
                 <div class="pipeline-flow">
@@ -389,7 +386,7 @@
                     <span class="pipeline-step">Video Worker</span>
                 </div>
                 
-                <h4>Worker Descriptions</h4>
+                <h3>Worker Descriptions</h3>
                 <ul>
                     <li><strong>Audio Worker:</strong> Downloads audio, separates vocals/instrumental using Modal API (5-10 min)</li>
                     <li><strong>Lyrics Worker:</strong> Transcribes lyrics via AudioShake, fetches from Genius, auto-corrects (2-5 min)</li>
@@ -398,7 +395,7 @@
                     <li><strong>Video Worker:</strong> Final encoding, thumbnail generation, distribution (YouTube/Dropbox/GDrive)</li>
                 </ul>
                 
-                <h4>Job Statuses</h4>
+                <h3>Job Statuses</h3>
                 <ul>
                     <li><span class="status-badge info">searching_audio</span> Looking for audio source</li>
                     <li><span class="status-badge info">downloading</span> Downloading/preparing input files</li>
@@ -415,11 +412,11 @@
         <!-- Debugging Guide -->
         <div class="guide-section">
             <div class="guide-header" onclick="toggleGuide('debugging')">
-                <h3>🔍 How to Debug a Failed Job</h3>
+                <h2>🔍 How to Debug a Failed Job</h2>
                 <span class="toggle">▼</span>
             </div>
             <div class="guide-content" id="guide-debugging">
-                <h4>Step 1: Check the Logs</h4>
+                <h3>Step 1: Check the Logs</h3>
                 <p>Enter the job ID above and click "View Logs". Look for:</p>
                 <ul>
                     <li><span class="status-badge error">ERROR</span> severity entries - these show what went wrong</li>
@@ -428,7 +425,7 @@
                     <li>The last log entry before failure - often reveals the cause</li>
                 </ul>
                 
-                <h4>Step 2: Check Cloud Tasks</h4>
+                <h3>Step 2: Check Cloud Tasks</h3>
                 <p>Go to <strong>Cloud Tasks Queues</strong> and look for:</p>
                 <ul>
                     <li><strong>Queue depth</strong> - if > 0, tasks are waiting to be processed</li>
@@ -436,7 +433,7 @@
                     <li><strong>Retry count</strong> - tasks retry up to 5 times before failing permanently</li>
                 </ul>
                 
-                <h4>Step 3: Check Trace (for timing issues)</h4>
+                <h3>Step 3: Check Trace (for timing issues)</h3>
                 <p>Click "View Trace" to see the distributed trace. Look for:</p>
                 <ul>
                     <li>Spans with long durations - indicates slow operations</li>
@@ -444,7 +441,7 @@
                     <li>Error annotations on spans</li>
                 </ul>
                 
-                <h4>Step 4: Common Issues</h4>
+                <h3>Step 4: Common Issues</h3>
                 <table style="width:100%; color:#aaa; font-size:0.9rem; border-collapse:collapse;">
                     <tr style="border-bottom:1px solid #333;">
                         <td style="padding:10px 0;"><strong>401 on worker endpoints</strong></td>
@@ -473,39 +470,39 @@
         <!-- CLI Commands Guide -->
         <div class="guide-section">
             <div class="guide-header" onclick="toggleGuide('commands')">
-                <h3>💻 Useful gcloud Commands</h3>
+                <h2>💻 Useful gcloud Commands</h2>
                 <span class="toggle">▼</span>
             </div>
             <div class="guide-content" id="guide-commands">
-                <h4>View logs for a specific job</h4>
+                <h3>View logs for a specific job</h3>
                 <pre><code id="cmd1">gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="karaoke-backend" AND "YOUR_JOB_ID"' \
   --project=nomadkaraoke --limit=50 --format="table(timestamp,severity,textPayload)"</code></pre>
                 <button class="copy-btn" onclick="copyCommand('cmd1')">📋 Copy</button>
                 
-                <h4>View recent errors only</h4>
+                <h3>View recent errors only</h3>
                 <pre><code id="cmd2">gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="karaoke-backend" AND severity>=ERROR' \
   --project=nomadkaraoke --limit=20 --freshness=1h --format="table(timestamp,jsonPayload.message,textPayload)"</code></pre>
                 <button class="copy-btn" onclick="copyCommand('cmd2')">📋 Copy</button>
                 
-                <h4>Check Cloud Tasks queue status</h4>
+                <h3>Check Cloud Tasks queue status</h3>
                 <pre><code id="cmd3">gcloud tasks queues list --location=us-central1 --project=nomadkaraoke</code></pre>
                 <button class="copy-btn" onclick="copyCommand('cmd3')">📋 Copy</button>
                 
-                <h4>View pending tasks in a queue</h4>
+                <h3>View pending tasks in a queue</h3>
                 <pre><code id="cmd4">gcloud tasks list --queue=audio-worker-queue --location=us-central1 --project=nomadkaraoke</code></pre>
                 <button class="copy-btn" onclick="copyCommand('cmd4')">📋 Copy</button>
                 
-                <h4>Check Cloud Run service status</h4>
+                <h3>Check Cloud Run service status</h3>
                 <pre><code id="cmd5">gcloud run services describe karaoke-backend --region=us-central1 --project=nomadkaraoke \
   --format="yaml(status.conditions)"</code></pre>
                 <button class="copy-btn" onclick="copyCommand('cmd5')">📋 Copy</button>
                 
-                <h4>Get job data from Firestore (via API)</h4>
+                <h3>Get job data from Firestore (via API)</h3>
                 <pre><code id="cmd6">curl -H "Authorization: Bearer YOUR_TOKEN" \
   "https://karaoke-backend-723537321261.us-central1.run.app/api/jobs/YOUR_JOB_ID"</code></pre>
                 <button class="copy-btn" onclick="copyCommand('cmd6')">📋 Copy</button>
                 
-                <h4>Force redeploy Cloud Run</h4>
+                <h3>Force redeploy Cloud Run</h3>
                 <pre><code id="cmd7">gcloud run services update karaoke-backend --region=us-central1 --project=nomadkaraoke \
   --update-labels=force-redeploy=$(date +%s)</code></pre>
                 <button class="copy-btn" onclick="copyCommand('cmd7')">📋 Copy</button>
@@ -515,11 +512,11 @@
         <!-- Log Patterns Guide -->
         <div class="guide-section">
             <div class="guide-header" onclick="toggleGuide('patterns')">
-                <h3>📝 Log Patterns to Look For</h3>
+                <h2>📝 Log Patterns to Look For</h2>
                 <span class="toggle">▼</span>
             </div>
             <div class="guide-content" id="guide-patterns">
-                <h4>Successful Worker Execution</h4>
+                <h3>Successful Worker Execution</h3>
                 <pre><code>[job:abc123] Created Cloud Task for audio worker: projects/.../tasks/123
 [job:abc123] === AUDIO WORKER STARTED ===
 [job:abc123] Downloading audio file...
@@ -528,23 +525,23 @@
 [job:abc123] Audio separation complete!
 [job:abc123] Uploaded stems to GCS</code></pre>
                 
-                <h4>Authentication Failure (401)</h4>
+                <h3>Authentication Failure (401)</h3>
                 <pre><code>POST /api/internal/workers/audio HTTP/1.1" 401
 Authentication failed: Invalid token. Token provided: True, Token length: 820</code></pre>
                 <p><strong>Cause:</strong> Cloud Tasks OIDC token overwriting admin token (fixed in v0.75.3+)</p>
                 
-                <h4>Worker Timeout</h4>
+                <h3>Worker Timeout</h3>
                 <pre><code>DeadlineExceeded: 504 Deadline Exceeded
 The request deadline was exceeded.</code></pre>
                 <p><strong>Cause:</strong> Worker took longer than Cloud Run timeout (default 30min)</p>
                 
-                <h4>External API Failure</h4>
+                <h3>External API Failure</h3>
                 <pre><code>Modal API error: Connection refused
 AudioShake error: 429 Too Many Requests
 Genius API: 401 Unauthorized</code></pre>
                 <p><strong>Cause:</strong> External service issue - check API keys and rate limits</p>
                 
-                <h4>File Not Found</h4>
+                <h3>File Not Found</h3>
                 <pre><code>Failed to download audio file
 GCS object not found: gs://bucket/path/file.flac</code></pre>
                 <p><strong>Cause:</strong> Input file missing or path incorrect</p>

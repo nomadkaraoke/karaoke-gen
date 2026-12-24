@@ -32,6 +32,10 @@ frontend/dist/
 # Generated Next.js static export copied into the Python package at build time (#876).
 # Bundled into the wheel via pyproject `include`; must not be tracked in git.
 karaoke_gen/nextjs_frontend/out/
+# Only __init__.py is source here. A stray copy of the export was once committed
+# directly into this folder, where nothing reads it.
+karaoke_gen/nextjs_frontend/*
+!karaoke_gen/nextjs_frontend/__init__.py
 
 # Next.js specific
 frontend/*.tsbuildinfo
