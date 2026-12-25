@@ -287,6 +287,7 @@ class AudioEditor:
         backing_vocals_path: str,
         mute_regions: List[MuteRegion],
         output_path: Optional[str] = None,
+        backing_gain: float = 1.0,
     ) -> AudioSegment:
         """
         Create a preview of the custom instrumental (in memory).
@@ -299,6 +300,8 @@ class AudioEditor:
             backing_vocals_path: Path to the backing vocals
             mute_regions: Regions to mute
             output_path: Optional path to save the preview
+            backing_gain: Linear gain on the backing vocals, as in
+                ``create_custom_instrumental``
         
         Returns:
             AudioSegment of the preview
@@ -315,8 +318,8 @@ class AudioEditor:
         normalized = self._normalize_mute_regions(mute_regions)
         edited_backing = self._apply_mute_regions(backing_vocals, normalized)
         
-        # Combine
-        combined = clean_instrumental.overlay(edited_backing)
+        # Combine exactly like create_custom_instrumental, so a preview sounds like the result
+        combined = mix_backing(clean_instrumental, edited_backing, backing_gain)
         
         if output_path:
             Path(output_path).parent.mkdir(parents=True, exist_ok=True)

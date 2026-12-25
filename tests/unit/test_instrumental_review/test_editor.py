@@ -439,3 +439,16 @@ class TestBackingGain:
         b = np.array(clean.get_array_of_samples(), dtype=float)[: len(a)]
         assert np.corrcoef(a, b)[0, 1] > 0.999  # gain 0 = just the clean instrumental
         assert level(1.0).max_dBFS == pytest.approx(0, abs=0.1)  # peak-normalized, not clipped
+
+
+def test_preview_mixes_like_the_custom_instrumental(clean_instrumental_path, loud_audio_path, temp_dir):
+    """preview_with_mutes and create_custom_instrumental produce the same audio for the same inputs."""
+    import numpy as np
+
+    editor = AudioEditor()
+    out = os.path.join(temp_dir, "custom.flac")
+    editor.create_custom_instrumental(clean_instrumental_path, loud_audio_path, [], out, backing_gain=0.6)
+    preview = editor.preview_with_mutes(clean_instrumental_path, loud_audio_path, [], backing_gain=0.6)
+    saved = np.array(AudioSegment.from_file(out).get_array_of_samples(), dtype=float)
+    previewed = np.array(preview.get_array_of_samples(), dtype=float)
+    assert np.allclose(saved, previewed, atol=2)
