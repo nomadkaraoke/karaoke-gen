@@ -137,6 +137,13 @@ class TestBuildUserPrompt:
     def test_short_domain_typos_count(self):
         assert "mistyped domain" in self._line_for("wren@me.con", email="wren@me.com")
 
+    @pytest.mark.parametrize("email,other", [
+        ("wren.finch@gmail.com", "wren.finch@gmial.com"),
+        ("wren.finch@gmail.con", "wren.finch@gmail.com"),
+    ])
+    def test_a_dotted_gmail_typo_counts(self, email, other):
+        assert "mistyped domain" in self._line_for(other, email=email)
+
     def test_gmail_dots_are_the_same_inbox(self):
         assert "same address written differently" in self._line_for("w.ren+x@googlemail.com", email="wren@gmail.com")
 

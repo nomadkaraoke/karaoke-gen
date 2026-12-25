@@ -82,13 +82,14 @@ def _email_relation(email: Optional[str], other: Optional[str], other_signed_in:
     other_local, _, other_domain = _canonical_email(other).rpartition("@")
     if not local or not other_local:
         return "unrelated"
-    if local == other_local:
+    # Without dots on both sides: _canonical_email strips them for Gmail but not for a mistyped "gmial.com".
+    a, b = sorted((local.replace(".", ""), other_local.replace(".", "")), key=len)
+    if a == b and domain != other_domain:
         looks_mistyped = SequenceMatcher(None, domain, other_domain).ratio() >= 0.8
         if looks_mistyped and not other_signed_in:
             return "same name, mistyped domain, never signed in"
         return "same name at another provider"
     # Variants of one name (wren.finch / wrenfinch2), not merely alike: family share surnames.
-    a, b = sorted((local.replace(".", ""), other_local.replace(".", "")), key=len)
     if len(a) >= 5 and b.startswith(a):
         return "similar name"
     return "unrelated"
