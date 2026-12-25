@@ -1559,7 +1559,8 @@
       "title": "Possible falta de lletra a {start}–{end}",
       "dismiss": "Descarta",
       "pendingSync": "S'ha afegit lletra aquí, però encara no està sincronitzada. Utilitza Sincronitza la temporització (Tap To Sync) abans de generar el vídeo."
-    }
+    },
+    "savedWithReducedBacking": "Lletra desada! S'està utilitzant la pista instrumental amb cors reduïts, generant el vídeo..."
   },
   "instrumentalReview": {
     "separationInProgress": "Separació d'àudio en curs",

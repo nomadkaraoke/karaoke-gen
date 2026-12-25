@@ -1559,7 +1559,8 @@
       "title": "Možda nedostaje tekst na {start}–{end}",
       "dismiss": "Odbaci",
       "pendingSync": "Ovdje je dodan tekst pjesme, ali još nije vremenski usklađen. Upotrijebi sinkronizaciju vremena (Tap To Sync) prije generiranja videozapisa."
-    }
+    },
+    "savedWithReducedBacking": "Tekst je spremljen! Koristi se instrumental sa smanjenim pratećim vokalima, generiranje videa u tijeku..."
   },
   "instrumentalReview": {
     "separationInProgress": "Odvajanje zvuka u tijeku",

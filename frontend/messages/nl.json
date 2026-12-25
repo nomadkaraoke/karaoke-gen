@@ -1559,7 +1559,8 @@
       "title": "Mogelijk ontbrekende songtekst bij {start}–{end}",
       "dismiss": "Sluiten",
       "pendingSync": "Er is hier songtekst toegevoegd, maar die is nog niet getimed. Gebruik Timing synchroniseren (Tap To Sync) voordat je de video genereert."
-    }
+    },
+    "savedWithReducedBacking": "Songtekst opgeslagen! De instrumentale versie met minder achtergrondzang wordt gebruikt, video wordt gegenereerd..."
   },
   "instrumentalReview": {
     "separationInProgress": "Audioscheiding bezig",

@@ -1230,7 +1230,7 @@ export default function LyricsAnalyzer({
             : selection === 'with_backing'
               ? 'Lyrics saved! Using instrumental with backing vocals, generating video...'
               : selection === 'reduced_backing'
-                ? 'Lyrics saved! Using instrumental with reduced backing vocals, generating video...'
+                ? t('savedWithReducedBacking')
               : 'Lyrics saved! Instrumental auto-selected, generating video...'
         )
         try {

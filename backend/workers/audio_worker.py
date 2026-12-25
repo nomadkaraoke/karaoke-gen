@@ -287,11 +287,13 @@ async def process_audio_separation(job_id: str) -> bool:
                 )
                 # Offer the reviewer a second version of the backing vocals when another
                 # pass changes them (local GPU only: the remote API can't run it).
-                audio_processor.second_pass_enabled = bool(model_dir)
+                audio_processor.second_pass_enabled = bool(model_dir) and not api_url
                 # Re-creating stems for a video that already uses the reduced version.
                 audio_processor.second_pass_required = (
                     (job.state_data or {}).get("instrumental_selection") == REDUCED_BACKING
                 )
+                if audio_processor.second_pass_required and not audio_processor.second_pass_enabled:
+                    raise RuntimeError("This job uses the reduced backing vocals, which need the local GPU separator")
                 audio_processor.job_id = job_id  # Used as filename prefix (avoids artist/title encoding issues)
 
                 # Pass GCS URI so the separator can fetch directly from GCS (avoids 413 for large files)
@@ -703,6 +705,12 @@ async def upload_separation_results(
         elif isinstance(old_stems, dict) and old_stems.get(stem_key):
             # Re-separated without this version: don't keep offering the old one.
             job_manager.update_file_url(job_id, 'stems', stem_key, None)
+    # The stems keep their paths, so waveforms cached from an earlier separation look valid.
+    for name in ("waveform_review_1000.json", "waveform_review_1000_reduced.json", "waveform_review_600.json", "waveform_review_600_reduced.json"):
+        try:
+            storage.delete_file(f"jobs/{job_id}/review-audio/{name}", ignore_missing=True)
+        except Exception as e:
+            logger.warning(f"Job {job_id}: could not clear cached waveform {name}: {e}")
     # Always written (None when the pass didn't run) so a re-separation never leaves a
     # previous run's result behind.
     job_manager.update_state_data(job_id, 'second_pass', reduced.get("comparison"))

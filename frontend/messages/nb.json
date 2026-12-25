@@ -1559,7 +1559,8 @@
       "title": "Mulig manglende sangtekst ved {start}–{end}",
       "dismiss": "Lukk",
       "pendingSync": "Det er lagt til sangtekst her, men den er ikke timet ennå. Bruk Synkroniser timing (Tap To Sync) før du genererer videoen."
-    }
+    },
+    "savedWithReducedBacking": "Sangteksten er lagret! Bruker instrumentalsporet med redusert koring, genererer video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Lydseparasjon pågår",

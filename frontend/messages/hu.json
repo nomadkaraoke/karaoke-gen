@@ -1559,7 +1559,8 @@
       "title": "Lehetséges hiányzó dalszöveg itt: {start}–{end}",
       "dismiss": "Elvetés",
       "pendingSync": "Ide bekerült a dalszöveg, de még nincs időzítve. Használd az Időzítés szinkronizálása (Tap To Sync) funkciót a videó generálása előtt."
-    }
+    },
+    "savedWithReducedBacking": "Dalszöveg elmentve! Halkított háttérvokálos zenei alap használatával, videó generálása folyamatban..."
   },
   "instrumentalReview": {
     "separationInProgress": "Hang szétválasztása folyamatban",

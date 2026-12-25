@@ -1559,7 +1559,8 @@
       "title": "Možný chybějící text v čase {start}–{end}",
       "dismiss": "Zavřít",
       "pendingSync": "Sem byl přidán text, ale zatím není načasovaný. Před vygenerováním videa použij Synchronizovat časování (Tap To Sync)."
-    }
+    },
+    "savedWithReducedBacking": "Text byl uložen! Použije se instrumentálka s potlačenými doprovodnými vokály, generuji video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Probíhá oddělování zvuku",

@@ -1559,7 +1559,8 @@
       "title": "Possibile testo mancante a {start}–{end}",
       "dismiss": "Ignora",
       "pendingSync": "Il testo è stato aggiunto qui, ma non è ancora sincronizzato. Usa Sincronizza tempistiche (Tap To Sync) prima di generare il video."
-    }
+    },
+    "savedWithReducedBacking": "Testo salvato! Utilizzo della base con cori ridotti in corso, generazione del video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Separazione audio in corso",

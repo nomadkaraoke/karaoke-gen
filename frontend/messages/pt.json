@@ -1559,7 +1559,8 @@
       "title": "Possível letra ausente em {start}–{end}",
       "dismiss": "Dispensar",
       "pendingSync": "A letra foi adicionada aqui, mas ainda não está sincronizada. Use Sincronizar tempo (Toque para Sincronizar) antes de gerar o vídeo."
-    }
+    },
+    "savedWithReducedBacking": "Letra salva! Usando o instrumental com vocais de apoio reduzidos, gerando o vídeo..."
   },
   "instrumentalReview": {
     "separationInProgress": "Separação de Áudio em Andamento",

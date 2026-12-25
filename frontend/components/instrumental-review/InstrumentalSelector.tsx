@@ -90,6 +90,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     [backingSource]
   )
   const [customRegionCount, setCustomRegionCount] = useState(0)
+  const [customSource, setCustomSource] = useState<BackingSource>("with_backing")
   const [hasCustom, setHasCustom] = useState(false)
   const [hasUploaded, setHasUploaded] = useState(false)
   const [uploadedFilename, setUploadedFilename] = useState("")
@@ -473,6 +474,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       setCustomAudioUrl(audioUrl)
       setHasCustom(true)
       setCustomRegionCount(muteRegions.length)
+      setCustomSource(showsReduced ? "reduced_backing" : "with_backing")
       setSelectedOption("custom")
       setActiveAudio("custom")
 
@@ -844,7 +846,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
           <MuteRegionEditor
             regions={muteRegions}
             audibleSegments={audibleSegments}
-            hasCustom={hasCustom}
+            hasCustom={hasCustom && customSource === backingSource}
             isCreatingCustom={isCreatingCustom}
             onRemoveRegion={removeRegion}
             onClearAll={clearAllRegions}

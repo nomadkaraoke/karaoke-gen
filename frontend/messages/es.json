@@ -1559,7 +1559,8 @@
       "title": "Posible letra faltante en {start}–{end}",
       "dismiss": "Descartar",
       "pendingSync": "Se han añadido letras aquí, pero aún no tienen tiempos. Usa Sincronizar tiempos (Tap To Sync) antes de generar el video."
-    }
+    },
+    "savedWithReducedBacking": "¡Letras guardadas! Usando el instrumental con coros reducidos, generando video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Separación de audio en progreso",

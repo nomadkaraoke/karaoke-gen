@@ -1559,7 +1559,8 @@
       "title": "Kemungkinan lirik tertinggal pada {start}–{end}",
       "dismiss": "Tolak",
       "pendingSync": "Lirik telah ditambah di sini tetapi belum ditetapkan masanya. Gunakan Segerakkan pemasaan (Tap To Sync) sebelum menjana video."
-    }
+    },
+    "savedWithReducedBacking": "Lirik berjaya disimpan! Menggunakan instrumental dengan vokal latar yang dikurangkan, sedang menjana video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Pemisahan Audio Sedang Dijalankan",

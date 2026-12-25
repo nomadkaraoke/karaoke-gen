@@ -1559,7 +1559,8 @@
       "title": "Möglicherweise fehlender Text bei {start}–{end}",
       "dismiss": "Ausblenden",
       "pendingSync": "Hier wurde Text hinzugefügt, der aber noch kein Timing hat. Nutze Timing synchronisieren (Tap To Sync), bevor du das Video generierst."
-    }
+    },
+    "savedWithReducedBacking": "Text gespeichert! Instrumental mit reduziertem Hintergrundgesang wird verwendet, erstelle Video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Audiotrennung läuft",

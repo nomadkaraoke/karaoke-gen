@@ -1559,7 +1559,8 @@
       "title": "Kemungkinan ada lirik yang hilang pada {start}–{end}",
       "dismiss": "Abaikan",
       "pendingSync": "Lirik telah ditambahkan di sini, tetapi belum diatur waktunya. Gunakan Sinkronkan waktu (Tap To Sync) sebelum membuat video."
-    }
+    },
+    "savedWithReducedBacking": "Lirik berhasil disimpan! Menggunakan instrumental dengan vokal latar yang dikurangi, sedang membuat video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Pemisahan Audio Sedang Berlangsung",

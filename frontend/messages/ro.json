@@ -1559,7 +1559,8 @@
       "title": "Posibile versuri lipsă la {start}–{end}",
       "dismiss": "Închide",
       "pendingSync": "Aici au fost adăugate versuri, dar nu sunt încă sincronizate. Folosește Sincronizare timpi (Tap To Sync) înainte de a genera videoclipul."
-    }
+    },
+    "savedWithReducedBacking": "Versuri salvate! Se folosește instrumentalul cu backing vocals redus, se generează videoclipul..."
   },
   "instrumentalReview": {
     "separationInProgress": "Separare audio în curs",

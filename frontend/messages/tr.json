@@ -1559,7 +1559,8 @@
       "title": "{start}–{end} arasında olası eksik şarkı sözleri",
       "dismiss": "Kapat",
       "pendingSync": "Şarkı sözleri buraya eklendi ancak henüz zamanlanmadı. Videoyu oluşturmadan önce Zamanlamayı senkronize et (Tap To Sync) özelliğini kullan."
-    }
+    },
+    "savedWithReducedBacking": "Şarkı sözleri kaydedildi! Geri vokalleri azaltılmış enstrümantal kullanılıyor, video oluşturuluyor..."
   },
   "instrumentalReview": {
     "separationInProgress": "Ses Ayrımı Devam Ediyor",

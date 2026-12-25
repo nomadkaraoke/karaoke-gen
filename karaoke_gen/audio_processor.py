@@ -970,6 +970,8 @@ class AudioProcessor:
             mixed = self._generate_combined_instrumentals(
                 clean, {"second pass": {"backing_vocals": kept}}, artist_title, track_output_dir
             )["second pass"]
+            if not (self._file_exists(mixed) and os.path.getsize(mixed) > 0):  # ffmpeg errors aren't raised
+                raise RuntimeError("Mixing the reduced backing vocals failed")
             result.update(backing_vocals=kept, instrumental=mixed)
         return result
 

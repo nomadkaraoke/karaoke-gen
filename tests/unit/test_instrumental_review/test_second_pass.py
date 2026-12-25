@@ -146,6 +146,13 @@ class TestSecondPassRequired:
             processor._second_pass(result, "A - T", str(tmp_path))
         assert os.path.exists(result["reduced_backing"]["instrumental"])
 
+    def test_failed_mix_is_an_error_not_a_missing_file(self, processor, tmp_path):
+        processor.second_pass_required = True
+        processor.ffmpeg_base_command = "false"
+        with patch("karaoke_gen.audio_processor._separator_cls", return_value=FakeSeparator):
+            with pytest.raises(RuntimeError, match="Mixing"):
+                processor._second_pass(_stems(tmp_path), "A - T", str(tmp_path))
+
     def test_failure_is_raised_so_the_restore_retries(self, processor, tmp_path):
         processor.second_pass_required = True
         with patch("karaoke_gen.audio_processor._separator_cls", side_effect=RuntimeError("boom")):

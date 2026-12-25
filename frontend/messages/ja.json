@@ -1559,7 +1559,8 @@
       "title": "{start}–{end} で歌詞が抜けている可能性があります",
       "dismiss": "閉じる",
       "pendingSync": "ここに歌詞が追加されましたが、まだタイミングが設定されていません。動画を生成する前に「タイミングを同期（Tap To Sync）」を行ってください。"
-    }
+    },
+    "savedWithReducedBacking": "歌詞を保存しました！バックコーラスを控えめにしたインスト音源を使用して、動画を生成しています..."
   },
   "instrumentalReview": {
     "separationInProgress": "オーディオ分離が進行中",

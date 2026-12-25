@@ -1559,7 +1559,8 @@
       "title": "Mahdollisesti puuttuvia sanoituksia kohdassa {start}–{end}",
       "dismiss": "Ohita",
       "pendingSync": "Tähän on lisätty sanoituksia, mutta niitä ei ole vielä ajoitettu. Käytä Synkronoi ajoitus (Tap To Sync) -toimintoa ennen videon luomista."
-    }
+    },
+    "savedWithReducedBacking": "Sanat tallennettu! Käytetään taustaraitaa, jossa taustalauluja on vaimennettu. Luodaan videota..."
   },
   "instrumentalReview": {
     "separationInProgress": "Äänen erottelu käynnissä",

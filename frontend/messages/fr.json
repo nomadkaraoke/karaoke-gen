@@ -1274,8 +1274,7 @@
         "syncReferenceHelp": "Coche cette case uniquement si tu as la certitude que la synchronisation des mots est correcte d'un bout à l'autre. Les pistes non cochées sont considérées comme non vérifiées.",
         "syncReferenceLabel": "Admin : synchronisation parfaite (ajouter au jeu de données de référence temporelle)",
         "syncReferenceNotesPlaceholder": "Notes (facultatif)",
-        "twoBackingVersionsPrompt": "Il existe deux versions des chœurs. Dans la version réduite, une deuxième passe de séparation a retiré certaines voix. Cela permet d'éliminer des résidus de voix principale, mais peut aussi supprimer des harmonies que tu souhaites garder. Écoute les deux et choisis celle que tu préfères.",
-        "twoBackingVersionsTitle": "Deux versions des chœurs disponibles"
+        "twoBackingVersionsPrompt": "Il existe deux versions des chœurs. Dans la version réduite, une deuxième passe de séparation a retiré certaines voix. Cela permet d'éliminer des résidus de voix principale, mais peut aussi supprimer des harmonies que tu souhaites garder. Écoute les deux et choisis celle que tu préfères."
       },
       "searchLyrics": {
         "artist": "Artiste",
@@ -1560,7 +1559,8 @@
       "title": "Paroles potentiellement manquantes à {start}–{end}",
       "dismiss": "Ignorer",
       "pendingSync": "Des paroles ont été ajoutées ici, mais ne sont pas encore synchronisées. Utilise Synchroniser le minutage (Tap To Sync) avant de générer la vidéo."
-    }
+    },
+    "savedWithReducedBacking": "Paroles enregistrées ! Utilisation de la piste instrumentale avec chœurs atténués, génération de la vidéo..."
   },
   "instrumentalReview": {
     "separationInProgress": "Séparation audio en cours",

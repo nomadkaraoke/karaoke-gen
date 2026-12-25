@@ -1559,7 +1559,8 @@
       "title": "Có thể thiếu lời bài hát tại {start}–{end}",
       "dismiss": "Bỏ qua",
       "pendingSync": "Lời bài hát đã được thêm vào đây nhưng chưa có mốc thời gian. Bạn hãy dùng tính năng Đồng bộ thời gian (Tap To Sync) trước khi tạo video."
-    }
+    },
+    "savedWithReducedBacking": "Đã lưu lời bài hát! Đang dùng nhạc nền giảm giọng bè và tiến hành tạo video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Đang tách âm thanh",

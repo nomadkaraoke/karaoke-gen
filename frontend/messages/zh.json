@@ -1559,7 +1559,8 @@
       "title": "{start}–{end} 处可能缺失歌词",
       "dismiss": "忽略",
       "pendingSync": "此处已添加歌词，但尚未设定时间轴。在生成视频前，请先使用“同步时间轴 (Tap To Sync)”。"
-    }
+    },
+    "savedWithReducedBacking": "歌词已保存！正在使用减弱和声的伴奏生成视频..."
   },
   "instrumentalReview": {
     "separationInProgress": "音频分离进行中",

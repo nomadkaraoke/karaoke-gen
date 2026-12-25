@@ -1559,7 +1559,8 @@
       "title": "{start}–{end} 구간 가사 누락 가능성",
       "dismiss": "닫기",
       "pendingSync": "가사가 추가되었지만 아직 타이밍이 설정되지 않았습니다. 비디오를 생성하기 전에 타이밍 싱크(Tap To Sync)를 진행해 주세요."
-    }
+    },
+    "savedWithReducedBacking": "가사가 저장되었습니다! 코러스 보컬을 줄인 반주를 사용하여 비디오를 생성하는 중입니다..."
   },
   "instrumentalReview": {
     "separationInProgress": "오디오 분리 진행 중",

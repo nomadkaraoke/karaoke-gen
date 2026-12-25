@@ -1559,7 +1559,8 @@
       "title": "Możliwy brak tekstu w {start}–{end}",
       "dismiss": "Odrzuć",
       "pendingSync": "Tekst został tutaj dodany, ale nie jest jeszcze zsynchronizowany. Użyj opcji Synchronizuj czas (Tap To Sync) przed wygenerowaniem wideo."
-    }
+    },
+    "savedWithReducedBacking": "Tekst zapisany! Używamy wersji instrumentalnej z przyciszonymi chórkami, trwa generowanie wideo..."
   },
   "instrumentalReview": {
     "separationInProgress": "Separacja dźwięku w toku",

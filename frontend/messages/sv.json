@@ -1559,7 +1559,8 @@
       "title": "Eventuellt saknad låttext vid {start}–{end}",
       "dismiss": "Avfärda",
       "pendingSync": "Låttext har lagts till här men är inte tajmad än. Använd Synka timing (Tap To Sync) innan du genererar videon."
-    }
+    },
+    "savedWithReducedBacking": "Låttexten har sparats! Använder instrumentalspåret med dämpad körsång, genererar video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Ljudseparation pågår",

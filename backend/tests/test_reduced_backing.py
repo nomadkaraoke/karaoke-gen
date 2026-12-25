@@ -1,5 +1,6 @@
 """The reduced backing vocals (second separation pass) from upload to encode."""
 import asyncio
+import inspect
 import shutil
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -292,3 +293,44 @@ def test_fake_workers_can_produce_two_versions():
     media = get_media(6, "two_versions")
     assert media.backing_vocals_reduced and media.instrumental_reduced_backing
     assert get_media(6, "audible").backing_vocals_reduced is None
+
+
+@pytest.mark.parametrize("selection,stems,status", [
+    ("reduced_backing", STEMS, 400),
+    ("reduced_backing", {**STEMS, **REDUCED}, 200),
+    ("clean", STEMS, 200),
+])
+def test_finalise_only_selection_is_saved_only_when_available(selection, stems, status):
+    from backend.api.routes import jobs as jobs_module
+    from backend.models.job import JobStatus
+    from backend.services.job_manager import JobManager
+
+    job = _job(stems)
+    job.status = JobStatus.AWAITING_INSTRUMENTAL_SELECTION
+    manager = MagicMock(spec=JobManager)
+    manager.get_job.return_value = job
+    with patch.object(jobs_module, "job_manager", manager), patch.object(jobs_module, "_check_job_ownership", return_value=True), \
+            patch.object(jobs_module, "get_locale_from_request", return_value="en"):
+        call = jobs_module.select_instrumental
+        args = {"job_id": "j", "selection": InstrumentalSelection(selection=selection), "request": MagicMock(),
+                "background_tasks": MagicMock(), "auth_result": MagicMock()}
+        args = {k: v for k, v in args.items() if k in inspect.signature(call).parameters}
+        run = (lambda: asyncio.run(call(**args))) if inspect.iscoroutinefunction(call) else (lambda: call(**args))
+        if status == 200:
+            assert run()["selection"] == selection
+            manager.update_state_data.assert_called_once_with("j", "instrumental_selection", selection)
+        else:
+            with pytest.raises(HTTPException) as err:
+                run()
+            assert err.value.status_code == status
+            manager.update_state_data.assert_not_called()
+
+
+def test_reseparation_clears_cached_waveforms(tmp_path):
+    from backend.workers.audio_worker import upload_separation_results
+
+    storage, jm = MagicMock(), MagicMock()
+    jm.get_job.return_value = _job({})
+    storage.delete_file.side_effect = [RuntimeError("503"), True, True, True]  # best-effort
+    asyncio.run(upload_separation_results("j", {}, storage, jm))
+    assert storage.delete_file.call_count == 4
