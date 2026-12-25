@@ -407,7 +407,8 @@
     "continuePayment": "Continuar al pago — {price}",
     "selectPackage": "Selecciona un paquete",
     "promoBadge": "Tu descuento del {percent}% se aplicará al pagar",
-    "promoExpires": "La oferta termina el {time}"
+    "promoExpires": "La oferta termina el {time}",
+    "negativeBalance": "Tu saldo de créditos está por debajo de cero ({balance}) porque se reembolsó una compra después de haber usado sus créditos. Compra suficientes créditos para que tu saldo sea de 1 o más y así poder crear nuevos videos."
   },
   "feedback": {
     "thankYou": "¡Gracias!",

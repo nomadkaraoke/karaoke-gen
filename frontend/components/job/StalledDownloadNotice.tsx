@@ -4,6 +4,8 @@ import { useState } from "react"
 import { useTranslations } from "next-intl"
 import { Job, api } from "@/lib/api"
 import { Button } from "@/components/ui/button"
+import { NegativeBalanceNotice } from "@/components/credits/NegativeBalanceNotice"
+import { negativeBalanceFromError } from "@/lib/credit-errors"
 import { useToast } from "@/hooks/use-toast"
 import { Clock, Loader2, Music, RotateCcw } from "lucide-react"
 
@@ -30,12 +32,14 @@ export function StalledDownloadNotice({ job, onRefresh, onChooseAudio }: Stalled
   const t = useTranslations("stalledDownload")
   const { toast } = useToast()
   const [busy, setBusy] = useState<"retry" | "choose" | null>(null)
+  const [refusedBalance, setRefusedBalance] = useState<number | null>(null)
 
   const minutes = Number(job.error_details?.stall_minutes) || 20
   const alreadyExtended = !!job.error_details?.keep_trying
 
   async function run(kind: "retry" | "choose") {
     setBusy(kind)
+    setRefusedBalance(null)
     try {
       if (kind === "retry") {
         await api.retryJob(job.job_id, { keepTrying: true })
@@ -46,6 +50,11 @@ export function StalledDownloadNotice({ job, onRefresh, onChooseAudio }: Stalled
       }
       onRefresh()
     } catch (error: any) {
+      const refused = negativeBalanceFromError(error)
+      if (refused !== null) {
+        setRefusedBalance(refused)
+        return
+      }
       toast({
         title: t("actionFailed"),
         description: error?.message || t("actionFailedDesc"),
@@ -70,6 +79,7 @@ export function StalledDownloadNotice({ job, onRefresh, onChooseAudio }: Stalled
           </p>
         </div>
       </div>
+      {refusedBalance !== null && <NegativeBalanceNotice balance={refusedBalance} />}
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"

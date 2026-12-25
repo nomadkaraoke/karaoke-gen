@@ -407,7 +407,8 @@
     "continuePayment": "Fortsätt till betalning — {price}",
     "selectPackage": "Välj ett paket",
     "promoBadge": "Din rabatt på {percent} % dras av i kassan",
-    "promoExpires": "Erbjudandet gäller t.o.m. {time}"
+    "promoExpires": "Erbjudandet gäller t.o.m. {time}",
+    "negativeBalance": "Ditt kreditsaldo är under noll ({balance}) eftersom ett köp återbetalades efter att krediterna hade använts. Köp tillräckligt med krediter för att komma upp till minst 1, så kan du skapa nya videor igen."
   },
   "feedback": {
     "thankYou": "Tack!",

@@ -11,6 +11,8 @@ import { AlertTriangle, CheckCircle2, Music } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LinkifiedText } from "@/components/ui/linkified-text"
 import { BuyCreditsDialog } from "@/components/credits/BuyCreditsDialog"
+import { NegativeBalanceNotice } from "@/components/credits/NegativeBalanceNotice"
+import { negativeBalanceFromError } from "@/lib/credit-errors"
 import { SongInfoStep } from "./steps/SongInfoStep"
 import { AudioSourceStep } from "./steps/AudioSourceStep"
 import { VisibilityStep } from "./steps/VisibilityStep"
@@ -101,7 +103,11 @@ export function GuidedJobFlow({ onJobCreated }: GuidedJobFlowProps) {
   const { user } = useAuth()
   const { features } = useTenant()
   const isAdmin = user?.role === "admin"
-  const noCredits = !isAdmin && user?.credits === 0
+  const credits = isAdmin ? undefined : user?.credits
+  const noCredits = credits !== undefined && credits <= 0
+  // Set when the server refuses a job over a balance this page hasn't seen yet.
+  const [refusedBalance, setRefusedBalance] = useState<number | null>(null)
+  const negativeBalance = refusedBalance ?? (credits !== undefined && credits < 0 ? credits : null)
 
   const [step, setStep] = useState<Step>(1)
   const [showSuccess, setShowSuccess] = useState(false)
@@ -177,6 +183,7 @@ export function GuidedJobFlow({ onJobCreated }: GuidedJobFlowProps) {
   async function handleConfirm() {
     setIsSubmitting(true)
     setSubmitError("")
+    setRefusedBalance(null)
     try {
       let createdJobId: string
       // For URL/upload, the artist/title params ARE the display values
@@ -241,7 +248,10 @@ export function GuidedJobFlow({ onJobCreated }: GuidedJobFlowProps) {
         uploadStyleAssets(createdJobId, karaokeBackground, introBackground, colorOverrides)
       }
     } catch (err) {
-      if (err instanceof ApiError) {
+      const refused = negativeBalanceFromError(err)
+      if (refused !== null) {
+        setRefusedBalance(refused)
+      } else if (err instanceof ApiError) {
         if (err.message.includes("Search expired") || (err.status === 404 && audioSource === "search")) {
           // Search session expired — clear it and send user back to re-search
           setSearchSessionId(null)
@@ -464,8 +474,10 @@ export function GuidedJobFlow({ onJobCreated }: GuidedJobFlowProps) {
 
   return (
     <div className="space-y-4">
+      {negativeBalance !== null && <NegativeBalanceNotice balance={negativeBalance} />}
+
       {/* Zero-credit warning banner */}
-      {noCredits && (
+      {noCredits && negativeBalance === null && (
         <div className="flex items-start gap-2 rounded-lg p-3 border border-amber-500/30 bg-amber-500/10">
           <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
           <div className="text-sm" style={{ color: 'var(--text)' }}>

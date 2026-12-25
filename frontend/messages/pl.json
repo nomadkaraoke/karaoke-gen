@@ -407,7 +407,8 @@
     "continuePayment": "Przejdź do płatności — {price}",
     "selectPackage": "Wybierz pakiet",
     "promoBadge": "Twoja zniżka {percent}% zostanie naliczona przy kasie",
-    "promoExpires": "Oferta kończy się: {time}"
+    "promoExpires": "Oferta kończy się: {time}",
+    "negativeBalance": "Twoje saldo kredytów wynosi poniżej zera ({balance}), ponieważ zakup został zwrócony po wykorzystaniu kredytów. Kup wystarczającą liczbę kredytów, aby mieć co najmniej 1, a wtedy znów będzie można tworzyć nowe filmy."
   },
   "feedback": {
     "thankYou": "Dziękujemy!",

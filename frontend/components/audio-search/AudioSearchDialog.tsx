@@ -14,6 +14,8 @@ import {
   checkFilenameMismatch,
 } from "@/lib/audio-search-utils"
 import { Button } from "@/components/ui/button"
+import { NegativeBalanceNotice } from "@/components/credits/NegativeBalanceNotice"
+import { negativeBalanceFromError } from "@/lib/credit-errors"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Loader2, Music2, ChevronDown, ChevronUp, Lightbulb, Search, Youtube, Upload } from "lucide-react"
@@ -37,6 +39,7 @@ export function AudioSearchDialog({ jobId, open, onClose, onSelect, searchArtist
   const [isLoading, setIsLoading] = useState(true)
   const [isSelecting, setIsSelecting] = useState<number | null>(null)
   const [error, setError] = useState("")
+  const [refusedBalance, setRefusedBalance] = useState<number | null>(null)
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set())
   const [showGuidance, setShowGuidance] = useState(false)
 
@@ -62,6 +65,7 @@ export function AudioSearchDialog({ jobId, open, onClose, onSelect, searchArtist
       setShowGuidance(false)
       setFallbackMode(null)
       setActionError("")
+      setRefusedBalance(null)
       setYoutubeUrl("")
       setUploadFile(null)
       // Seed editable terms from props; refined again from the API response below.
@@ -100,6 +104,13 @@ export function AudioSearchDialog({ jobId, open, onClose, onSelect, searchArtist
   const groupedResults = useMemo(() => groupResults(results), [results])
   const totalCategories = groupedResults.length
 
+  /** True when the server refused over a negative credit balance (the notice then explains it). */
+  function showNegativeBalance(err: unknown): boolean {
+    const refused = negativeBalanceFromError(err)
+    setRefusedBalance(refused)
+    return refused !== null
+  }
+
   async function handleSelect(index: number) {
     setIsSelecting(index)
     setError("")
@@ -108,7 +119,7 @@ export function AudioSearchDialog({ jobId, open, onClose, onSelect, searchArtist
       onSelect()
       onClose()
     } catch (err: any) {
-      setError(err.message || t('selectFailed'))
+      if (!showNegativeBalance(err)) setError(err.message || t('selectFailed'))
     } finally {
       setIsSelecting(null)
     }
@@ -143,7 +154,7 @@ export function AudioSearchDialog({ jobId, open, onClose, onSelect, searchArtist
       onSelect()
       onClose()
     } catch (err: any) {
-      setActionError(err.message || t('urlFailed'))
+      if (!showNegativeBalance(err)) setActionError(err.message || t('urlFailed'))
     } finally {
       setIsSubmittingSource(false)
     }
@@ -158,7 +169,7 @@ export function AudioSearchDialog({ jobId, open, onClose, onSelect, searchArtist
       onSelect()
       onClose()
     } catch (err: any) {
-      setActionError(err.message || t('uploadFailed'))
+      if (!showNegativeBalance(err)) setActionError(err.message || t('uploadFailed'))
     } finally {
       setIsSubmittingSource(false)
     }
@@ -317,6 +328,11 @@ export function AudioSearchDialog({ jobId, open, onClose, onSelect, searchArtist
           </div>
         )}
 
+        {refusedBalance !== null && (
+          <div className="px-4 py-2 border-b border-border">
+            <NegativeBalanceNotice balance={refusedBalance} />
+          </div>
+        )}
         {error && (
           <div className="px-4 py-2 text-xs text-red-400 bg-red-500/10 border-b border-border">
             {error}

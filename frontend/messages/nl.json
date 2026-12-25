@@ -407,7 +407,8 @@
     "continuePayment": "Doorgaan naar betaling — {price}",
     "selectPackage": "Selecteer een pakket",
     "promoBadge": "Je {percent}% korting wordt toegepast bij het afrekenen",
-    "promoExpires": "Aanbieding verloopt om {time}"
+    "promoExpires": "Aanbieding verloopt om {time}",
+    "negativeBalance": "Je creditsaldo staat onder nul ({balance}) omdat een aankoop is terugbetaald nadat de credits zijn gebruikt. Koop genoeg credits om je saldo weer op minstens 1 te krijgen, daarna kun je weer nieuwe video's maken."
   },
   "feedback": {
     "thankYou": "Dank je wel!",

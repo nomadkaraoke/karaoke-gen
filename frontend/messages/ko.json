@@ -407,7 +407,8 @@
     "continuePayment": "결제 진행하기 — {price}",
     "selectPackage": "패키지 선택",
     "promoBadge": "결제 시 {percent}% 할인이 적용됩니다",
-    "promoExpires": "혜택 마감: {time}"
+    "promoExpires": "혜택 마감: {time}",
+    "negativeBalance": "크레딧을 사용한 후 구매 건이 환불되어 현재 크레딧 잔액이 마이너스({balance}) 상태입니다. 크레딧을 충전해 잔액을 1 이상으로 만들면 새 비디오를 제작하실 수 있습니다."
   },
   "feedback": {
     "thankYou": "감사합니다!",
