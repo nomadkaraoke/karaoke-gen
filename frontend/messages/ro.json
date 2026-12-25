@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Fundal previzualizare:",
       "backgroundPlain": "Negru (mai rapid)",
       "previewWithBackgroundNote": "Această previzualizare folosește imaginea de fundal a videoclipului tău, așa că generarea durează puțin mai mult. Este totuși o randare la rezoluție mai mică pentru verificarea sincronizării versurilor.",
-      "backgroundUnavailable": "Nu s-a putut genera previzualizarea cu fundal video în acest moment. Schimbă pe Negru (mai rapid) pentru a verifica sincronizarea versurilor."
+      "backgroundUnavailable": "Nu s-a putut genera previzualizarea cu fundal video în acest moment. Schimbă pe Negru (mai rapid) pentru a verifica sincronizarea versurilor.",
+      "audioInstrumentalPillReduced": "Instrumental (voci secundare reduse)",
+      "audioInstrumentalReduced": "Instrumental + voci secundare reduse",
+      "backingVersionFull": "Voci secundare. Fă clic pentru a le asculta.",
+      "backingVersionReduced": "Voci secundare reduse. Fă clic pentru a le asculta."
     },
     "gapNavigator": {
       "previousGap": "Golul anterior (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Te grăbești? Poți trece direct la verificarea completă a părții instrumentale acum.",
         "syncReferenceHelp": "Bifează doar dacă ești sigur că sincronizarea cuvintelor este corectă de la cap la coadă. Piesele nebifate sunt considerate neverificate.",
         "syncReferenceLabel": "Admin: sincronizat perfect (adaugă la setul de referință pentru sincronizare)",
-        "syncReferenceNotesPlaceholder": "Notițe (opțional)"
+        "syncReferenceNotesPlaceholder": "Notițe (opțional)",
+        "twoBackingVersionsPrompt": "Există două versiuni pentru vocile secundare. În versiunea redusă, o a doua etapă de separare a eliminat o parte din voci. Acest lucru poate elimina urmele lăsate de vocea principală, dar poate elimina și armonii pe care ai vrea să le păstrezi. Ascultă-le pe amândouă și alege-o pe cea care îți place mai mult."
       },
       "searchLyrics": {
         "artist": "Artist",
@@ -1612,7 +1617,9 @@
       "customFile": "Fișier instrumental personalizat",
       "recommended": "Recomandat",
       "veryFewVocals": "Foarte puține voci de fundal detectate ({percentage}%)",
-      "significantVocals": "Voci de fundal semnificative ({percentage}%) — pot îmbunătăți experiența de karaoke"
+      "significantVocals": "Voci de fundal semnificative ({percentage}%) — pot îmbunătăți experiența de karaoke",
+      "reducedBackingDescription": "O parte din voci au fost eliminate printr-o a doua etapă de procesare",
+      "withReducedBackingVocals": "Cu voci secundare reduse"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Instrumental pur",
       "instrumentalPlusBacking": "Instrumental + Fundal",
       "custom": "Personalizat",
-      "uploaded": "Încărcat"
+      "uploaded": "Încărcat",
+      "instrumentalPlusReducedBacking": "Instrumental + voci secundare reduse",
+      "reducedBackingOnly": "Doar voci secundare reduse"
     },
     "customUpload": {
       "uploading": "Se încarcă...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Acest fișier are o durată de {uploaded}, dar melodia are {expected}. Negativul tău trebuie să aibă aceeași durată (cu o diferență de cel mult o jumătate de secundă) pentru ca versurile să rămână sincronizate.",
     "uploadFinalizing": "Se verifică și se convertește negativul tău...",
-    "uploadSucceeded": "S-a încărcat {filename}. Acum este selectat drept negativul tău."
+    "uploadSucceeded": "S-a încărcat {filename}. Acum este selectat drept negativul tău.",
+    "twoVersions": "Există două versiuni pentru vocile secundare. În versiunea redusă, o a doua etapă de separare a eliminat o parte din voci. Acest lucru poate elimina urmele lăsate de vocea principală, dar poate elimina și armonii pe care ai vrea să le păstrezi. Compară-le folosind butoanele audio; forma de undă se schimbă odată cu ele.",
+    "waveformShowsBacking": "Formă de undă: voci secundare",
+    "waveformShowsReduced": "Formă de undă: voci secundare reduse"
   },
   "referrals": {
     "title": "Recomandări",

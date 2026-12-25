@@ -93,6 +93,9 @@ class BackingSignals:
     lead_median_db: Optional[float] = None
     backing_db_std: float = 0.0
     flat_fraction: float = 0.0
+    # Second karaoke pass over the backing stem (None: it didn't run).
+    second_pass_removed_seconds: Optional[float] = None
+    second_pass_removed_something: bool = False
 
 
 @dataclass

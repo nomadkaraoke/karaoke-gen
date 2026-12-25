@@ -36,6 +36,10 @@ SEPARATOR_MDXC_PARAMS = {
 }
 WINDOW_OVERLAP_MIN_VERSION = (0, 47)
 
+# Model for the second pass over the backing vocals. One of the three models in the
+# "karaoke" ensemble preset, so it is already baked into the GPU image.
+SECOND_PASS_MODEL = "mel_band_roformer_karaoke_becruily.ckpt"
+
 
 def _separator_kwargs():
     """Extra Separator kwargs for the installed audio-separator version."""
@@ -491,6 +495,8 @@ class AudioProcessor:
                 result["combined_instrumentals"] = self._generate_combined_instrumentals(
                     result["clean_instrumental"]["instrumental"], result["backing_vocals"], artist_title, track_output_dir
                 )
+            if getattr(self, "second_pass_enabled", False):
+                self._second_pass(result, artist_title, track_output_dir)
             self._normalize_audio_files(result, artist_title, track_output_dir)
 
             self.logger.info("Audio separation, combination, and normalization process completed")
@@ -892,6 +898,72 @@ class AudioProcessor:
                 result[model]["backing_vocals"] = backing_vocals_path
         return result
 
+    def _second_pass(self, separation_result, artist_title, track_output_dir):
+        """``_separate_reduced_backing`` as an optional extra: a failure is logged, never raised."""
+        started = time.time()
+        try:
+            reduced = self._separate_reduced_backing(separation_result, artist_title, track_output_dir)
+        except Exception as e:
+            self.logger.warning(f"Second backing-vocals pass failed (non-fatal): {e}", exc_info=True)
+            return
+        if reduced:
+            separation_result["reduced_backing"] = reduced
+            self.logger.info(f"Second pass took {time.time() - started:.0f}s")
+
+    def _separate_reduced_backing(self, separation_result, artist_title, track_output_dir):
+        """Run the karaoke model again on the backing-vocals stem ("second pass").
+
+        On songs with several voices the first pass can leave a singer in the backing
+        stem; a second pass sometimes takes that voice out. When it removes something
+        audible, returns ``{"backing_vocals", "instrumental", "comparison"}`` (the reduced
+        backing stem, the clean instrumental mixed with it, and what changed). When it
+        doesn't, returns ``{"comparison"}`` only. Returns None when there is nothing to run on.
+
+        Must run before the clean instrumental is normalized, so the backing vocals sit at
+        the same level against the music as in the first-pass mix.
+        """
+        from karaoke_gen.instrumental_review.second_pass import MIN_REMOVED_SECONDS, compare_second_pass
+        from karaoke_gen.instrumental_review.stem_comparison import _rms_db_envelope
+
+        backing = next(iter((separation_result.get("backing_vocals") or {}).values()), {}).get("backing_vocals")
+        clean = (separation_result.get("clean_instrumental") or {}).get("instrumental")
+        if not (backing and clean and self._file_exists(backing) and self._file_exists(clean)):
+            return None
+
+        # Too little audible backing for the pass to find anything: skip the GPU time.
+        audible_seconds = sum(db > -40.0 for db in _rms_db_envelope(backing, 100)) / 10
+        if audible_seconds < MIN_REMOVED_SECONDS:
+            self.logger.info(f"Second pass skipped: only {audible_seconds:.1f}s of audible backing vocals")
+            return None
+
+        out_dir = os.path.join(track_output_dir, "second_pass")
+        os.makedirs(out_dir, exist_ok=True)
+        separator = _separator_cls()(
+            log_level=self.log_level,
+            log_formatter=self.log_formatter,
+            model_file_dir=self.model_file_dir,
+            output_format=self.lossless_output_format,
+            **_separator_kwargs(),
+            output_dir=out_dir,
+        )
+        separator.load_model(SECOND_PASS_MODEL)
+        separator.separate(backing, {"Vocals": "removed", "Instrumental": "kept"})
+        ext = self.lossless_output_format.lower()
+        removed, kept = (os.path.join(out_dir, f"{name}.{ext}") for name in ("removed", "kept"))
+
+        comparison = compare_second_pass(backing, removed, kept)
+        self.logger.info(
+            f"Second pass removed {comparison.removed_audible_seconds}s of audible vocals "
+            f"(from {comparison.backing_audible_seconds}s)"
+        )
+        result = {"comparison": comparison.to_dict()}
+        if comparison.removed_something:
+            mixed = self._generate_combined_instrumentals(
+                clean, {"second pass": {"backing_vocals": kept}}, artist_title, track_output_dir
+            )["second pass"]
+            result.update(backing_vocals=kept, instrumental=mixed)
+        return result
+
     def _generate_combined_instrumentals(self, instrumental_path, backing_vocals_result, artist_title, track_output_dir):
         self.logger.info("Generating combined instrumental tracks with backing vocals")
         result = {}
@@ -928,6 +1000,9 @@ class AudioProcessor:
         files_to_normalize = [
             ("clean_instrumental", clean_instrumental_path),
         ] + [("combined_instrumentals", path) for path in separation_result.get("combined_instrumentals", {}).values()]
+        reduced_instrumental = separation_result.get("reduced_backing", {}).get("instrumental")
+        if reduced_instrumental:
+            files_to_normalize.append(("reduced_backing", reduced_instrumental))
 
         for key, file_path in files_to_normalize:
             if self._file_exists(file_path):

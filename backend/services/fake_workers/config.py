@@ -25,7 +25,7 @@ LARGE_FIXTURE_MIN_SECONDS = 305
 # Values of ``review_fixture`` (the shape of the fake lyrics the review UI opens on).
 REVIEW_FIXTURES = ("default", "corrections", "duet", "rtl", "large")
 # Values of ``backing_vocals`` (silent stem vs one with an audible 10-20 s window).
-BACKING_VOCALS = ("silent", "audible")
+BACKING_VOCALS = ("silent", "audible", "two_versions")
 # Values of ``review_mode`` (what the seeded job asks for) and ``auto_approval``
 # (which stored auto-approval verdict the fake screens worker writes).
 REVIEW_MODES = ("always_review", "auto")
@@ -67,7 +67,8 @@ class FakeConfig:
     # Shape of the fake lyrics: default | corrections | duet | rtl | large.
     review_fixture: str = "default"
     # silent: the backing stem is silence (analysis recommends clean). audible: a tone in
-    # the 10-20 s window, so the analysis recommends with_backing / review.
+    # the 10-20 s window, so the analysis recommends with_backing / review. two_versions: the
+    # same, plus a "second pass" that removed the tone after 15 s (reduced_backing option).
     backing_vocals: str = "silent"
     # The fake audio worker uploads its stems this many seconds after it starts, so the
     # job reaches awaiting_review first (instrumental-urls audio_complete is false until then).

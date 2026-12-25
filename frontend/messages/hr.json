@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Pozadina pretpregleda:",
       "backgroundPlain": "Crna (brže)",
       "previewWithBackgroundNote": "Ovaj pretpregled koristi pozadinsku sliku tvog videozapisa, pa izrada traje malo dulje. To je i dalje render niže rezolucije namijenjen provjeri sinkronizacije teksta.",
-      "backgroundUnavailable": "Trenutačno nije moguće izraditi pretpregled s videopozadinom. Prebaci se na Crno (brže) da provjeriš sinkronizaciju teksta."
+      "backgroundUnavailable": "Trenutačno nije moguće izraditi pretpregled s videopozadinom. Prebaci se na Crno (brže) da provjeriš sinkronizaciju teksta.",
+      "audioInstrumentalPillReduced": "Instrumental (smanjeni prateći vokali)",
+      "audioInstrumentalReduced": "Instrumental + smanjeni prateći vokali",
+      "backingVersionFull": "Prateći vokali. Klikni za preslušavanje.",
+      "backingVersionReduced": "Smanjeni prateći vokali. Klikni za preslušavanje."
     },
     "gapNavigator": {
       "previousGap": "Prethodna praznina (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "U žurbi si? Umjesto toga možeš odmah nastaviti na pregled cjelovitog instrumentala.",
         "syncReferenceHelp": "Označi kvačicom samo ako si siguran da je sinkronizacija riječi točna od početka do kraja. Neoznačene pjesme smatraju se nepotvrđenima.",
         "syncReferenceLabel": "Admin: savršeno sinkronizirano (dodaj u skup referenci za sinkronizaciju)",
-        "syncReferenceNotesPlaceholder": "Bilješke (neobavezno)"
+        "syncReferenceNotesPlaceholder": "Bilješke (neobavezno)",
+        "twoBackingVersionsPrompt": "Postoje dvije verzije pratećih vokala. U smanjenoj verziji, drugi prolaz separacije uklonio je dio vokala. To može ukloniti preostali glavni vokal, ali može ukloniti i harmonije koje želiš zadržati. Poslušaj obje i odaberi onu koja ti se više sviđa."
       },
       "searchLyrics": {
         "artist": "Izvođač",
@@ -1612,7 +1617,9 @@
       "customFile": "Prilagođena instrumentalna datoteka",
       "recommended": "Preporučeno",
       "veryFewVocals": "Vrlo malo pratećih vokala detektirano ({percentage}%)",
-      "significantVocals": "Značajni prateći vokali ({percentage}%) — mogu poboljšati karaoke iskustvo"
+      "significantVocals": "Značajni prateći vokali ({percentage}%) — mogu poboljšati karaoke iskustvo",
+      "reducedBackingDescription": "Dio vokala uklonjen je u drugom prolazu",
+      "withReducedBackingVocals": "Sa smanjenim pratećim vokalima"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Čisti instrumental",
       "instrumentalPlusBacking": "Instrumental + prateći",
       "custom": "Prilagođeno",
-      "uploaded": "Preneseno"
+      "uploaded": "Preneseno",
+      "instrumentalPlusReducedBacking": "Instrumental + smanjeni prateći vokali",
+      "reducedBackingOnly": "Samo smanjeni prateći vokali"
     },
     "customUpload": {
       "uploading": "Prijenos...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Ova datoteka traje {uploaded}, a pjesma {expected}. Tvoj instrumental mora biti istog trajanja (unutar pola sekunde) kako bi tekst ostao sinkroniziran.",
     "uploadFinalizing": "Provjeravamo i pretvaramo tvoj instrumental...",
-    "uploadSucceeded": "Datoteka {filename} je prenesena. Sada je odabrana kao tvoj instrumental."
+    "uploadSucceeded": "Datoteka {filename} je prenesena. Sada je odabrana kao tvoj instrumental.",
+    "twoVersions": "Postoje dvije verzije pratećih vokala. U smanjenoj verziji, drugi prolaz separacije uklonio je dio vokala. To može ukloniti preostali glavni vokal, ali može ukloniti i harmonije koje želiš zadržati. Usporedi ih pomoću audio gumba; valni oblik mijenja se zajedno s njima.",
+    "waveformShowsBacking": "Valni oblik: prateći vokali",
+    "waveformShowsReduced": "Valni oblik: smanjeni prateći vokali"
   },
   "referrals": {
     "title": "Preporuke",

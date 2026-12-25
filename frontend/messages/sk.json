@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Pozadie ukážky:",
       "backgroundPlain": "Čierne (rýchlejšie)",
       "previewWithBackgroundNote": "Táto ukážka používa obrázok pozadia tvojho videa, takže jej vytvorenie trvá o niečo dlhšie. Stále ide o render v nižšom rozlíšení určený na kontrolu synchronizácie textu.",
-      "backgroundUnavailable": "Náhľad s videom v pozadí sa momentálne nepodarilo vytvoriť. Prepni na Čierne pozadie (rýchlejšie) a skontroluj synchronizáciu textu."
+      "backgroundUnavailable": "Náhľad s videom v pozadí sa momentálne nepodarilo vytvoriť. Prepni na Čierne pozadie (rýchlejšie) a skontroluj synchronizáciu textu.",
+      "audioInstrumentalPillReduced": "Inštrumentálka (redukované sprievodné vokály)",
+      "audioInstrumentalReduced": "Inštrumentálka + redukované sprievodné vokály",
+      "backingVersionFull": "Sprievodné vokály. Kliknutím si ich vypočuješ.",
+      "backingVersionReduced": "Redukované sprievodné vokály. Kliknutím si ich vypočuješ."
     },
     "gapNavigator": {
       "previousGap": "Predchádzajúca medzera (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Ponáhľaš sa? Namiesto toho môžeš hneď prejsť na kompletnú kontrolu inštrumentálnej stopy.",
         "syncReferenceHelp": "Začiarkni len vtedy, ak si si istý, že časovanie slov je v celej skladbe správne. Nezačiarknuté skladby sa považujú za neoverené.",
         "syncReferenceLabel": "Admin: dokonale synchronizované (pridať do referenčnej sady časovania)",
-        "syncReferenceNotesPlaceholder": "Poznámky (voliteľné)"
+        "syncReferenceNotesPlaceholder": "Poznámky (voliteľné)",
+        "twoBackingVersionsPrompt": "K dispozícii sú dve verzie sprievodných vokálov. V redukovanej verzii odstránil druhý prechod separácie časť vokálov. To môže odstrániť zvyšky hlavného hlasu, ale môže to odstrániť aj harmónie, ktoré si chceš ponechať. Vypočuj si obe a vyber si tú, ktorú preferuješ."
       },
       "searchLyrics": {
         "artist": "Interpret",
@@ -1612,7 +1617,9 @@
       "customFile": "Vlastný inštrumentálny súbor",
       "recommended": "Odporúčané",
       "veryFewVocals": "Zistených veľmi málo sprievodných vokálov ({percentage}%)",
-      "significantVocals": "Výrazné sprievodné vokály ({percentage}%) — môžu vylepšiť karaoke zážitok"
+      "significantVocals": "Výrazné sprievodné vokály ({percentage}%) — môžu vylepšiť karaoke zážitok",
+      "reducedBackingDescription": "Časť vokálov bola odstránená druhým prechodom",
+      "withReducedBackingVocals": "S redukovanými sprievodnými vokálmi"
     },
     "stemComparison": {
       "original": "Originál",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Čistá inštrumentálka",
       "instrumentalPlusBacking": "Inštrumentálka + Sprievod",
       "custom": "Vlastná",
-      "uploaded": "Nahraná"
+      "uploaded": "Nahraná",
+      "instrumentalPlusReducedBacking": "Inštrumentálka + redukované sprievodné vokály",
+      "reducedBackingOnly": "Iba redukované sprievodné vokály"
     },
     "customUpload": {
       "uploading": "Nahráva sa...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Tento súbor má dĺžku {uploaded}, ale skladba má {expected}. Tvoj inštrumentál musí mať rovnakú dĺžku (v rozmedzí pol sekundy), aby text zostal synchronizovaný.",
     "uploadFinalizing": "Kontrolujeme a konvertujeme tvoj inštrumentál...",
-    "uploadSucceeded": "Súbor {filename} bol nahraný. Teraz je vybraný ako tvoj inštrumentál."
+    "uploadSucceeded": "Súbor {filename} bol nahraný. Teraz je vybraný ako tvoj inštrumentál.",
+    "twoVersions": "K dispozícii sú dve verzie sprievodných vokálov. V redukovanej verzii odstránil druhý prechod separácie časť vokálov. To môže odstrániť zvyšky hlavného hlasu, ale môže to odstrániť aj harmónie, ktoré si chceš ponechať. Porovnaj si ich pomocou zvukových tlačidiel; zvuková vlna sa prepína spolu s nimi.",
+    "waveformShowsBacking": "Zvuková vlna: sprievodné vokály",
+    "waveformShowsReduced": "Zvuková vlna: redukované sprievodné vokály"
   },
   "referrals": {
     "title": "Odporúčania",

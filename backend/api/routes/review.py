@@ -48,6 +48,11 @@ from backend.services.tracing import create_span, add_span_attribute, add_span_e
 from backend.services.auto_approval.instrumental import with_unified_recommendation
 from backend.services.encoding_service import get_encoding_service
 from backend.api.dependencies import require_admin, require_auth, require_review_auth
+from backend.utils.instrumental_stems import (
+    BACKING_VOCALS_KEY_BY_SELECTION,
+    REDUCED_BACKING,
+    STEM_KEY_BY_SELECTION,
+)
 from backend.utils.stems import vocals_stem_path as _vocals_stem_path
 from backend.services.auth_service import UserType
 from backend.config import get_settings
@@ -629,10 +634,7 @@ def _dev_audio_url(job_id: str, gcs_path: Optional[str], base_url: str = "") -> 
 # Maps the public instrumental option id to the stem key in job.file_urls["stems"].
 # Used both when building instrumental_options and when the byte-proxy endpoint
 # resolves an option id back to its GCS stem path (server-side, never client-supplied).
-_INSTRUMENTAL_OPTION_STEMS = {
-    "clean": "instrumental_clean",
-    "with_backing": "instrumental_with_backing",
-}
+_INSTRUMENTAL_OPTION_STEMS = STEM_KEY_BY_SELECTION
 
 
 def _instrumental_proxy_path(job_id: str, option_id: str) -> str:
@@ -684,6 +686,14 @@ async def _build_instrumental_options(job, request) -> List[Dict[str, Any]]:
             "label": "Instrumental with Backing Vocals",
             "description": "Includes harmonies and background vocals",
             "audio_url": _audio_url("with_backing", backing_url),
+        })
+    reduced_url = stems.get(STEM_KEY_BY_SELECTION[REDUCED_BACKING])
+    if reduced_url:
+        instrumental_options.append({
+            "id": REDUCED_BACKING,
+            "label": "Instrumental with Reduced Backing Vocals",
+            "description": "Some vocals removed by a second separation pass",
+            "audio_url": _audio_url(REDUCED_BACKING, reduced_url),
         })
     return instrumental_options
 
@@ -1342,7 +1352,7 @@ async def complete_review(
 
     This endpoint receives:
     - Updated correction data (lyrics corrections)
-    - instrumental_selection: "clean" or "with_backing" (REQUIRED)
+    - instrumental_selection: "clean", "with_backing" or "reduced_backing" (REQUIRED)
 
     After saving, triggers the render video worker which will use the
     pre-selected instrumental (no separate instrumental selection step).
@@ -1476,6 +1486,8 @@ def _save_review_completion(job_id: str, updated_data: Dict[str, Any]) -> str:
     valid_selections = ["clean", "with_backing"]
     # Allow "custom" for mute-region instrumentals or user-uploaded instrumentals
     stems = job.file_urls.get("stems", {}) if job.file_urls else {}
+    if stems.get(STEM_KEY_BY_SELECTION[REDUCED_BACKING]):
+        valid_selections.append(REDUCED_BACKING)
     if job.existing_instrumental_gcs_path or stems.get("custom_instrumental"):
         valid_selections.append("custom")
 
@@ -2521,6 +2533,8 @@ async def get_instrumental_analysis(
         'with_backing': backing_url,
         'original': job.input_media_gcs_path,
         'backing_vocals': backing_vocals_path,
+        REDUCED_BACKING: stems.get(STEM_KEY_BY_SELECTION[REDUCED_BACKING]),
+        'backing_vocals_reduced': stems.get(BACKING_VOCALS_KEY_BY_SELECTION[REDUCED_BACKING]),
     }
     audio_urls = {}
     if _dev_audio_proxy_enabled():
@@ -2558,6 +2572,7 @@ async def get_instrumental_analysis(
             "total_audible_duration_seconds": backing_analysis.get('total_audible_duration_seconds', 0),
             "audible_percentage": backing_analysis.get('audible_percentage', 0),
             "silence_threshold_db": backing_analysis.get('silence_threshold_db', -40),
+            "second_pass": backing_analysis.get('second_pass'),
         },
         "audio_urls": audio_urls,
         "has_original": bool(job.input_media_gcs_path),
@@ -2639,12 +2654,14 @@ async def get_vocals_peaks(
 async def get_waveform_data(
     job_id: str,
     num_points: int = 1000,
+    source: str = "with_backing",
     auth_info: Tuple[str, str] = Depends(require_review_auth)
 ):
     """
     Get waveform amplitude data for client-side rendering.
 
-    Returns amplitude values for drawing the waveform in the frontend.
+    Returns amplitude values for drawing the waveform in the frontend: the backing
+    vocals, or with ``source=reduced_backing`` what a second pass left of them.
     Served from a persistent GCS cache (precomputed by screens_worker before
     the job reaches review); a miss decodes off the event loop, bounded by
     ``_waveform_semaphore``.
@@ -2660,8 +2677,11 @@ async def get_waveform_data(
 
     # Get backing vocals path
     stems = job.file_urls.get('stems', {})
-    backing_vocals_path = stems.get('backing_vocals')
+    vocals_key = BACKING_VOCALS_KEY_BY_SELECTION.get(source)
+    backing_vocals_path = stems.get(vocals_key) if vocals_key else None
 
+    if not backing_vocals_path and source != "with_backing":
+        raise HTTPException(status_code=404, detail=t("en", "review.waveformNoAudio"))
     if not backing_vocals_path:
         # Fallback to input audio if no backing vocals
         backing_vocals_path = job.input_media_gcs_path

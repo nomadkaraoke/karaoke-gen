@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Előnézet háttere:",
       "backgroundPlain": "Fekete (gyorsabb)",
       "previewWithBackgroundNote": "Ez az előnézet a videód háttérképét használja, így az elkészítése kicsit tovább tart. Ez továbbra is egy alacsonyabb felbontású renderelés, amely a dalszöveg szinkronjának ellenőrzésére szolgál.",
-      "backgroundUnavailable": "Most nem sikerült elkészíteni az előnézetet a videós háttérrel. Válts a Fekete (gyorsabb) lehetőségre, hogy ellenőrizd a dalszöveg szinkronját."
+      "backgroundUnavailable": "Most nem sikerült elkészíteni az előnézetet a videós háttérrel. Válts a Fekete (gyorsabb) lehetőségre, hogy ellenőrizd a dalszöveg szinkronját.",
+      "audioInstrumentalPillReduced": "Instrumentális (csökkentett háttérvokál)",
+      "audioInstrumentalReduced": "Instrumentális + csökkentett háttérvokál",
+      "backingVersionFull": "Háttérvokál. Kattints a meghallgatásához.",
+      "backingVersionReduced": "Csökkentett háttérvokál. Kattints a meghallgatásához."
     },
     "gapNavigator": {
       "previousGap": "Előző hézag (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Sietsz? Akár most is továbbléphetsz a teljes instrumentális sáv ellenőrzésére.",
         "syncReferenceHelp": "Csak akkor pipáld be, ha biztos vagy benne, hogy a szavak időzítése végig pontos. A be nem jelölt számok ellenőrizetlennek minősülnek.",
         "syncReferenceLabel": "Admin: tökéletesen szinkronizálva (hozzáadás az időzítési referenciakészlethez)",
-        "syncReferenceNotesPlaceholder": "Jegyzetek (nem kötelező)"
+        "syncReferenceNotesPlaceholder": "Jegyzetek (nem kötelező)",
+        "twoBackingVersionsPrompt": "A háttérvokálnak két változata van. A csökkentett verzióban egy második szétválasztási lépés eltávolított némi énekhangot. Ez eltüntetheti a megmaradt vezető éneket, de olyan harmóniákat is törölhet, amelyeket meg szeretnél tartani. Hallgasd meg mindkettőt, és válaszd a neked tetszőt."
       },
       "searchLyrics": {
         "artist": "Előadó",
@@ -1612,7 +1617,9 @@
       "customFile": "Egyedi zenei alap fájl",
       "recommended": "Ajánlott",
       "veryFewVocals": "Nagyon kevés háttérvokál észlelve ({percentage}%)",
-      "significantVocals": "Jelentős háttérvokál ({percentage}%) — javíthatja a karaoke élményt"
+      "significantVocals": "Jelentős háttérvokál ({percentage}%) — javíthatja a karaoke élményt",
+      "reducedBackingDescription": "Egy második szétválasztási lépés eltávolított némi énekhangot",
+      "withReducedBackingVocals": "Csökkentett háttérvokállal"
     },
     "stemComparison": {
       "original": "Eredeti",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Tiszta zenei alap",
       "instrumentalPlusBacking": "Zenei alap + Háttér",
       "custom": "Egyedi",
-      "uploaded": "Feltöltve"
+      "uploaded": "Feltöltve",
+      "instrumentalPlusReducedBacking": "Instrumentális + csökkentett háttérvokál",
+      "reducedBackingOnly": "Csak csökkentett háttérvokál"
     },
     "customUpload": {
       "uploading": "Feltöltés...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Ez a fájl {uploaded} hosszú, de a dal hossza {expected}. Az instrumentális sávnak ugyanolyan hosszúnak kell lennie (legfeljebb fél másodperces eltéréssel), hogy a dalszöveg szinkronban maradjon.",
     "uploadFinalizing": "Az instrumentális sáv ellenőrzése és konvertálása...",
-    "uploadSucceeded": "{filename} feltöltve. Mostantól ez van kiválasztva instrumentális sávként."
+    "uploadSucceeded": "{filename} feltöltve. Mostantól ez van kiválasztva instrumentális sávként.",
+    "twoVersions": "A háttérvokálnak két változata van. A csökkentett verzióban egy második szétválasztási lépés eltávolított némi énekhangot. Ez eltüntetheti a megmaradt vezető éneket, de olyan harmóniákat is törölhet, amelyeket meg szeretnél tartani. Hasonlítsd össze őket a hanggombokkal; a hullámforma ezekkel együtt vált.",
+    "waveformShowsBacking": "Hullámforma: háttérvokál",
+    "waveformShowsReduced": "Hullámforma: csökkentett háttérvokál"
   },
   "referrals": {
     "title": "Ajánlások",

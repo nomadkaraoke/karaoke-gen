@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Optional, Dict, Any, List
 from pathlib import Path
 
+from backend.utils.instrumental_stems import local_suffix_for_selection
 from backend.models.job import JobStatus
 from backend.services.job_manager import JobManager
 from backend.services.storage_service import StorageService
@@ -1282,7 +1283,7 @@ def create_orchestrator_config_from_job(
     elif instrumental_selection == 'custom':
         instrumental_path = os.path.join(temp_dir, f"{base_name} (Instrumental Custom).flac")
     else:
-        instrumental_suffix = "Clean" if instrumental_selection == 'clean' else "Backing"
+        instrumental_suffix = local_suffix_for_selection(instrumental_selection)
         instrumental_path = os.path.join(temp_dir, f"{base_name} (Instrumental {instrumental_suffix}).flac")
 
     # Get effective distribution settings (applies private track overrides if is_private=True)

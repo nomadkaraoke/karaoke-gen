@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Latar belakang pratinjau:",
       "backgroundPlain": "Hitam (lebih cepat)",
       "previewWithBackgroundNote": "Pratinjau ini menggunakan gambar latar belakang video Anda, jadi proses pembuatannya memerlukan waktu sedikit lebih lama. Pratinjau ini tetap merupakan render beresolusi lebih rendah untuk memeriksa sinkronisasi lirik Anda.",
-      "backgroundUnavailable": "Saat ini pratinjau dengan latar belakang video tidak dapat dibuat. Beralihlah ke Hitam (lebih cepat) untuk memeriksa sinkronisasi lirik Anda."
+      "backgroundUnavailable": "Saat ini pratinjau dengan latar belakang video tidak dapat dibuat. Beralihlah ke Hitam (lebih cepat) untuk memeriksa sinkronisasi lirik Anda.",
+      "audioInstrumentalPillReduced": "Instrumental (vokal latar dikurangi)",
+      "audioInstrumentalReduced": "Instrumental + vokal latar yang dikurangi",
+      "backingVersionFull": "Vokal latar. Klik untuk mendengarkan.",
+      "backingVersionReduced": "Vokal latar yang dikurangi. Klik untuk mendengarkan."
     },
     "gapNavigator": {
       "previousGap": "Celah sebelumnya (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Sedang terburu-buru? Anda bisa langsung lanjut ke peninjauan instrumental lengkap sekarang.",
         "syncReferenceHelp": "Centang hanya jika Anda yakin pengaturan waktu kata sudah tepat dari awal hingga akhir. Trek yang tidak dicentang akan dianggap belum diverifikasi.",
         "syncReferenceLabel": "Admin: tersinkronisasi sempurna (tambahkan ke kumpulan referensi pengaturan waktu)",
-        "syncReferenceNotesPlaceholder": "Catatan (opsional)"
+        "syncReferenceNotesPlaceholder": "Catatan (opsional)",
+        "twoBackingVersionsPrompt": "Tersedia dua versi vokal latar. Pada versi yang dikurangi, proses pemisahan kedua menghapus sebagian vokal. Ini bisa membersihkan sisa vokal utama, tetapi juga bisa menghilangkan harmoni yang ingin Anda pertahankan. Dengarkan keduanya dan pilih versi yang paling Anda sukai."
       },
       "searchLyrics": {
         "artist": "Artis",
@@ -1612,7 +1617,9 @@
       "customFile": "File instrumental kustom",
       "recommended": "Direkomendasikan",
       "veryFewVocals": "Sangat sedikit vokal latar yang terdeteksi ({percentage}%)",
-      "significantVocals": "Vokal latar yang signifikan ({percentage}%) — dapat meningkatkan pengalaman karaoke"
+      "significantVocals": "Vokal latar yang signifikan ({percentage}%) — dapat meningkatkan pengalaman karaoke",
+      "reducedBackingDescription": "Sebagian vokal dihapus lewat proses pemisahan kedua",
+      "withReducedBackingVocals": "Dengan Vokal Latar yang Dikurangi"
     },
     "stemComparison": {
       "original": "Asli",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Instrumental Murni",
       "instrumentalPlusBacking": "Instrumental + Latar",
       "custom": "Kustom",
-      "uploaded": "Diunggah"
+      "uploaded": "Diunggah",
+      "instrumentalPlusReducedBacking": "Instrumental + Vokal Latar yang Dikurangi",
+      "reducedBackingOnly": "Hanya Vokal Latar yang Dikurangi"
     },
     "customUpload": {
       "uploading": "Mengunggah...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "File ini berdurasi {uploaded}, tetapi lagunya berdurasi {expected}. File instrumental Anda harus berdurasi sama (dengan toleransi setengah detik) agar lirik tetap sinkron.",
     "uploadFinalizing": "Memeriksa dan mengonversi instrumental Anda...",
-    "uploadSucceeded": "Berhasil mengunggah {filename}. File ini sekarang dipilih sebagai instrumental Anda."
+    "uploadSucceeded": "Berhasil mengunggah {filename}. File ini sekarang dipilih sebagai instrumental Anda.",
+    "twoVersions": "Tersedia dua versi vokal latar. Pada versi yang dikurangi, proses pemisahan kedua menghapus sebagian vokal. Ini bisa membersihkan sisa vokal utama, tetapi juga bisa menghilangkan harmoni yang ingin Anda pertahankan. Bandingkan keduanya menggunakan tombol audio; bentuk gelombang (waveform) akan berganti mengikuti pilihan Anda.",
+    "waveformShowsBacking": "Waveform: vokal latar",
+    "waveformShowsReduced": "Waveform: vokal latar yang dikurangi"
   },
   "referrals": {
     "title": "Referensi",

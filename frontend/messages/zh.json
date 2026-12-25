@@ -1118,7 +1118,11 @@
       "backgroundLabel": "预览背景：",
       "backgroundPlain": "纯黑（速度更快）",
       "previewWithBackgroundNote": "此预览使用了您视频的背景图片，因此生成时间会稍长一些。该渲染仍为低分辨率版本，仅用于检查歌词同步情况。",
-      "backgroundUnavailable": "目前无法使用视频背景生成预览。切换到纯黑背景（速度更快）即可检查歌词同步效果。"
+      "backgroundUnavailable": "目前无法使用视频背景生成预览。切换到纯黑背景（速度更快）即可检查歌词同步效果。",
+      "audioInstrumentalPillReduced": "伴奏（弱化伴唱）",
+      "audioInstrumentalReduced": "纯伴奏 + 弱化伴唱",
+      "backingVersionFull": "伴唱。点击试听。",
+      "backingVersionReduced": "弱化伴唱。点击试听。"
     },
     "gapNavigator": {
       "previousGap": "上一个未匹配片段 (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "赶时间？您现在也可以直接前往完整伴奏审核。",
         "syncReferenceHelp": "仅在您确信整首歌曲的字词时间轴完全正确时勾选。未勾选的曲目将被视为未验证。",
         "syncReferenceLabel": "管理员：已完美同步（添加到时间轴参考集）",
-        "syncReferenceNotesPlaceholder": "备注（选填）"
+        "syncReferenceNotesPlaceholder": "备注（选填）",
+        "twoBackingVersionsPrompt": "伴唱共有两个版本。在弱化版本中，通过二次分离滤除了一部分人声。这可以消除残留的主唱人声，但也可能会误删您想保留的和声。建议您都试听一下，然后选择满意的版本。"
       },
       "searchLyrics": {
         "artist": "歌手",
@@ -1612,7 +1617,9 @@
       "customFile": "自定义伴奏文件",
       "recommended": "推荐",
       "veryFewVocals": "检测到极少背景和声 ({percentage}%)",
-      "significantVocals": "大量背景和声 ({percentage}%) — 可能会增强卡拉OK体验"
+      "significantVocals": "大量背景和声 ({percentage}%) — 可能会增强卡拉OK体验",
+      "reducedBackingDescription": "经二次分离滤除部分人声",
+      "withReducedBackingVocals": "含弱化伴唱"
     },
     "stemComparison": {
       "original": "原版",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "纯伴奏",
       "instrumentalPlusBacking": "伴奏 + 背景和声",
       "custom": "自定义",
-      "uploaded": "已上传"
+      "uploaded": "已上传",
+      "instrumentalPlusReducedBacking": "纯伴奏 + 弱化伴唱",
+      "reducedBackingOnly": "仅弱化伴唱"
     },
     "customUpload": {
       "uploading": "上传中...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "该文件时长为 {uploaded}，但歌曲时长为 {expected}。伴奏时长需要与歌曲一致（误差在半秒以内），以确保歌词同步。",
     "uploadFinalizing": "正在检查并转换您的伴奏...",
-    "uploadSucceeded": "已上传 {filename}，现已设为您的伴奏。"
+    "uploadSucceeded": "已上传 {filename}，现已设为您的伴奏。",
+    "twoVersions": "伴唱共有两个版本。在弱化版本中，通过二次分离滤除了一部分人声。这可以消除残留的主唱人声，但也可能会误删您想保留的和声。您可以使用音频按钮进行对比试听；波形图也会随之切换。",
+    "waveformShowsBacking": "波形图：伴唱",
+    "waveformShowsReduced": "波形图：弱化伴唱"
   },
   "referrals": {
     "title": "推荐",

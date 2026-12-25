@@ -626,6 +626,29 @@ def _upload_screens_sync(
                 logger.info(f"Job {job_id}: Uploaded {screen} screen image ({ext})")
 
 
+def _reduced_backing_segments(analysis_service, reduced_path, job_id: str) -> dict:
+    """Audible segments of the reduced backing stem, for its waveform in the review UI.
+    Best-effort: without them the waveform just isn't highlighted."""
+    if not reduced_path:
+        return {}
+    try:
+        reduced = analysis_service.analyze_backing_vocals(reduced_path, job_id)
+    except Exception as e:
+        logger.warning(f"Job {job_id}: reduced backing vocals analysis failed (non-fatal): {e}")
+        return {}
+    return {
+        'audible_percentage': reduced.audible_percentage,
+        'audible_segments': [
+            {
+                'start_seconds': seg.start_seconds,
+                'end_seconds': seg.end_seconds,
+                'duration_seconds': seg.duration_seconds,
+            }
+            for seg in reduced.audible_segments
+        ],
+    }
+
+
 async def _analyze_backing_vocals(
     job_id: str,
     job_manager: JobManager,
@@ -727,6 +750,14 @@ async def _analyze_backing_vocals(
         }
         if stem_comparison is not None:
             analysis_data['stem_comparison'] = stem_comparison
+        # What the second pass over this stem removed (audio_worker); the scorer sends
+        # the job to a human when the two versions differ.
+        second_pass = (job.state_data or {}).get('second_pass')
+        if second_pass:
+            analysis_data['second_pass'] = dict(second_pass)
+            analysis_data['second_pass'].update(
+                _reduced_backing_segments(analysis_service, stems.get('backing_vocals_reduced'), job_id)
+            )
         # One recommendation everywhere: the 3-stem scorer's confident verdict
         # overrides the analyzer heuristic (kept as heuristic_recommended_selection).
         from backend.services.auto_approval.instrumental import with_unified_recommendation

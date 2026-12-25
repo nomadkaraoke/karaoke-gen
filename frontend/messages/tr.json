@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Ön izleme arka planı:",
       "backgroundPlain": "Siyah (daha hızlı)",
       "previewWithBackgroundNote": "Bu ön izleme videonun arka plan görselini kullandığından hazırlanması biraz daha uzun sürer. Şarkı sözü senkronizasyonunu kontrol edebilmen için yine de daha düşük çözünürlüklü bir ön işlemedir.",
-      "backgroundUnavailable": "Video arka planlı önizleme şu anda oluşturulamadı. Şarkı sözü senkronizasyonunu kontrol etmek için Siyah (daha hızlı) seçeneğine geçebilirsin."
+      "backgroundUnavailable": "Video arka planlı önizleme şu anda oluşturulamadı. Şarkı sözü senkronizasyonunu kontrol etmek için Siyah (daha hızlı) seçeneğine geçebilirsin.",
+      "audioInstrumentalPillReduced": "Enstrümantal (azaltılmış geri vokal)",
+      "audioInstrumentalReduced": "Enstrümantal + azaltılmış geri vokal",
+      "backingVersionFull": "Geri vokaller. Dinlemek için tıkla.",
+      "backingVersionReduced": "Azaltılmış geri vokaller. Dinlemek için tıkla."
     },
     "gapNavigator": {
       "previousGap": "Önceki boşluk (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Acelen mi var? Beklemek yerine şimdi tam enstrümantal incelemesine devam edebilirsin.",
         "syncReferenceHelp": "Yalnızca kelime zamanlamasının baştan sona doğru olduğundan eminsen işaretle. İşaretlenmemiş parçalar doğrulanmamış kabul edilir.",
         "syncReferenceLabel": "Yönetici: kusursuz senkronize edildi (zamanlama referans kümesine ekle)",
-        "syncReferenceNotesPlaceholder": "Notlar (isteğe bağlı)"
+        "syncReferenceNotesPlaceholder": "Notlar (isteğe bağlı)",
+        "twoBackingVersionsPrompt": "Geri vokallerin iki versiyonu var. Azaltılmış versiyonda, ikinci bir ayrıştırma taraması bazı vokalleri çıkardı. Bu, geriye kalan ana vokali ortadan kaldırabilir ancak saklamak istediğin armonileri de silebilir. İkisini de dinleyip tercih ettiğini seçebilirsin."
       },
       "searchLyrics": {
         "artist": "Sanatçı",
@@ -1612,7 +1617,9 @@
       "customFile": "Özel enstrümantal dosya",
       "recommended": "Önerilen",
       "veryFewVocals": "Çok az arka plan vokali algılandı (%{percentage})",
-      "significantVocals": "Önemli arka plan vokalleri (%{percentage}) — karaoke deneyimini geliştirebilir"
+      "significantVocals": "Önemli arka plan vokalleri (%{percentage}) — karaoke deneyimini geliştirebilir",
+      "reducedBackingDescription": "İkinci bir tarama ile bazı vokaller çıkarıldı",
+      "withReducedBackingVocals": "Azaltılmış Geri Vokallerle"
     },
     "stemComparison": {
       "original": "Orijinal",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Saf Enstrümantal",
       "instrumentalPlusBacking": "Enstrümantal + Arka Plan",
       "custom": "Özel",
-      "uploaded": "Yüklendi"
+      "uploaded": "Yüklendi",
+      "instrumentalPlusReducedBacking": "Enstrümantal + Azaltılmış Geri Vokal",
+      "reducedBackingOnly": "Yalnızca Azaltılmış Geri Vokal"
     },
     "customUpload": {
       "uploading": "Yükleniyor...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Bu dosya {uploaded} uzunluğunda ama şarkı {expected}. Şarkı sözlerinin senkronize kalması için enstrümantal dosyanın (en fazla yarım saniye farkla) aynı uzunlukta olması gerekir.",
     "uploadFinalizing": "Enstrümantal dosyan kontrol ediliyor ve dönüştürülüyor...",
-    "uploadSucceeded": "{filename} yüklendi. Artık enstrümantal parçan olarak seçildi."
+    "uploadSucceeded": "{filename} yüklendi. Artık enstrümantal parçan olarak seçildi.",
+    "twoVersions": "Geri vokallerin iki versiyonu var. Azaltılmış versiyonda, ikinci bir ayrıştırma taraması bazı vokalleri çıkardı. Bu, geriye kalan ana vokali ortadan kaldırabilir ancak saklamak istediğin armonileri de silebilir. Bunları ses butonlarıyla karşılaştırabilirsin; dalga biçimi de bunlarla birlikte değişir.",
+    "waveformShowsBacking": "Dalga biçimi: geri vokaller",
+    "waveformShowsReduced": "Dalga biçimi: azaltılmış geri vokaller"
   },
   "referrals": {
     "title": "Referanslar",

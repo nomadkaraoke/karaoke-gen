@@ -47,6 +47,12 @@ from backend.services.admin_rerender_service import (
 )
 from backend.services.regenerate_service import active_regenerate
 from backend.utils.existing_instrumental import resolve_existing_instrumental
+from backend.utils.instrumental_stems import (
+    REDUCED_BACKING,
+    VALID_SELECTIONS,
+    local_suffix_for_selection,
+    stem_key_for_selection,
+)
 from backend.services.job_health_service import selected_stem_pending, validate_worker_can_run
 from backend.services.rclone_service import get_rclone_service
 from backend.services.youtube_service import get_youtube_service
@@ -1039,7 +1045,7 @@ async def generate_video_legacy(job_id: str) -> bool:
                 instrumental_source = "user-provided"
             else:
                 # Use AI-separated instrumental
-                instrumental_suffix = "Clean" if instrumental_selection == 'clean' else "Backing"
+                instrumental_suffix = local_suffix_for_selection(instrumental_selection)
                 instrumental_file = os.path.join(temp_dir, f"{base_name} (Instrumental {instrumental_suffix}).flac")
                 instrumental_source = instrumental_selection
             
@@ -1666,7 +1672,7 @@ def _validate_prerequisites(job) -> bool:
         return False
     
     # 'custom' is valid when user provided existing_instrumental
-    if instrumental_selection not in ['clean', 'with_backing', 'custom']:
+    if instrumental_selection not in VALID_SELECTIONS:
         logger.error(f"Job {job.job_id}: Invalid instrumental selection: {instrumental_selection}")
         return False
     
@@ -1695,7 +1701,7 @@ def _validate_prerequisites(job) -> bool:
         return True  # Other stem checks not needed for custom instrumental
     
     stems = job.file_urls.get('stems', {})
-    instrumental_key = 'instrumental_clean' if instrumental_selection == 'clean' else 'instrumental_with_backing'
+    instrumental_key = stem_key_for_selection(instrumental_selection)
     if not stems.get(instrumental_key):
         logger.error(f"Job {job.job_id}: Missing instrumental: {instrumental_key}")
         return False
@@ -1777,9 +1783,9 @@ async def _setup_working_directory(
         log_progress("Downloaded custom instrumental")
     else:
         # Use AI-separated instrumental based on selection
-        instrumental_key = 'instrumental_clean' if instrumental_selection == 'clean' else 'instrumental_with_backing'
+        instrumental_key = stem_key_for_selection(instrumental_selection)
         instrumental_url = job.file_urls['stems'][instrumental_key]
-        instrumental_suffix = "Clean" if instrumental_selection == 'clean' else "Backing"
+        instrumental_suffix = local_suffix_for_selection(instrumental_selection)
         instrumental_path = os.path.join(temp_dir, f"{base_name} (Instrumental {instrumental_suffix}).flac")
         log_progress(f"Downloading {instrumental_selection} instrumental audio...")
         storage.download_file(instrumental_url, instrumental_path)
@@ -1873,6 +1879,7 @@ async def _prepare_distribution_directory(
     simplified_instrumental_patterns = [
         f"{base_name} (Instrumental Clean).flac",
         f"{base_name} (Instrumental Backing).flac",
+        f"{base_name} (Instrumental Reduced Backing).flac",
     ]
     for pattern in simplified_instrumental_patterns:
         simplified_path = os.path.join(temp_dir, pattern)
@@ -1905,6 +1912,16 @@ async def _prepare_distribution_directory(
         # Also copy to root level for distribution
         root_path = os.path.join(temp_dir, f"{base_name} (Instrumental +BV {backing_model}).flac")
         shutil.copy2(dest_path, root_path)
+
+    # Reduced backing vocals (second pass): delivered only when the reviewer chose them
+    if (
+        (job.state_data or {}).get('instrumental_selection') == REDUCED_BACKING
+        and stems.get('instrumental_reduced_backing')
+    ):
+        dest_path = os.path.join(stems_dir, f"{base_name} (Instrumental +BV Reduced).flac")
+        storage.download_file(stems['instrumental_reduced_backing'], dest_path)
+        shutil.copy2(dest_path, os.path.join(temp_dir, os.path.basename(dest_path)))
+        log_progress("Downloaded instrumental with reduced backing vocals to stems/")
 
     # Lead vocals (from backing_vocals_model)
     if stems.get('lead_vocals'):

@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Plano de fundo da prévia:",
       "backgroundPlain": "Preto (mais rápido)",
       "previewWithBackgroundNote": "Esta prévia usa a imagem de fundo do seu vídeo, então leva um pouco mais de tempo para ser criada. Ela ainda é uma renderização em menor resolução para você conferir a sincronização da letra.",
-      "backgroundUnavailable": "Não foi possível gerar a prévia com o vídeo de fundo no momento. Mude para Preto (mais rápido) para verificar a sincronização da sua letra."
+      "backgroundUnavailable": "Não foi possível gerar a prévia com o vídeo de fundo no momento. Mude para Preto (mais rápido) para verificar a sincronização da sua letra.",
+      "audioInstrumentalPillReduced": "Instrumental (vocais de apoio reduzidos)",
+      "audioInstrumentalReduced": "Instrumental + vocais de apoio reduzidos",
+      "backingVersionFull": "Vocais de apoio. Clique para ouvir.",
+      "backingVersionReduced": "Vocais de apoio reduzidos. Clique para ouvir."
     },
     "gapNavigator": {
       "previousGap": "Lacuna anterior (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Com pressa? Você pode continuar para a revisão completa do instrumental agora, se preferir.",
         "syncReferenceHelp": "Marque apenas se você tiver certeza de que a sincronização das palavras está correta do início ao fim. Faixas desmarcadas são tratadas como não verificadas.",
         "syncReferenceLabel": "Admin: perfeitamente sincronizada (adicionar ao conjunto de referência de sincronização)",
-        "syncReferenceNotesPlaceholder": "Anotações (opcional)"
+        "syncReferenceNotesPlaceholder": "Anotações (opcional)",
+        "twoBackingVersionsPrompt": "Existem duas versões dos vocais de apoio. Na versão reduzida, uma segunda etapa de separação removeu alguns vocais. Isso pode eliminar resquícios da voz principal, mas também pode remover harmonias que você queira manter. Ouça as duas e escolha a que preferir."
       },
       "searchLyrics": {
         "artist": "Artista",
@@ -1612,7 +1617,9 @@
       "customFile": "Arquivo instrumental personalizado",
       "recommended": "Recomendado",
       "veryFewVocals": "Muito poucos vocais de apoio detectados ({percentage}%)",
-      "significantVocals": "Vocais de apoio significativos ({percentage}%) — podem melhorar a experiência do karaokê"
+      "significantVocals": "Vocais de apoio significativos ({percentage}%) — podem melhorar a experiência do karaokê",
+      "reducedBackingDescription": "Alguns vocais foram removidos em uma segunda etapa",
+      "withReducedBackingVocals": "Com vocais de apoio reduzidos"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Instrumental Puro",
       "instrumentalPlusBacking": "Instrumental + Apoio",
       "custom": "Personalizado",
-      "uploaded": "Enviado"
+      "uploaded": "Enviado",
+      "instrumentalPlusReducedBacking": "Instrumental + Vocais de apoio reduzidos",
+      "reducedBackingOnly": "Apenas vocais de apoio reduzidos"
     },
     "customUpload": {
       "uploading": "Enviando...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Este arquivo tem {uploaded} de duração, mas a música tem {expected}. Seu instrumental precisa ter a mesma duração (com diferença de até meio segundo) para que a letra continue sincronizada.",
     "uploadFinalizing": "Verificando e convertendo seu instrumental...",
-    "uploadSucceeded": "Upload de {filename} concluído. Agora ele está selecionado como seu instrumental."
+    "uploadSucceeded": "Upload de {filename} concluído. Agora ele está selecionado como seu instrumental.",
+    "twoVersions": "Existem duas versões dos vocais de apoio. Na versão reduzida, uma segunda etapa de separação removeu alguns vocais. Isso pode eliminar resquícios da voz principal, mas também pode remover harmonias que você queira manter. Compare-as usando os botões de áudio; a forma de onda muda junto com eles.",
+    "waveformShowsBacking": "Forma de onda: vocais de apoio",
+    "waveformShowsReduced": "Forma de onda: vocais de apoio reduzidos"
   },
   "referrals": {
     "title": "Indicações",

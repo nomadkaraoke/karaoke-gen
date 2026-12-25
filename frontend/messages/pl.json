@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Tło podglądu:",
       "backgroundPlain": "Czarne (szybciej)",
       "previewWithBackgroundNote": "Ten podgląd używa obrazu tła Twojego wideo, więc jego przygotowanie zajmuje trochę więcej czasu. To wciąż wersja w niższej rozdzielczości, służąca do sprawdzenia synchronizacji tekstu.",
-      "backgroundUnavailable": "Nie udało się teraz utworzyć podglądu z tłem wideo. Przełącz na czarne tło (szybsze), aby sprawdzić synchronizację tekstu."
+      "backgroundUnavailable": "Nie udało się teraz utworzyć podglądu z tłem wideo. Przełącz na czarne tło (szybsze), aby sprawdzić synchronizację tekstu.",
+      "audioInstrumentalPillReduced": "Wersja instrumentalna (ograniczone chórki)",
+      "audioInstrumentalReduced": "Wersja instrumentalna + ograniczone chórki",
+      "backingVersionFull": "Chórki. Kliknij, aby ich posłuchać.",
+      "backingVersionReduced": "Ograniczone chórki. Kliknij, aby ich posłuchać."
     },
     "gapNavigator": {
       "previousGap": "Poprzednia luka (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Śpieszysz się? Zamiast tego możesz przejść teraz do pełnego przeglądu wersji instrumentalnej.",
         "syncReferenceHelp": "Zaznacz tylko wtedy, gdy masz pewność, że synchronizacja słów jest prawidłowa w całym utworze. Niezaznaczone utwory są traktowane jako niezweryfikowane.",
         "syncReferenceLabel": "Admin: idealnie zsynchronizowane (dodaj do referencyjnego zbioru synchronizacji)",
-        "syncReferenceNotesPlaceholder": "Notatki (opcjonalnie)"
+        "syncReferenceNotesPlaceholder": "Notatki (opcjonalnie)",
+        "twoBackingVersionsPrompt": "Dostępne są dwie wersje chórków. W wersji ograniczonej drugi etap separacji usunął część wokali. Może to pomóc usunąć pozostałości głównego wokalu, ale może też wyciąć harmonie, które wolisz zachować. Posłuchaj obu wersji i wybierz tę, którą wolisz."
       },
       "searchLyrics": {
         "artist": "Wykonawca",
@@ -1612,7 +1617,9 @@
       "customFile": "Niestandardowy plik instrumentalny",
       "recommended": "Zalecane",
       "veryFewVocals": "Wykryto bardzo mało chórków ({percentage}%)",
-      "significantVocals": "Znaczne chórki ({percentage}%) — mogą poprawić wrażenia z karaoke"
+      "significantVocals": "Znaczne chórki ({percentage}%) — mogą poprawić wrażenia z karaoke",
+      "reducedBackingDescription": "Część wokali usunięta w drugim przejściu",
+      "withReducedBackingVocals": "Z ograniczonymi chórkami"
     },
     "stemComparison": {
       "original": "Oryginał",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Czysty podkład",
       "instrumentalPlusBacking": "Podkład + Chórki",
       "custom": "Niestandardowy",
-      "uploaded": "Przesłany"
+      "uploaded": "Przesłany",
+      "instrumentalPlusReducedBacking": "Wersja instrumentalna + ograniczone chórki",
+      "reducedBackingOnly": "Tylko ograniczone chórki"
     },
     "customUpload": {
       "uploading": "Przesyłanie...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Ten plik trwa {uploaded}, ale utwór ma {expected}. Twój podkład musi mieć tę samą długość (z dokładnością do pół sekundy), aby tekst pozostał zsynchronizowany.",
     "uploadFinalizing": "Sprawdzanie i konwertowanie podkładu...",
-    "uploadSucceeded": "Przesłano {filename}. Plik został wybrany jako Twój podkład."
+    "uploadSucceeded": "Przesłano {filename}. Plik został wybrany jako Twój podkład.",
+    "twoVersions": "Dostępne są dwie wersje chórków. W wersji ograniczonej drugi etap separacji usunął część wokali. Może to pomóc usunąć pozostałości głównego wokalu, ale może też wyciąć harmonie, które wolisz zachować. Porównaj je za pomocą przycisków audio – widok fali przełącza się razem z nimi.",
+    "waveformShowsBacking": "Przebieg fali: chórki",
+    "waveformShowsReduced": "Przebieg fali: ograniczone chórki"
   },
   "referrals": {
     "title": "Polecenia",

@@ -234,7 +234,7 @@ export interface VocalGapsResult {
 
 /** Instrumental option from the combined review endpoint */
 export interface InstrumentalOption {
-  id: string // "clean" | "with_backing"
+  id: string // "clean" | "with_backing" | "reduced_backing"
   label: string
   audio_url: string | null
 }

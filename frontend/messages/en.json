@@ -1134,7 +1134,11 @@
       "loadingAudio": "Loading: {stem}…",
       "stopAudio": "Stop audio",
       "backingVocalsWaveformKept": "Backing vocals kept in the instrumental — click to hear them.",
-      "backingVocalsWaveformRemoved": "Backing vocals that the clean instrumental removes — click to hear what you'd be leaving out."
+      "backingVocalsWaveformRemoved": "Backing vocals that the clean instrumental removes — click to hear what you'd be leaving out.",
+      "audioInstrumentalReduced": "Instrumental + reduced backing vocals",
+      "audioInstrumentalPillReduced": "Instrumental (reduced backing vocals)",
+      "backingVersionFull": "Backing vocals. Click to hear them.",
+      "backingVersionReduced": "Reduced backing vocals. Click to hear them."
     },
     "gapNavigator": {
       "previousGap": "Previous gap (P)",
@@ -1357,7 +1361,8 @@
         "stemsWaitingProceed": "In a hurry? You can continue to the full instrumental review now instead.",
         "syncReferenceLabel": "Admin: perfectly synced (add to the timing reference set)",
         "syncReferenceHelp": "Tick only if you're confident the word timing is right throughout. Unticked tracks are treated as unverified.",
-        "syncReferenceNotesPlaceholder": "Notes (optional)"
+        "syncReferenceNotesPlaceholder": "Notes (optional)",
+        "twoBackingVersionsPrompt": "There are two versions of the backing vocals. In the reduced version, a second separation pass took some vocals out. That can remove a leftover lead voice, but it can also remove harmonies you want to keep. Listen to both and choose the one you prefer."
       },
       "searchLyrics": {
         "artist": "Artist",
@@ -1628,7 +1633,9 @@
       "customFile": "Custom instrumental file",
       "recommended": "Recommended",
       "veryFewVocals": "Very few backing vocals detected ({percentage}%)",
-      "significantVocals": "Significant backing vocals ({percentage}%) — may enhance the karaoke experience"
+      "significantVocals": "Significant backing vocals ({percentage}%) — may enhance the karaoke experience",
+      "withReducedBackingVocals": "With Reduced Backing Vocals",
+      "reducedBackingDescription": "Some vocals taken out by a second pass"
     },
     "stemComparison": {
       "original": "Original",
@@ -1636,7 +1643,9 @@
       "pureInstrumental": "Pure Instrumental",
       "instrumentalPlusBacking": "Instrumental + Backing",
       "custom": "Custom",
-      "uploaded": "Uploaded"
+      "uploaded": "Uploaded",
+      "reducedBackingOnly": "Reduced Backing Only",
+      "instrumentalPlusReducedBacking": "Instrumental + Reduced Backing"
     },
     "customUpload": {
       "uploading": "Uploading...",
@@ -1655,7 +1664,10 @@
     },
     "uploadFinalizing": "Checking and converting your instrumental...",
     "uploadSucceeded": "Uploaded {filename}. It is now selected as your instrumental.",
-    "uploadDurationMismatch": "This file is {uploaded} long but the song is {expected}. Your instrumental needs to be the same length (within half a second) so the lyrics stay in sync."
+    "uploadDurationMismatch": "This file is {uploaded} long but the song is {expected}. Your instrumental needs to be the same length (within half a second) so the lyrics stay in sync.",
+    "waveformShowsBacking": "Waveform: backing vocals",
+    "waveformShowsReduced": "Waveform: reduced backing vocals",
+    "twoVersions": "There are two versions of the backing vocals. In the reduced version, a second separation pass took some vocals out. That can remove a leftover lead voice, but it can also remove harmonies you want to keep. Compare them with the audio buttons; the waveform switches with them."
   },
   "referrals": {
     "title": "Referrals",

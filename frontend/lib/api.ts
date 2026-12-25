@@ -236,7 +236,15 @@ export interface BackingVocalAnalysis {
   audible_segments: AudibleSegment[];
   audible_percentage: number;
   recommended_selection: 'clean' | 'with_backing';
+  /** Second separation pass over the backing vocals. The segments describe the reduced version. */
+  second_pass?: {
+    audible_segments?: AudibleSegment[];
+    audible_percentage?: number;
+  } | null;
 }
+
+/** Which version of the backing vocals: the first pass, or what a second pass left of it. */
+export type BackingSource = 'with_backing' | 'reduced_backing';
 
 export interface InstrumentalAnalysis {
   job_id?: string;
@@ -248,6 +256,9 @@ export interface InstrumentalAnalysis {
     clean?: string;
     with_backing?: string;
     backing_vocals?: string;
+    /** Present only when a second separation pass changed the backing vocals. */
+    reduced_backing?: string;
+    backing_vocals_reduced?: string;
     original?: string;
     custom?: string;
     uploaded?: string;
@@ -328,7 +339,7 @@ export interface AudioEditResponse {
 // 'auto' (C1 per-screen skip): the client skipped the instrumental screen because
 // the backing decision was confidently auto-resolved; the backend resolves 'auto'
 // to a concrete selection from the stored verdict.
-export type InstrumentalSelectionType = 'clean' | 'with_backing' | 'custom' | 'uploaded' | 'original' | 'auto';
+export type InstrumentalSelectionType = 'clean' | 'with_backing' | 'reduced_backing' | 'custom' | 'uploaded' | 'original' | 'auto';
 
 export interface DownloadUrlsResponse {
   job_id: string;
@@ -1569,11 +1580,11 @@ export const api = {
   /**
    * Create a custom instrumental with mute regions
    */
-  async createCustomInstrumental(jobId: string, muteRegions: MuteRegion[]): Promise<{ status: string; message: string; audio_url?: string }> {
+  async createCustomInstrumental(jobId: string, muteRegions: MuteRegion[], backingSource: BackingSource = 'with_backing'): Promise<{ status: string; message: string; audio_url?: string }> {
     const response = await apiFetch(`${API_BASE_URL}/api/jobs/${jobId}/create-custom-instrumental`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ mute_regions: muteRegions }),
+      body: JSON.stringify({ mute_regions: muteRegions, backing_source: backingSource }),
     });
     return handleResponse(response);
   },
@@ -4468,7 +4479,7 @@ export interface LyricsReviewApiClient {
     message?: string
   }>
   getPreviewVideoUrl: (hash: string) => string
-  getWaveformData: (numPoints?: number) => Promise<WaveformData>
+  getWaveformData: (numPoints?: number, source?: BackingSource) => Promise<WaveformData>
   refreshInstrumentalUrls: () => Promise<InstrumentalOption[]>
   getInstrumentalState?: () => Promise<InstrumentalState>
   completeReview: () => Promise<{ status: string; job_status: string; message: string }>
@@ -4691,9 +4702,9 @@ export function createLyricsReviewApiClient(jobId: string): LyricsReviewApiClien
     /**
      * Get waveform amplitude data (backing-vocals stem) for client-side rendering.
      */
-    async getWaveformData(numPoints: number = 1000): Promise<WaveformData> {
+    async getWaveformData(numPoints: number = 1000, source: BackingSource = 'with_backing'): Promise<WaveformData> {
       const response = await apiFetch(
-        `${API_BASE_URL}/api/review/${jobId}/waveform-data?num_points=${numPoints}`,
+        `${API_BASE_URL}/api/review/${jobId}/waveform-data?num_points=${numPoints}&source=${source}`,
         { headers: getAuthHeaders() }
       )
       return handleResponse(response)
@@ -4890,9 +4901,9 @@ export const lyricsReviewApi = {
    * Get waveform data for visualization
    * Uses the review API endpoint (for cloud mode)
    */
-  async getWaveformData(jobId: string, numPoints: number = 1000): Promise<WaveformData> {
+  async getWaveformData(jobId: string, numPoints: number = 1000, source: BackingSource = 'with_backing'): Promise<WaveformData> {
     const response = await apiFetch(
-      `${API_BASE_URL}/api/review/${jobId}/waveform-data?num_points=${numPoints}`,
+      `${API_BASE_URL}/api/review/${jobId}/waveform-data?num_points=${numPoints}&source=${source}`,
       { headers: getAuthHeaders() }
     )
     return handleResponse(response)

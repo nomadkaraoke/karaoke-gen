@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Preview-achtergrond:",
       "backgroundPlain": "Zwart (sneller)",
       "previewWithBackgroundNote": "Deze preview gebruikt de achtergrondafbeelding van je video, dus het duurt iets langer om deze te maken. Het is nog steeds een render in lagere resolutie om de synchronisatie van je songtekst te controleren.",
-      "backgroundUnavailable": "Het is op dit moment niet gelukt om het voorbeeld met de video-achtergrond te maken. Schakel over naar Zwart (sneller) om de synchronisatie van je songtekst te controleren."
+      "backgroundUnavailable": "Het is op dit moment niet gelukt om het voorbeeld met de video-achtergrond te maken. Schakel over naar Zwart (sneller) om de synchronisatie van je songtekst te controleren.",
+      "audioInstrumentalPillReduced": "Instrumentaal (verminderde achtergrondzang)",
+      "audioInstrumentalReduced": "Instrumentaal + verminderde achtergrondzang",
+      "backingVersionFull": "Achtergrondzang. Klik om te beluisteren.",
+      "backingVersionReduced": "Verminderde achtergrondzang. Klik om te beluisteren."
     },
     "gapNavigator": {
       "previousGap": "Vorig gat (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Heb je haast? Je kunt nu ook alvast doorgaan naar de volledige instrumentale controle.",
         "syncReferenceHelp": "Vink dit alleen aan als je er zeker van bent dat de timing van de woorden overal klopt. Niet-aangevinkte nummers worden behandeld als niet-geverifieerd.",
         "syncReferenceLabel": "Beheerder: perfect gesynchroniseerd (toevoegen aan de timingsreferentieset)",
-        "syncReferenceNotesPlaceholder": "Notities (optioneel)"
+        "syncReferenceNotesPlaceholder": "Notities (optioneel)",
+        "twoBackingVersionsPrompt": "Er zijn twee versies van de achtergrondzang. In de verminderde versie heeft een tweede scheidingsronde een deel van de zang verwijderd. Dat kan een achtergebleven hoofdstem weghalen, maar het kan ook harmonieën verwijderen die je juist wilt behouden. Luister naar beide en kies degene die je voorkeur heeft."
       },
       "searchLyrics": {
         "artist": "Artiest",
@@ -1612,7 +1617,9 @@
       "customFile": "Aangepast instrumental-bestand",
       "recommended": "Aanbevolen",
       "veryFewVocals": "Zeer weinig achtergrondzang gedetecteerd ({percentage}%)",
-      "significantVocals": "Aanzienlijke achtergrondzang ({percentage}%) — kan de karaoke ervaring verbeteren"
+      "significantVocals": "Aanzienlijke achtergrondzang ({percentage}%) — kan de karaoke ervaring verbeteren",
+      "reducedBackingDescription": "Een deel van de zang is verwijderd door een tweede bewerking",
+      "withReducedBackingVocals": "Met verminderde achtergrondzang"
     },
     "stemComparison": {
       "original": "Origineel",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Pure instrumental",
       "instrumentalPlusBacking": "Instrumental + achtergrond",
       "custom": "Aangepast",
-      "uploaded": "Geüpload"
+      "uploaded": "Geüpload",
+      "instrumentalPlusReducedBacking": "Instrumentaal + verminderde achtergrondzang",
+      "reducedBackingOnly": "Alleen verminderde achtergrondzang"
     },
     "customUpload": {
       "uploading": "Uploaden...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Dit bestand is {uploaded} lang, maar het nummer is {expected}. Je instrumental moet even lang zijn (binnen een halve seconde) zodat de songtekst synchroon blijft.",
     "uploadFinalizing": "Je instrumental controleren en converteren...",
-    "uploadSucceeded": "{filename} geüpload. Deze is nu geselecteerd als je instrumental."
+    "uploadSucceeded": "{filename} geüpload. Deze is nu geselecteerd als je instrumental.",
+    "twoVersions": "Er zijn twee versies van de achtergrondzang. In de verminderde versie heeft een tweede scheidingsronde een deel van de zang verwijderd. Dat kan een achtergebleven hoofdstem weghalen, maar het kan ook harmonieën verwijderen die je juist wilt behouden. Vergelijk ze met de audioknoppen; de golfvorm verandert mee.",
+    "waveformShowsBacking": "Golfvorm: achtergrondzang",
+    "waveformShowsReduced": "Golfvorm: verminderde achtergrondzang"
   },
   "referrals": {
     "title": "Verwijzingen",

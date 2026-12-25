@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Bakgrunn for forhåndsvisning:",
       "backgroundPlain": "Svart (raskere)",
       "previewWithBackgroundNote": "Denne forhåndsvisningen bruker videoens bakgrunnsbilde, så den tar litt lengre tid å lage. Den er fortsatt i en lavere oppløsning ment for å sjekke at teksten er synkronisert.",
-      "backgroundUnavailable": "Kunne ikke lage forhåndsvisningen med videobakgrunnen akkurat nå. Bytt til Svart (raskere) for å sjekke synkroniseringen av teksten din."
+      "backgroundUnavailable": "Kunne ikke lage forhåndsvisningen med videobakgrunnen akkurat nå. Bytt til Svart (raskere) for å sjekke synkroniseringen av teksten din.",
+      "audioInstrumentalPillReduced": "Instrumental (redusert korvokal)",
+      "audioInstrumentalReduced": "Instrumental + redusert korvokal",
+      "backingVersionFull": "Korvokal. Klikk for å lytte.",
+      "backingVersionReduced": "Redusert korvokal. Klikk for å lytte."
     },
     "gapNavigator": {
       "previousGap": "Forrige hull (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Har du det travelt? Du kan fortsette til full gjennomgang av instrumentalen nå i stedet.",
         "syncReferenceHelp": "Kryss bare av hvis du er sikker på at ordtimingen er riktig hele veien gjennom. Spor som ikke er krysset av, behandles som ubekreftet.",
         "syncReferenceLabel": "Admin: perfekt synkronisert (legg til i referansesettet for timing)",
-        "syncReferenceNotesPlaceholder": "Notater (valgfritt)"
+        "syncReferenceNotesPlaceholder": "Notater (valgfritt)",
+        "twoBackingVersionsPrompt": "Det finnes to versjoner av korvokalen. I den reduserte versjonen fjernet en ekstra separeringsrunde noe vokal. Det kan fjerne rester av hovedvokalen, men det kan også fjerne harmonier du gjerne vil beholde. Lytt til begge og velg den du foretrekker."
       },
       "searchLyrics": {
         "artist": "Artist",
@@ -1612,7 +1617,9 @@
       "customFile": "Egendefinert instrumentalfil",
       "recommended": "Anbefalt",
       "veryFewVocals": "Svært lite bakgrunnsvokal oppdaget ({percentage}%)",
-      "significantVocals": "Betydelig bakgrunnsvokal ({percentage}%) — kan forbedre karaokeopplevelsen"
+      "significantVocals": "Betydelig bakgrunnsvokal ({percentage}%) — kan forbedre karaokeopplevelsen",
+      "reducedBackingDescription": "Noe vokal er fjernet i en ekstra runde",
+      "withReducedBackingVocals": "Med redusert korvokal"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Ren instrumental",
       "instrumentalPlusBacking": "Instrumental + Bakgrunn",
       "custom": "Egendefinert",
-      "uploaded": "Lastet opp"
+      "uploaded": "Lastet opp",
+      "instrumentalPlusReducedBacking": "Instrumental + redusert korvokal",
+      "reducedBackingOnly": "Kun redusert korvokal"
     },
     "customUpload": {
       "uploading": "Laster opp...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Denne filen er {uploaded} lang, men sangen er {expected}. Instrumentalsporet ditt må ha samme lengde (innenfor et halvt sekund) slik at teksten holder seg synkronisert.",
     "uploadFinalizing": "Sjekker og konverterer instrumentalsporet ditt...",
-    "uploadSucceeded": "Lastet opp {filename}. Den er nå valgt som instrumentalsporet ditt."
+    "uploadSucceeded": "Lastet opp {filename}. Den er nå valgt som instrumentalsporet ditt.",
+    "twoVersions": "Det finnes to versjoner av korvokalen. I den reduserte versjonen fjernet en ekstra separeringsrunde noe vokal. Det kan fjerne rester av hovedvokalen, men det kan også fjerne harmonier du gjerne vil beholde. Sammenlign dem med lydknappene; bølgeformen endrer seg i takt med dem.",
+    "waveformShowsBacking": "Bølgeform: korvokal",
+    "waveformShowsReduced": "Bølgeform: redusert korvokal"
   },
   "referrals": {
     "title": "Henvisninger",

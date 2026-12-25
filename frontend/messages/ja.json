@@ -1118,7 +1118,11 @@
       "backgroundLabel": "プレビューの背景：",
       "backgroundPlain": "黒（高速）",
       "previewWithBackgroundNote": "このプレビューには動画の背景画像が使用されるため、作成に少し時間がかかります。なお、歌詞の同期を確認するための低解像度プレビューとなっています。",
-      "backgroundUnavailable": "現在、動画背景のプレビューを作成できません。歌詞の同期を確認するには、「黒（高速）」に切り替えてください。"
+      "backgroundUnavailable": "現在、動画背景のプレビューを作成できません。歌詞の同期を確認するには、「黒（高速）」に切り替えてください。",
+      "audioInstrumentalPillReduced": "インスト（低減版コーラス）",
+      "audioInstrumentalReduced": "インスト + 低減版コーラス",
+      "backingVersionFull": "コーラス音源。クリックして試聴。",
+      "backingVersionReduced": "低減版コーラス音源。クリックして試聴。"
     },
     "gapNavigator": {
       "previousGap": "前のギャップ (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "お急ぎですか？代わりに、今すぐインストゥルメンタル全体の確認へ進むこともできます。",
         "syncReferenceHelp": "曲全体を通して単語のタイミングが正確であると確信できる場合のみチェックしてください。チェックされていないトラックは未確認として扱われます。",
         "syncReferenceLabel": "管理者用：完全に同期済み（タイミングのリファレンスセットに追加）",
-        "syncReferenceNotesPlaceholder": "メモ（任意）"
+        "syncReferenceNotesPlaceholder": "メモ（任意）",
+        "twoBackingVersionsPrompt": "コーラスには2つのバージョンがあります。低減版では、2回目の分離処理によって一部のボーカルがカットされています。これにより残ってしまったメインボーカルを除去できる一方、残しておきたいハモりまで消えてしまうこともあります。両方聴き比べて、お好みのバージョンをお選びください。"
       },
       "searchLyrics": {
         "artist": "アーティスト",
@@ -1612,7 +1617,9 @@
       "customFile": "カスタムインストゥルメンタルファイル",
       "recommended": "推奨",
       "veryFewVocals": "バックボーカルがほとんど検出されませんでした ({percentage}%)",
-      "significantVocals": "有意なバックボーカル ({percentage}%) — カラオケ体験を向上させる可能性があります"
+      "significantVocals": "有意なバックボーカル ({percentage}%) — カラオケ体験を向上させる可能性があります",
+      "reducedBackingDescription": "2回目の分離処理で一部のボーカルを除去",
+      "withReducedBackingVocals": "コーラス低減版あり"
     },
     "stemComparison": {
       "original": "オリジナル",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "純粋なインストゥルメンタル",
       "instrumentalPlusBacking": "インストゥルメンタル + バック",
       "custom": "カスタム",
-      "uploaded": "アップロード済み"
+      "uploaded": "アップロード済み",
+      "instrumentalPlusReducedBacking": "インスト + 低減版コーラス",
+      "reducedBackingOnly": "低減版コーラスのみ"
     },
     "customUpload": {
       "uploading": "アップロード中...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "このファイルの長さは{uploaded}ですが、曲の長さは{expected}です。歌詞の同期を保つため、インスト音源は曲と同じ長さ（誤差0.5秒以内）である必要があります。",
     "uploadFinalizing": "インスト音源を確認・変換しています...",
-    "uploadSucceeded": "{filename}をアップロードしました。インスト音源として設定されました。"
+    "uploadSucceeded": "{filename}をアップロードしました。インスト音源として設定されました。",
+    "twoVersions": "コーラスには2つのバージョンがあります。低減版では、2回目の分離処理によって一部のボーカルがカットされています。これにより残ってしまったメインボーカルを除去できる一方、残しておきたいハモりまで消えてしまうこともあります。音声ボタンで聴き比べてみてください。波形表示も連動して切り替わります。",
+    "waveformShowsBacking": "波形表示：コーラス",
+    "waveformShowsReduced": "波形表示：低減版コーラス"
   },
   "referrals": {
     "title": "紹介",

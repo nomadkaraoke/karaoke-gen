@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Bakgrund för förhandsgranskning:",
       "backgroundPlain": "Svart (snabbare)",
       "previewWithBackgroundNote": "Den här förhandsgranskningen använder din videos bakgrundsbild, så det tar lite längre tid att skapa den. Det är fortfarande en rendering med lägre upplösning för att kontrollera din text-synkning.",
-      "backgroundUnavailable": "Det gick inte att skapa förhandsgranskningen med videobakgrunden just nu. Byt till Svart (snabbare) för att kontrollera synkroniseringen av din låttext."
+      "backgroundUnavailable": "Det gick inte att skapa förhandsgranskningen med videobakgrunden just nu. Byt till Svart (snabbare) för att kontrollera synkroniseringen av din låttext.",
+      "audioInstrumentalPillReduced": "Instrumental (reducerad bakgrundssång)",
+      "audioInstrumentalReduced": "Instrumental + reducerad bakgrundssång",
+      "backingVersionFull": "Bakgrundssång. Klicka för att lyssna.",
+      "backingVersionReduced": "Reducerad bakgrundssång. Klicka för att lyssna."
     },
     "gapNavigator": {
       "previousGap": "Föregående lucka (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Har du bråttom? Du kan fortsätta till granskningen av hela instrumentalversionen nu istället.",
         "syncReferenceHelp": "Kryssa endast i om du är säker på att ordsynkningen stämmer rakt igenom. Okryssade spår behandlas som overifierade.",
         "syncReferenceLabel": "Admin: perfekt synkad (lägg till i referensuppsättningen för timing)",
-        "syncReferenceNotesPlaceholder": "Anteckningar (valfritt)"
+        "syncReferenceNotesPlaceholder": "Anteckningar (valfritt)",
+        "twoBackingVersionsPrompt": "Det finns två versioner av bakgrundssången. I den reducerade versionen togs en del sång bort i en andra separationsomgång. Det kan ta bort kvarvarande leadsång, men kan också ta bort stämmor som du vill behålla. Lyssna på båda och välj den du föredrar."
       },
       "searchLyrics": {
         "artist": "Artist",
@@ -1612,7 +1617,9 @@
       "customFile": "Anpassad instrumentalfil",
       "recommended": "Rekommenderas",
       "veryFewVocals": "Väldigt lite bakgrundssång upptäcktes ({percentage}%)",
-      "significantVocals": "Betydande bakgrundssång ({percentage}%) — kan förbättra karaokeupplevelsen"
+      "significantVocals": "Betydande bakgrundssång ({percentage}%) — kan förbättra karaokeupplevelsen",
+      "reducedBackingDescription": "En del sång togs bort i en andra omgång",
+      "withReducedBackingVocals": "Med reducerad bakgrundssång"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Ren instrumental",
       "instrumentalPlusBacking": "Instrumental + Bakgrund",
       "custom": "Anpassad",
-      "uploaded": "Uppladdad"
+      "uploaded": "Uppladdad",
+      "instrumentalPlusReducedBacking": "Instrumental + reducerad bakgrundssång",
+      "reducedBackingOnly": "Endast reducerad bakgrundssång"
     },
     "customUpload": {
       "uploading": "Laddar upp...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Den här filen är {uploaded} lång men låten är {expected}. Ditt instrumentalspår måste vara lika långt (inom en halv sekund) så att texten förblir synkroniserad.",
     "uploadFinalizing": "Kontrollerar och konverterar ditt instrumentalspår...",
-    "uploadSucceeded": "{filename} har laddats upp. Den är nu vald som ditt instrumentalspår."
+    "uploadSucceeded": "{filename} har laddats upp. Den är nu vald som ditt instrumentalspår.",
+    "twoVersions": "Det finns två versioner av bakgrundssången. I den reducerade versionen togs en del sång bort i en andra separationsomgång. Det kan ta bort kvarvarande leadsång, men kan också ta bort stämmor som du vill behålla. Jämför dem med ljudknapparna; vågformen växlar samtidigt.",
+    "waveformShowsBacking": "Vågform: bakgrundssång",
+    "waveformShowsReduced": "Vågform: reducerad bakgrundssång"
   },
   "referrals": {
     "title": "Värvningar",

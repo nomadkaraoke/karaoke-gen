@@ -15,6 +15,7 @@ import {
   type WaveformData,
   type MuteRegion,
   type InstrumentalSelectionType,
+  type BackingSource,
 } from "@/lib/api"
 import { hasMultipleSingers } from "@/lib/lyrics-review/duet"
 import { StemComparison, type AudioType } from "./StemComparison"
@@ -42,6 +43,8 @@ const STEM_TYPE_MAP: Record<AudioType, string> = {
   backing: "backing_vocals",
   clean: "clean_instrumental",
   with_backing: "with_backing",
+  backing_reduced: "backing_vocals_reduced",
+  reduced_backing: "reduced_backing",
   custom: "custom_instrumental",
   uploaded: "uploaded_instrumental",
 }
@@ -100,10 +103,32 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
   // Derived state
   const hasOriginal = analysisData?.has_original ?? false
   const hasWithBacking = !!analysisData?.audio_urls.with_backing
+  // Set when a second separation pass changed the backing vocals: two versions to compare.
+  const hasReducedBacking = !!analysisData?.audio_urls.reduced_backing
+  // Which version the waveform, its pink segments and the mute regions refer to. Follows
+  // the version being played.
+  const [backingSource, setBackingSource] = useState<BackingSource>("with_backing")
+  const showsReduced = hasReducedBacking && backingSource === "reduced_backing"
+  const [reducedWaveform, setReducedWaveform] = useState<WaveformData | null>(null)
   const audibleSegments = useMemo(
-    () => analysisData?.analysis.audible_segments ?? [],
-    [analysisData?.analysis.audible_segments]
+    () =>
+      (showsReduced
+        ? analysisData?.analysis.second_pass?.audible_segments
+        : analysisData?.analysis.audible_segments) ?? [],
+    [showsReduced, analysisData?.analysis]
   )
+
+  useEffect(() => {
+    if (!hasReducedBacking) return
+    let cancelled = false
+    lyricsReviewApi
+      .getWaveformData(job.job_id, 1000, "reduced_backing")
+      .then((data) => !cancelled && setReducedWaveform(data))
+      .catch(() => {}) // the version can still be played and picked without its waveform
+    return () => {
+      cancelled = true
+    }
+  }, [hasReducedBacking, job.job_id])
 
   const highlightedTimeRange = useMemo(() => {
     if (!hoveredItem) return null
@@ -171,7 +196,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
         // choice; otherwise seed from the analyzer's recommendation.
         const savedSelection = (job as { state_data?: { instrumental_selection?: string } })
           .state_data?.instrumental_selection
-        if (isReadOnly && (savedSelection === "clean" || savedSelection === "with_backing" || savedSelection === "custom")) {
+        if (isReadOnly && (savedSelection === "clean" || savedSelection === "with_backing" || savedSelection === "reduced_backing" || savedSelection === "custom")) {
           setSelectedOption(savedSelection as InstrumentalSelectionType)
         } else {
           const recommended = analysis.analysis.recommended_selection
@@ -294,6 +319,8 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       switch (activeAudio) {
         case "clean": return urls.clean || ""
         case "with_backing": return urls.with_backing || ""
+        case "reduced_backing": return urls.reduced_backing || ""
+        case "backing_reduced": return urls.backing_vocals_reduced || ""
         case "original": return urls.original || ""
         case "backing": return urls.backing_vocals || ""
         default: return urls.with_backing || urls.clean || ""
@@ -315,6 +342,8 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
 
       audio.pause()
       setActiveAudio(type)
+      if (type === "reduced_backing" || type === "backing_reduced") setBackingSource("reduced_backing")
+      else if (type === "with_backing" || type === "backing") setBackingSource("with_backing")
       setIsAudioLoading(true)
 
       // Update audio source
@@ -330,6 +359,8 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
         switch (type) {
           case "clean": audioUrl = urls.clean || ""; break
           case "with_backing": audioUrl = urls.with_backing || ""; break
+          case "reduced_backing": audioUrl = urls.reduced_backing || ""; break
+          case "backing_reduced": audioUrl = urls.backing_vocals_reduced || ""; break
           case "original": audioUrl = urls.original || ""; break
           case "backing": audioUrl = urls.backing_vocals || ""; break
           default: audioUrl = urls.with_backing || urls.clean || ""
@@ -421,7 +452,11 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
 
     setIsCreatingCustom(true)
     try {
-      const result = await api.createCustomInstrumental(job.job_id, muteRegions)
+      const result = await api.createCustomInstrumental(
+        job.job_id,
+        muteRegions,
+        showsReduced ? "reduced_backing" : "with_backing"
+      )
       const audioUrl = result.audio_url || api.getAudioStreamUrl(job.job_id, "custom_instrumental")
       setCustomAudioUrl(audioUrl)
       setHasCustom(true)
@@ -453,7 +488,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     } finally {
       setIsCreatingCustom(false)
     }
-  }, [job.job_id, muteRegions, isPlaying, currentTime])
+  }, [job.job_id, muteRegions, isPlaying, currentTime, showsReduced])
 
   // Upload custom instrumental (direct to GCS via signed URL, with progress modal)
   const handleUpload = useCallback(
@@ -613,6 +648,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     const selectionLabels: Record<string, string> = {
       clean: t('options.cleanInstrumental'),
       with_backing: t('options.withBackingVocals'),
+      reduced_backing: t('options.withReducedBackingVocals'),
       custom: t('options.custom'),
       uploaded: t('options.uploaded'),
       original: t('options.originalAudio'),
@@ -643,7 +679,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     )
   }
 
-  const amplitudes = waveformData?.amplitudes ?? []
+  const amplitudes = (showsReduced ? reducedWaveform : waveformData)?.amplitudes ?? []
 
   return (
     <div className="flex flex-col min-h-screen bg-background p-2 md:p-4 gap-2 md:gap-3">
@@ -720,6 +756,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
               onAudioChange={handleAudioChange}
               hasOriginal={hasOriginal}
               hasWithBacking={hasWithBacking}
+              hasReducedBacking={hasReducedBacking}
               hasCustom={hasCustom}
               hasUploaded={hasUploaded}
               uploadedFilename={uploadedFilename}
@@ -754,6 +791,11 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
         </div>
 
         {/* Waveform */}
+        {hasReducedBacking && (
+          <p className="px-2 md:px-4 pt-1.5 text-xs text-muted-foreground" data-testid="waveform-source">
+            {showsReduced ? t('waveformShowsReduced') : t('waveformShowsBacking')}
+          </p>
+        )}
         <div className="relative flex-1 min-h-0">
           <WaveformViewer
             amplitudes={amplitudes}
@@ -829,10 +871,16 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
 
         {/* Right column: Selection panel */}
         <div className="w-full lg:w-[340px] lg:flex-shrink-0 bg-card border border-border rounded-lg p-3 flex flex-col gap-2">
+          {hasReducedBacking && (
+            <p className="text-xs text-muted-foreground" data-testid="two-backing-versions">
+              {t('twoVersions')}
+            </p>
+          )}
           <SelectionOptions
             value={selectedOption}
             onChange={setSelectedOption}
             hasWithBacking={hasWithBacking}
+            hasReducedBacking={hasReducedBacking}
             hasOriginal={hasOriginal}
             hasCustom={hasCustom}
             hasUploaded={hasUploaded}

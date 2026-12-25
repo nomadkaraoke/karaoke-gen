@@ -917,6 +917,12 @@ def resolve_instrumental(work_dir: Path, config: dict):
             work_dir,
             "*instrumental_with_backing*.flac", "*Instrumental Backing*.flac",
         )
+    elif instrumental_selection == "reduced_backing":
+        # Backing vocals after a second separation pass. No fallback either.
+        instrumental = find_file(
+            work_dir,
+            "*instrumental_reduced_backing*.flac", "*Instrumental Reduced Backing*.flac",
+        )
     else:
         # Default to clean instrumental — never fall back to a with-backing or
         # custom/user instrumental (same silent-wrong-instrumental risk).

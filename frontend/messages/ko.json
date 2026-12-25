@@ -1118,7 +1118,11 @@
       "backgroundLabel": "미리보기 배경:",
       "backgroundPlain": "검은색 (더 빠름)",
       "previewWithBackgroundNote": "이 미리보기는 동영상의 배경 이미지를 사용하므로 생성하는 데 시간이 조금 더 걸립니다. 그래도 가사 싱크를 확인하기 위한 저해상도 렌더링 버전입니다.",
-      "backgroundUnavailable": "지금은 비디오 배경으로 미리보기를 생성할 수 없습니다. 가사 싱크를 확인하려면 검은색 배경(더 빠름)으로 전환해 보세요."
+      "backgroundUnavailable": "지금은 비디오 배경으로 미리보기를 생성할 수 없습니다. 가사 싱크를 확인하려면 검은색 배경(더 빠름)으로 전환해 보세요.",
+      "audioInstrumentalPillReduced": "반주 (축소된 코러스)",
+      "audioInstrumentalReduced": "반주 + 축소된 코러스",
+      "backingVersionFull": "코러스입니다. 클릭하면 들어볼 수 있습니다.",
+      "backingVersionReduced": "축소된 코러스입니다. 클릭하면 들어볼 수 있습니다."
     },
     "gapNavigator": {
       "previousGap": "이전 공백 (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "급하신가요? 대신 지금 바로 전체 반주 검토 단계로 진행하실 수 있습니다.",
         "syncReferenceHelp": "곡 전체의 단어 타이밍이 정확하다고 확신하는 경우에만 체크해 주세요. 체크하지 않은 트랙은 미확인 상태로 처리됩니다.",
         "syncReferenceLabel": "관리자: 싱크 완벽함(타이밍 기준 세트에 추가)",
-        "syncReferenceNotesPlaceholder": "메모 (선택 사항)"
+        "syncReferenceNotesPlaceholder": "메모 (선택 사항)",
+        "twoBackingVersionsPrompt": "코러스(백킹 보컬)는 두 가지 버전이 제공됩니다. 축소된 버전에서는 2차 분리 작업을 거쳐 일부 보컬을 추가로 제거했습니다. 이를 통해 남아 있는 리드 보컬을 없앨 수도 있지만, 유지하고 싶은 화음까지 함께 제거될 수도 있습니다. 둘 다 들어보시고 마음에 드는 버전을 선택해 주세요."
       },
       "searchLyrics": {
         "artist": "아티스트",
@@ -1612,7 +1617,9 @@
       "customFile": "맞춤 반주 파일",
       "recommended": "권장",
       "veryFewVocals": "백보컬이 거의 감지되지 않음 ({percentage}%)",
-      "significantVocals": "상당한 백보컬 ({percentage}%) — 노래방 경험을 향상시킬 수 있음"
+      "significantVocals": "상당한 백보컬 ({percentage}%) — 노래방 경험을 향상시킬 수 있음",
+      "reducedBackingDescription": "2차 분리 작업을 통해 일부 보컬이 추가로 제거되었습니다",
+      "withReducedBackingVocals": "축소된 코러스 포함"
     },
     "stemComparison": {
       "original": "원본",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "순수 반주",
       "instrumentalPlusBacking": "반주 + 백보컬",
       "custom": "맞춤",
-      "uploaded": "업로드됨"
+      "uploaded": "업로드됨",
+      "instrumentalPlusReducedBacking": "반주 + 축소된 코러스",
+      "reducedBackingOnly": "축소된 코러스만 듣기"
     },
     "customUpload": {
       "uploading": "업로드 중...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "이 파일의 길이는 {uploaded}이지만 곡의 길이는 {expected}입니다. 가사 싱크가 어긋나지 않도록 반주 파일의 길이가 원곡과 같아야 합니다(오차 범위 0.5초 이내).",
     "uploadFinalizing": "반주 파일을 확인하고 변환하는 중...",
-    "uploadSucceeded": "{filename} 파일을 업로드했습니다. 이제 이 파일이 반주로 선택되었습니다."
+    "uploadSucceeded": "{filename} 파일을 업로드했습니다. 이제 이 파일이 반주로 선택되었습니다.",
+    "twoVersions": "코러스(백킹 보컬)는 두 가지 버전이 제공됩니다. 축소된 버전에서는 2차 분리 작업을 거쳐 일부 보컬을 추가로 제거했습니다. 이를 통해 남아 있는 리드 보컬을 없앨 수도 있지만, 유지하고 싶은 화음까지 함께 제거될 수도 있습니다. 오디오 버튼을 눌러 비교해 보세요. 파형 화면도 함께 전환됩니다.",
+    "waveformShowsBacking": "파형: 코러스",
+    "waveformShowsReduced": "파형: 축소된 코러스"
   },
   "referrals": {
     "title": "추천 프로그램",

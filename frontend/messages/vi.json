@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Hình nền xem trước:",
       "backgroundPlain": "Nền đen (nhanh hơn)",
       "previewWithBackgroundNote": "Bản xem trước này sử dụng hình nền video của bạn, nên sẽ mất thêm một chút thời gian để tạo. Đây vẫn là bản xuất có độ phân giải thấp hơn để bạn kiểm tra độ khớp của lời bài hát.",
-      "backgroundUnavailable": "Hiện không thể tạo bản xem trước với nền video. Bạn hãy chuyển sang nền Đen (nhanh hơn) để kiểm tra độ đồng bộ của lời bài hát nhé."
+      "backgroundUnavailable": "Hiện không thể tạo bản xem trước với nền video. Bạn hãy chuyển sang nền Đen (nhanh hơn) để kiểm tra độ đồng bộ của lời bài hát nhé.",
+      "audioInstrumentalPillReduced": "Nhạc nền (giọng bè giảm bớt)",
+      "audioInstrumentalReduced": "Nhạc nền + giọng bè giảm bớt",
+      "backingVersionFull": "Giọng bè. Nhấp để nghe.",
+      "backingVersionReduced": "Giọng bè giảm bớt. Nhấp để nghe."
     },
     "gapNavigator": {
       "previousGap": "Đoạn trống trước (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Bạn đang vội? Bạn có thể chuyển sang xem lại toàn bộ phần nhạc cụ ngay bây giờ.",
         "syncReferenceHelp": "Chỉ tích chọn nếu bạn chắc chắn thời gian khớp từng từ đã chuẩn xác từ đầu đến cuối. Các bài chưa tích chọn sẽ được coi là chưa xác minh.",
         "syncReferenceLabel": "Quản trị viên: khớp hoàn hảo (thêm vào bộ tham chiếu timing)",
-        "syncReferenceNotesPlaceholder": "Ghi chú (không bắt buộc)"
+        "syncReferenceNotesPlaceholder": "Ghi chú (không bắt buộc)",
+        "twoBackingVersionsPrompt": "Có hai phiên bản giọng bè. Ở phiên bản giảm bớt, lượt tách âm thứ hai đã loại bớt giọng hát. Thao tác này có thể giúp loại bỏ giọng hát chính còn sót lại, nhưng cũng có thể làm mất đi phần hòa âm mà bạn muốn giữ. Hãy nghe thử cả hai và chọn phiên bản bạn muốn dùng."
       },
       "searchLyrics": {
         "artist": "Nghệ sĩ",
@@ -1612,7 +1617,9 @@
       "customFile": "Tệp nhạc nền tùy chỉnh",
       "recommended": "Được đề xuất",
       "veryFewVocals": "Phát hiện rất ít giọng hát bè ({percentage}%)",
-      "significantVocals": "Giọng hát bè đáng kể ({percentage}%) — có thể nâng cao trải nghiệm karaoke"
+      "significantVocals": "Giọng hát bè đáng kể ({percentage}%) — có thể nâng cao trải nghiệm karaoke",
+      "reducedBackingDescription": "Một số giọng hát đã được loại bỏ qua lượt xử lý thứ hai",
+      "withReducedBackingVocals": "Kèm giọng bè giảm bớt"
     },
     "stemComparison": {
       "original": "Gốc",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Nhạc nền thuần túy",
       "instrumentalPlusBacking": "Nhạc nền + Hát bè",
       "custom": "Tùy chỉnh",
-      "uploaded": "Đã tải lên"
+      "uploaded": "Đã tải lên",
+      "instrumentalPlusReducedBacking": "Nhạc nền + Giọng bè giảm bớt",
+      "reducedBackingOnly": "Chỉ giọng bè giảm bớt"
     },
     "customUpload": {
       "uploading": "Đang tải lên...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Tệp này dài {uploaded} nhưng bài hát dài {expected}. Nhạc beat của bạn cần có cùng độ dài (chênh lệch không quá nửa giây) để lời bài hát luôn khớp.",
     "uploadFinalizing": "Đang kiểm tra và chuyển đổi nhạc beat của bạn...",
-    "uploadSucceeded": "Đã tải lên {filename}. Tệp này hiện đã được chọn làm nhạc beat của bạn."
+    "uploadSucceeded": "Đã tải lên {filename}. Tệp này hiện đã được chọn làm nhạc beat của bạn.",
+    "twoVersions": "Có hai phiên bản giọng bè. Ở phiên bản giảm bớt, lượt tách âm thứ hai đã loại bớt giọng hát. Thao tác này có thể giúp loại bỏ giọng hát chính còn sót lại, nhưng cũng có thể làm mất đi phần hòa âm mà bạn muốn giữ. Hãy so sánh bằng các nút âm thanh; dạng sóng âm sẽ chuyển đổi tương ứng.",
+    "waveformShowsBacking": "Dạng sóng âm: giọng bè",
+    "waveformShowsReduced": "Dạng sóng âm: giọng bè giảm bớt"
   },
   "referrals": {
     "title": "Giới thiệu",

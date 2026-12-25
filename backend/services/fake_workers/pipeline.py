@@ -170,6 +170,12 @@ async def run_audio(job_id: str) -> bool:
         },
         "combined_instrumentals": {"fake_backing_model.ckpt": media.instrumental_with_backing},
     }
+    if media.backing_vocals_reduced:
+        separation_result["reduced_backing"] = {
+            "backing_vocals": media.backing_vocals_reduced,
+            "instrumental": media.instrumental_reduced_backing,
+            "comparison": {"removed_audible_seconds": 5.0, "removed_something": True},
+        }
     job_manager.update_state_data(job_id, "model_names", FAKE_MODEL_NAMES)
     if config.stems_delay_seconds:
         # Late stems: this worker is its own thread/loop, so lyrics -> screens -> awaiting_review

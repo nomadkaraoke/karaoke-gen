@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Fondo de la vista previa:",
       "backgroundPlain": "Negro (más rápido)",
       "previewWithBackgroundNote": "Esta vista previa usa la imagen de fondo de tu video, por lo que tarda un poco más en crearse. Sigue siendo un renderizado de menor resolución para revisar la sincronización de letras.",
-      "backgroundUnavailable": "No se pudo crear la vista previa con el fondo de video en este momento. Cambia a Negro (más rápido) para revisar la sincronización de letras."
+      "backgroundUnavailable": "No se pudo crear la vista previa con el fondo de video en este momento. Cambia a Negro (más rápido) para revisar la sincronización de letras.",
+      "audioInstrumentalPillReduced": "Instrumental (coros reducidos)",
+      "audioInstrumentalReduced": "Instrumental + coros reducidos",
+      "backingVersionFull": "Coros. Haz clic para escucharlos.",
+      "backingVersionReduced": "Coros reducidos. Haz clic para escucharlos."
     },
     "gapNavigator": {
       "previousGap": "Hueco anterior (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "¿Tienes prisa? Puedes pasar directamente a la revisión instrumental completa.",
         "syncReferenceHelp": "Marca la casilla solo si tienes la certeza de que el tiempo de las palabras es correcto de principio a fin. Las pistas desmarcadas se consideran no verificadas.",
         "syncReferenceLabel": "Admin: perfectamente sincronizada (agregar al conjunto de referencia de tiempos)",
-        "syncReferenceNotesPlaceholder": "Notas (opcional)"
+        "syncReferenceNotesPlaceholder": "Notas (opcional)",
+        "twoBackingVersionsPrompt": "Hay dos versiones de los coros. En la versión reducida, una segunda pasada de separación eliminó algunas voces. Esto puede quitar restos de la voz principal, pero también puede eliminar armonías que quieras conservar. Escucha ambas y elige la que prefieras."
       },
       "searchLyrics": {
         "artist": "Artista",
@@ -1612,7 +1617,9 @@
       "customFile": "Archivo instrumental personalizado",
       "recommended": "Recomendado",
       "veryFewVocals": "Muy pocos coros detectados ({percentage}%)",
-      "significantVocals": "Coros significativos ({percentage}%) — pueden mejorar la experiencia de karaoke"
+      "significantVocals": "Coros significativos ({percentage}%) — pueden mejorar la experiencia de karaoke",
+      "reducedBackingDescription": "Se eliminaron algunas voces mediante una segunda pasada",
+      "withReducedBackingVocals": "Con coros reducidos"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Instrumental puro",
       "instrumentalPlusBacking": "Instrumental + Coros",
       "custom": "Personalizado",
-      "uploaded": "Subido"
+      "uploaded": "Subido",
+      "instrumentalPlusReducedBacking": "Instrumental + coros reducidos",
+      "reducedBackingOnly": "Solo coros reducidos"
     },
     "customUpload": {
       "uploading": "Subiendo...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "Este archivo dura {uploaded}, pero la canción dura {expected}. Tu instrumental debe tener la misma duración (con una diferencia máxima de medio segundo) para que las letras se mantengan sincronizadas.",
     "uploadFinalizing": "Comprobando y convirtiendo tu instrumental...",
-    "uploadSucceeded": "Se subió {filename}. Ahora está seleccionado como tu instrumental."
+    "uploadSucceeded": "Se subió {filename}. Ahora está seleccionado como tu instrumental.",
+    "twoVersions": "Hay dos versiones de los coros. En la versión reducida, una segunda pasada de separación eliminó algunas voces. Esto puede quitar restos de la voz principal, pero también puede eliminar armonías que quieras conservar. Compáralas con los botones de audio; la forma de onda cambiará con ellos.",
+    "waveformShowsBacking": "Forma de onda: coros",
+    "waveformShowsReduced": "Forma de onda: coros reducidos"
   },
   "referrals": {
     "title": "Referencias",

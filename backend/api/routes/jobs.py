@@ -19,6 +19,7 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, Request,
 
 from datetime import datetime, timezone
 from google.cloud.exceptions import NotFound
+from backend.utils.instrumental_stems import BACKING_VOCALS_KEY_BY_SELECTION
 from backend.utils.loop_bridge import run_in_body_thread, run_on_loop
 from backend.utils.request_helpers import get_client_ip
 from backend.services.review_state import ensure_in_review
@@ -1332,7 +1333,7 @@ async def create_custom_instrumental(
     # Get stem paths from job
     stems = job.file_urls.get('stems', {})
     clean_path = stems.get('instrumental_clean')
-    backing_path = stems.get('backing_vocals')
+    backing_path = stems.get(BACKING_VOCALS_KEY_BY_SELECTION[request.backing_source])
 
     if not clean_path or not backing_path:
         raise HTTPException(
@@ -1774,7 +1775,7 @@ def select_instrumental(
 
     Args:
         job_id: Job identifier
-        selection: Instrumental selection (clean, with_backing, custom, uploaded)
+        selection: Instrumental selection (clean, with_backing, reduced_backing, custom)
 
     Returns:
         Status and confirmation of selection

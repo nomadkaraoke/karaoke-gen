@@ -56,8 +56,8 @@ async def prepare_review_assets(job_id: str, job_manager=None, job_log: Optional
 
         # Same source choice as GET /waveform-data: backing vocals, else the input.
         stems = job.file_urls.get("stems", {}) if job.file_urls else {}
-        waveform_source = stems.get("backing_vocals") or job.input_media_gcs_path
-        if waveform_source:
+        waveform_sources = [stems.get("backing_vocals") or job.input_media_gcs_path, stems.get("backing_vocals_reduced")]
+        for waveform_source in filter(None, waveform_sources):
             try:
                 await asyncio.to_thread(
                     AudioAnalysisService().get_review_waveform,

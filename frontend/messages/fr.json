@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Arrière-plan de l'aperçu :",
       "backgroundPlain": "Noir (plus rapide)",
       "previewWithBackgroundNote": "Cet aperçu utilise l'image d'arrière-plan de ta vidéo, sa création prend donc un peu plus de temps. Il s'agit toujours d'un rendu en basse résolution pour vérifier la synchronisation de tes paroles.",
-      "backgroundUnavailable": "Impossible de générer l'aperçu avec l'arrière-plan vidéo pour le moment. Passe à Noir (plus rapide) pour vérifier la synchronisation de tes paroles."
+      "backgroundUnavailable": "Impossible de générer l'aperçu avec l'arrière-plan vidéo pour le moment. Passe à Noir (plus rapide) pour vérifier la synchronisation de tes paroles.",
+      "audioInstrumentalPillReduced": "Instrumental (chœurs réduits)",
+      "audioInstrumentalReduced": "Instrumental + chœurs réduits",
+      "backingVersionFull": "Chœurs. Clique pour écouter.",
+      "backingVersionReduced": "Chœurs réduits. Clique pour écouter."
     },
     "gapNavigator": {
       "previousGap": "Écart précédent (P)",
@@ -1269,7 +1273,9 @@
         "stemsWaitingProceed": "Tu es pressé ? Tu peux passer directement à la vérification de l'instrumental complet dès maintenant.",
         "syncReferenceHelp": "Coche cette case uniquement si tu as la certitude que la synchronisation des mots est correcte d'un bout à l'autre. Les pistes non cochées sont considérées comme non vérifiées.",
         "syncReferenceLabel": "Admin : synchronisation parfaite (ajouter au jeu de données de référence temporelle)",
-        "syncReferenceNotesPlaceholder": "Notes (facultatif)"
+        "syncReferenceNotesPlaceholder": "Notes (facultatif)",
+        "twoBackingVersionsPrompt": "Il existe deux versions des chœurs. Dans la version réduite, une deuxième passe de séparation a retiré certaines voix. Cela permet d'éliminer des résidus de voix principale, mais peut aussi supprimer des harmonies que tu souhaites garder. Écoute les deux et choisis celle que tu préfères.",
+        "twoBackingVersionsTitle": "Deux versions des chœurs disponibles"
       },
       "searchLyrics": {
         "artist": "Artiste",
@@ -1612,7 +1618,9 @@
       "customFile": "Fichier instrumental personnalisé",
       "recommended": "Recommandé",
       "veryFewVocals": "Très peu de chœurs détectés ({percentage}%)",
-      "significantVocals": "Chœurs significatifs ({percentage}%) — peuvent améliorer l'expérience karaoké"
+      "significantVocals": "Chœurs significatifs ({percentage}%) — peuvent améliorer l'expérience karaoké",
+      "reducedBackingDescription": "Certaines voix ont été supprimées lors d'une seconde passe",
+      "withReducedBackingVocals": "Avec chœurs réduits"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1628,9 @@
       "pureInstrumental": "Instrumental pur",
       "instrumentalPlusBacking": "Instrumental + Chœurs",
       "custom": "Personnalisé",
-      "uploaded": "Importé"
+      "uploaded": "Importé",
+      "instrumentalPlusReducedBacking": "Instrumental + chœurs réduits",
+      "reducedBackingOnly": "Chœurs réduits uniquement"
     },
     "customUpload": {
       "uploading": "Importation...",
@@ -1639,7 +1649,10 @@
     },
     "uploadDurationMismatch": "Ce fichier dure {uploaded}, mais la chanson dure {expected}. Ton instrumental doit avoir la même durée (à une demi-seconde près) pour que les paroles restent synchronisées.",
     "uploadFinalizing": "Vérification et conversion de ton instrumental...",
-    "uploadSucceeded": "{filename} a bien été téléversé. Il est désormais sélectionné comme instrumental."
+    "uploadSucceeded": "{filename} a bien été téléversé. Il est désormais sélectionné comme instrumental.",
+    "twoVersions": "Il existe deux versions des chœurs. Dans la version réduite, une deuxième passe de séparation a retiré certaines voix. Cela permet d'éliminer des résidus de voix principale, mais peut aussi supprimer des harmonies que tu souhaites garder. Compare-les avec les boutons audio ; la forme d'onde s'adapte en conséquence.",
+    "waveformShowsBacking": "Forme d'onde : chœurs",
+    "waveformShowsReduced": "Forme d'onde : chœurs réduits"
   },
   "referrals": {
     "title": "Parrainages",

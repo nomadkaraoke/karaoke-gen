@@ -4,13 +4,14 @@ import { useTranslations } from 'next-intl'
 import { cn } from "@/lib/utils"
 import { Loader2 } from "lucide-react"
 
-export type AudioType = "original" | "backing" | "clean" | "with_backing" | "custom" | "uploaded"
+export type AudioType = "original" | "backing" | "clean" | "with_backing" | "backing_reduced" | "reduced_backing" | "custom" | "uploaded"
 
 interface StemComparisonProps {
   activeAudio: AudioType
   onAudioChange: (type: AudioType) => void
   hasOriginal: boolean
   hasWithBacking: boolean
+  hasReducedBacking?: boolean
   hasCustom: boolean
   hasUploaded: boolean
   uploadedFilename?: string
@@ -29,6 +30,7 @@ export function StemComparison({
   onAudioChange,
   hasOriginal,
   hasWithBacking,
+  hasReducedBacking = false,
   hasCustom,
   hasUploaded,
   uploadedFilename,
@@ -38,8 +40,10 @@ export function StemComparison({
   const options: AudioOption[] = [
     { type: "original", label: t('original'), available: hasOriginal },
     { type: "backing", label: t('backingVocalsOnly'), available: true },
+    { type: "backing_reduced", label: t('reducedBackingOnly'), available: hasReducedBacking },
     { type: "clean", label: t('pureInstrumental'), available: true },
     { type: "with_backing", label: t('instrumentalPlusBacking'), available: hasWithBacking },
+    { type: "reduced_backing", label: t('instrumentalPlusReducedBacking'), available: hasReducedBacking },
     { type: "custom", label: t('custom'), available: hasCustom },
     { type: "uploaded", label: t('uploaded'), available: hasUploaded, title: uploadedFilename },
   ]

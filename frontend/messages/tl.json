@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Background ng preview:",
       "backgroundPlain": "Itim (mas mabilis)",
       "previewWithBackgroundNote": "Ginagamit ng preview na ito ang background image ng iyong video, kaya medyo mas matagal itong gawin. Isa pa rin itong lower-resolution render para masuri ang lyrics sync mo.",
-      "backgroundUnavailable": "Hindi magawa ang preview gamit ang video background sa ngayon. Lumipat sa Black (mas mabilis) para masuri ang lyrics sync mo."
+      "backgroundUnavailable": "Hindi magawa ang preview gamit ang video background sa ngayon. Lumipat sa Black (mas mabilis) para masuri ang lyrics sync mo.",
+      "audioInstrumentalPillReduced": "Instrumental (bawas na backing vocals)",
+      "audioInstrumentalReduced": "Instrumental + bawas na backing vocals",
+      "backingVersionFull": "Backing vocals. I-click para pakinggan.",
+      "backingVersionReduced": "Bawas na backing vocals. I-click para pakinggan."
     },
     "gapNavigator": {
       "previousGap": "Nakaraang gap (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Nagmamadali? Maaari ka nang tumuloy sa buong instrumental review ngayon.",
         "syncReferenceHelp": "Lagyan lamang ng tsek kung sigurado kang tama ang timing ng bawat salita mula simula hanggang dulo. Ang mga track na walang tsek ay ituturing na hindi pa nabeberipika.",
         "syncReferenceLabel": "Admin: perpektong naka-sync (idagdag sa timing reference set)",
-        "syncReferenceNotesPlaceholder": "Mga Tala (opsyonal)"
+        "syncReferenceNotesPlaceholder": "Mga Tala (opsyonal)",
+        "twoBackingVersionsPrompt": "May dalawang bersyon ang backing vocals. Sa bawas na bersyon, may ilang boses na inalis sa pangalawang separation pass. Maaari nitong maalis ang natitirang lead vocal, ngunit maaari ring maalis ang mga harmony na gusto mong panatilihin. Pakinggan ang dalawa at piliin ang mas gusto mo."
       },
       "searchLyrics": {
         "artist": "Artist",
@@ -1612,7 +1617,9 @@
       "customFile": "Custom na instrumental file",
       "recommended": "Inirerekomenda",
       "veryFewVocals": "Napakakaunting backing vocals ang na-detect ({percentage}%)",
-      "significantVocals": "Makabuluhang backing vocals ({percentage}%) — maaaring mapaganda ang karanasan sa karaoke"
+      "significantVocals": "Makabuluhang backing vocals ({percentage}%) — maaaring mapaganda ang karanasan sa karaoke",
+      "reducedBackingDescription": "May ilang boses na inalis sa pangalawang pass",
+      "withReducedBackingVocals": "May Bawas na Backing Vocals"
     },
     "stemComparison": {
       "original": "Orihinal",
@@ -1620,7 +1627,9 @@
       "pureInstrumental": "Purong Instrumental",
       "instrumentalPlusBacking": "Instrumental + Backing",
       "custom": "Custom",
-      "uploaded": "Na-upload"
+      "uploaded": "Na-upload",
+      "instrumentalPlusReducedBacking": "Instrumental + Bawas na Backing",
+      "reducedBackingOnly": "Bawas na Backing Lamang"
     },
     "customUpload": {
       "uploading": "Nag-a-upload...",
@@ -1639,7 +1648,10 @@
     },
     "uploadDurationMismatch": "May habang {uploaded} ang file na ito pero {expected} ang kanta. Kailangang magkapareho ang haba ng iyong instrumental (sa loob ng kalahating segundo) para manatiling naka-sync ang lyrics.",
     "uploadFinalizing": "Sinusuri at kino-convert ang iyong instrumental...",
-    "uploadSucceeded": "Na-upload na ang {filename}. Napili na ito bilang iyong instrumental."
+    "uploadSucceeded": "Na-upload na ang {filename}. Napili na ito bilang iyong instrumental.",
+    "twoVersions": "May dalawang bersyon ang backing vocals. Sa bawas na bersyon, may ilang boses na inalis sa pangalawang separation pass. Maaari nitong maalis ang natitirang lead vocal, ngunit maaari ring maalis ang mga harmony na gusto mong panatilihin. Paghambingin ang mga ito gamit ang audio buttons; lilipat din ang waveform kasabay ng mga ito.",
+    "waveformShowsBacking": "Waveform: backing vocals",
+    "waveformShowsReduced": "Waveform: bawas na backing vocals"
   },
   "referrals": {
     "title": "Mga Referral",
