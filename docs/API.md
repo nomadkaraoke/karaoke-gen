@@ -549,6 +549,15 @@ and caches it in `state_data.backing_mix_ratios`; a version with no ratio is lef
 `POST /api/jobs/{job_id}/select-instrumental` accept an optional `backing_vocals_level` (0–1.5, 1 = natural)
 with a `with_backing` / `reduced_backing` selection; without one the job gets 0.7.
 
+#### Backing Vocals Level Check (admin)
+
+```http
+GET /api/admin/jobs/{job_id}/backing-mix-check
+```
+
+`{instrumental_selection, source, saved_level, mix, natural_ratio, measured_level}`: `measured_level` is the
+backing level found in the job's mixed instrumental (1 = natural), `null` when the job has no level mix.
+
 #### Waveform Data (review page)
 
 ```http

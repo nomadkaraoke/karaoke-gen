@@ -208,3 +208,44 @@ def forget_mix_for_new_stems(job, job_manager) -> None:
             job_manager.update_state_data(job.job_id, "instrumental_selection", state[MIX_RECORD_KEY]["source"])
     if stale:
         job_manager.delete_state_data_keys(job.job_id, stale)
+
+
+def measure_backing_level(job, storage=None) -> dict:
+    """Check the backing level actually in the job's final instrumental (ops and E2E).
+
+    For a job whose instrumental mixes in backing vocals at a chosen level, fits the stored
+    mix (``stems/custom_instrumental``) against the clean and backing stems and divides by
+    the natural ratio: ``measured_level`` is the level really in the audio (mute regions
+    bias it low). Decodes three review transcodes. Blocking.
+    """
+    state = job.state_data or {}
+    record = state.get(MIX_RECORD_KEY) or {}
+    source = backing_source_of(state)
+    result = {
+        "instrumental_selection": state.get("instrumental_selection"),
+        "source": source,
+        "saved_level": state.get(LEVEL_KEY),
+        "mix": record or None,
+        "natural_ratio": None,
+        "measured_level": None,
+    }
+    stems = (job.file_urls or {}).get("stems", {})
+    mixed_path = stems.get("custom_instrumental")
+    if not (source and record and mixed_path):
+        return result  # no level mix: the separated stem is used as it is
+
+    from backend.services.audio_transcoding_service import AudioTranscodingService
+    from backend.services.storage_service import StorageService
+
+    storage = storage or StorageService()
+    natural = get_backing_ratios(job, storage).get(source)
+    result["natural_ratio"] = natural
+    if not natural:
+        return result
+    transcoding = AudioTranscodingService(storage_service=storage)
+    paths = [mixed_path, stems[STEM_KEY_BY_SELECTION["clean"]], stems[BACKING_VOCALS_KEY_BY_SELECTION[source]]]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        mixed, clean, backing = pool.map(lambda p: decode_mono(transcoding.get_review_audio_bytes(p)[0]), paths)
+    ratio = fit_backing_ratio(mixed, clean, backing)
+    result["measured_level"] = round(ratio / natural, 4) if ratio else 0.0
+    return result

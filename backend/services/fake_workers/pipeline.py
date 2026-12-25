@@ -376,6 +376,14 @@ async def run_video(job_id: str) -> bool:
     started = time.time()
     media = await asyncio.to_thread(_media_for, config)
 
+    # The real backing-level mix (same call as the video worker), so the local stack checks
+    # the chosen level ends up in the stored instrumental.
+    from backend.services.backing_mix_service import materialize_backing_level
+    try:
+        await asyncio.to_thread(materialize_backing_level, job_id, job_manager, storage)
+    except Exception as e:  # noqa: BLE001 - like the video worker: carry on with the natural stem
+        logger.error(f"[fake video] backing level not applied for {job_id}: {e}", exc_info=True)
+
     for status, progress, message in (
         (JobStatus.GENERATING_VIDEO, 70, "Preparing files for video generation"),
         (JobStatus.ENCODING, 80, "Encoding videos (fake)"),

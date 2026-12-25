@@ -2,6 +2,12 @@ import { test, expect, Page, BrowserContext } from '@playwright/test';
 import { createEmailHelper, isEmailTestingAvailable } from '../helpers/email-testing';
 import { clickCompleteSignInGate } from '../helpers/auth';
 import { deleteTestJob } from '../helpers/test-cleanup';
+import {
+  E2E_BACKING_LEVEL,
+  setBackingLevelInFinishModal,
+  setBackingLevelOnInstrumentalScreen,
+  verifyBackingLevelApplied,
+} from '../helpers/backing-level';
 
 /**
  * E2E Happy Path Test - Real User Journey with Full UI Interactions
@@ -265,6 +271,8 @@ test.describe('E2E Happy Path - Real User with Full UI Interactions', () => {
     let accessToken: string | null = null;
     let jobId: string | null = null;
     let inboxId: string | null = null;
+    // Set when the review chose backing vocals at E2E_BACKING_LEVEL (verified after completion).
+    let backingLevelSet = false;
 
     // Only create email helper if we're doing the full signup flow
     const emailHelper = usePreConfiguredToken ? null : await createEmailHelper();
@@ -955,6 +963,15 @@ test.describe('E2E Happy Path - Real User with Full UI Interactions', () => {
         needsInstrumentalScreen = !/complete track/i.test(finishLabel);
         console.log(`  Found enabled finish button: "${finishLabel}"`);
 
+        // Backing vocals level (inline chooser): pick backing vocals at 50% and check the
+        // live preview. Needs the admin token for the natural level the preview is checked against.
+        if (!needsInstrumentalScreen && jobId && process.env.E2E_ADMIN_TOKEN) {
+          backingLevelSet = await setBackingLevelInFinishModal(
+            reviewPage, page.request, API_URL, jobId, process.env.E2E_ADMIN_TOKEN,
+          );
+          await reviewPage.screenshot({ path: 'test-results/07e-backing-level-set.png', fullPage: true });
+        }
+
         await finishBtn.click();
         console.log(`  Clicked "${finishLabel}" button`);
 
@@ -1031,10 +1048,13 @@ test.describe('E2E Happy Path - Real User with Full UI Interactions', () => {
         await reviewPage.screenshot({ path: 'test-results/08a-instrumental-opened.png', fullPage: true });
         console.log('  Instrumental selection UI opened');
 
-        // Select "Clean" instrumental option
-        // The options have class "selection-option" and contain labels with "Clean" or "With Backing"
+        // Prefer backing vocals at E2E_BACKING_LEVEL (exercises the level control end to end);
+        // fall back to "Clean" when the job has no backing-vocals option.
+        backingLevelSet = !!process.env.E2E_ADMIN_TOKEN && await setBackingLevelOnInstrumentalScreen(reviewPage);
         const cleanOption = reviewPage.locator('.selection-option:has-text("Clean")').first();
-        if (await cleanOption.isVisible({ timeout: 5000 }).catch(() => false)) {
+        if (backingLevelSet) {
+          console.log(`  Selected "With Backing Vocals" at ${E2E_BACKING_LEVEL * 100}%`);
+        } else if (await cleanOption.isVisible({ timeout: 5000 }).catch(() => false)) {
           await cleanOption.click();
           console.log('  Selected "Clean" instrumental option');
         } else {
@@ -1317,6 +1337,15 @@ test.describe('E2E Happy Path - Real User with Full UI Interactions', () => {
         }
         expect(missing, `Missing expected output files: ${missing.map(([k]) => k).join(', ')}`).toEqual([]);
         console.log('STEP 10.5 COMPLETE: All expected output files present');
+
+        // The backing vocals level chosen in review is the level in the final instrumental.
+        if (backingLevelSet) {
+          console.log('STEP 10.6: Verify backing vocals level');
+          await verifyBackingLevelApplied(page.request, API_URL, jobId, manifestToken);
+          console.log(`STEP 10.6 COMPLETE: final instrumental has the backing vocals at ${E2E_BACKING_LEVEL * 100}%`);
+        } else {
+          console.log('STEP 10.6 SKIPPED: this run did not choose backing vocals (no backing option)');
+        }
       } else {
         console.log('  Skipping - E2E_ADMIN_TOKEN not set or no job ID');
       }

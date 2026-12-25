@@ -883,6 +883,25 @@ def _extract_files_recursive(
     return files
 
 
+@router.get("/jobs/{job_id}/backing-mix-check")
+async def check_backing_mix(
+    job_id: str,
+    auth_data: Tuple[str, UserType, int] = Depends(require_admin),
+) -> Dict[str, Any]:
+    """The backing vocals level in the job's final instrumental, measured from the audio.
+
+    ``saved_level`` is what the reviewer chose (or the default), ``mix`` what the video worker
+    built, ``measured_level`` the level found in the mixed file (1 = the natural mix). Used by
+    the daily E2E and for checking a customer's job. See docs/BACKING-VOCALS-LEVEL.md.
+    """
+    from backend.services.backing_mix_service import measure_backing_level
+
+    job = await asyncio.to_thread(JobManager().get_job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return await asyncio.to_thread(measure_backing_level, job)
+
+
 @router.get("/jobs/{job_id}/files", response_model=JobFilesResponse)
 def get_job_files(
     job_id: str,
