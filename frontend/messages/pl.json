@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Przesłano {filename}. Plik został wybrany jako Twój podkład.",
     "twoVersions": "Dostępne są dwie wersje chórków. W wersji ograniczonej drugi etap separacji usunął część wokali. Może to pomóc usunąć pozostałości głównego wokalu, ale może też wyciąć harmonie, które wolisz zachować. Porównaj je za pomocą przycisków audio – widok fali przełącza się razem z nimi.",
     "waveformShowsBacking": "Przebieg fali: chórki",
-    "waveformShowsReduced": "Przebieg fali: ograniczone chórki"
+    "waveformShowsReduced": "Przebieg fali: ograniczone chórki",
+    "backingLevel": {
+      "help": "Przeciągnij suwak, aby usłyszeć różnicę. 100% to głośność taka jak w oryginalnym utworze.",
+      "label": "Głośność chórków"
+    }
   },
   "referrals": {
     "title": "Polecenia",

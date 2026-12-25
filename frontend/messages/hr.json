@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Datoteka {filename} je prenesena. Sada je odabrana kao tvoj instrumental.",
     "twoVersions": "Postoje dvije verzije pratećih vokala. U smanjenoj verziji, drugi prolaz separacije uklonio je dio vokala. To može ukloniti preostali glavni vokal, ali može ukloniti i harmonije koje želiš zadržati. Usporedi ih pomoću audio gumba; valni oblik mijenja se zajedno s njima.",
     "waveformShowsBacking": "Valni oblik: prateći vokali",
-    "waveformShowsReduced": "Valni oblik: smanjeni prateći vokali"
+    "waveformShowsReduced": "Valni oblik: smanjeni prateći vokali",
+    "backingLevel": {
+      "help": "Povuci kako bi čuo razliku. 100% je glasnoća kao u originalnoj pjesmi.",
+      "label": "Glasnoća pratećih vokala"
+    }
   },
   "referrals": {
     "title": "Preporuke",

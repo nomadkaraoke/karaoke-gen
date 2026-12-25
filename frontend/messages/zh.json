@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "已上传 {filename}，现已设为您的伴奏。",
     "twoVersions": "伴唱共有两个版本。在弱化版本中，通过二次分离滤除了一部分人声。这可以消除残留的主唱人声，但也可能会误删您想保留的和声。您可以使用音频按钮进行对比试听；波形图也会随之切换。",
     "waveformShowsBacking": "波形图：伴唱",
-    "waveformShowsReduced": "波形图：弱化伴唱"
+    "waveformShowsReduced": "波形图：弱化伴唱",
+    "backingLevel": {
+      "help": "拖动滑块即可试听差异。100% 代表与原曲音量一致。",
+      "label": "和声音量"
+    }
   },
   "referrals": {
     "title": "推荐",

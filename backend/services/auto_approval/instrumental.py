@@ -35,11 +35,13 @@ def has_custom_instrumental(job) -> bool:
     For these jobs there is NO instrumental decision to make — the human
     complete-review flow submits ``instrumental_selection="custom"``.
     """
+    from backend.services.backing_mix_service import is_generated_mix
+
     stems = (job.file_urls or {}).get("stems", {}) if job.file_urls else {}
-    return bool(
-        getattr(job, "existing_instrumental_gcs_path", None)
-        or stems.get("custom_instrumental")
-    )
+    if getattr(job, "existing_instrumental_gcs_path", None):
+        return True
+    # A backing-level mix the pipeline made is not the user's own instrumental.
+    return bool(stems.get("custom_instrumental")) and not is_generated_mix(getattr(job, "state_data", None))
 
 
 def backing_decision(

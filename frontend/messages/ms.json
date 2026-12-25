@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} berjaya dimuat naik. Ia kini dipilih sebagai instrumental anda.",
     "twoVersions": "Terdapat dua versi vokal latar. Dalam versi yang dikurangkan, proses pemisahan kedua telah mengeluarkan sebahagian vokal. Ini boleh menyingkirkan sisa vokal utama, tetapi ia juga mungkin membuang harmoni yang anda ingin kekalkan. Bandingkannya menggunakan butang audio; bentuk gelombang akan bertukar mengikut pilihan anda.",
     "waveformShowsBacking": "Bentuk gelombang: vokal latar",
-    "waveformShowsReduced": "Bentuk gelombang: vokal latar dikurangkan"
+    "waveformShowsReduced": "Bentuk gelombang: vokal latar dikurangkan",
+    "backingLevel": {
+      "help": "Seret untuk mendengar perbezaannya. 100% adalah sekuat dalam lagu asal.",
+      "label": "Kelantangan vokal latar"
+    }
   },
   "referrals": {
     "title": "Rujukan",

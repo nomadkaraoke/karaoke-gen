@@ -283,6 +283,7 @@ async def generate_video_orchestrated(job_id: str) -> bool:
     parked, job = _park_until_stems_ready(job_id, job, job_manager, job_log)
     if parked:
         return True
+    job = await asyncio.to_thread(_apply_backing_level, job_id, job, job_manager, storage, job_log)
 
     # Validate prerequisites
     if not _validate_prerequisites(job):
@@ -954,6 +955,7 @@ async def generate_video_legacy(job_id: str) -> bool:
     parked, job = _park_until_stems_ready(job_id, job, job_manager, job_log)
     if parked:
         return True
+    job = await asyncio.to_thread(_apply_backing_level, job_id, job, job_manager, storage, job_log)
 
     # Validate prerequisites
     if not _validate_prerequisites(job):
@@ -1628,6 +1630,23 @@ def _store_video_processing_metadata(
         logger.warning(f"Job {job_id}: Failed to store video processing metadata (non-fatal): {e}")
 
 
+def _apply_backing_level(job_id: str, job, job_manager: JobManager, storage: StorageService, job_log):
+    """Mix the instrumental at the reviewer's backing-vocals level (see backing_mix_service).
+
+    On failure the encode carries on with the separated stem at its natural level: a
+    slightly louder backing beats failing a customer's video. Returns the (refreshed) job.
+    """
+    from backend.services.backing_mix_service import materialize_backing_level
+    try:
+        if materialize_backing_level(job_id, job_manager, storage):
+            job_log.info("Instrumental mixed at the chosen backing vocals level")
+            return job_manager.get_job(job_id) or job
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"[job:{job_id}] Could not mix the chosen backing vocals level, using the natural mix: {e}", exc_info=True)
+        job_log.warning(f"Backing vocals level not applied: {e}")
+    return job
+
+
 def _park_until_stems_ready(job_id: str, job, job_manager: JobManager, job_log):
     """Park the job if its selected stem is still being separated.
 
@@ -1914,8 +1933,10 @@ async def _prepare_distribution_directory(
         shutil.copy2(dest_path, root_path)
 
     # Reduced backing vocals (second pass): delivered only when the reviewer chose them
+    # (directly, or as the source of a level / mute-region mix)
+    from backend.services.backing_mix_service import backing_source_of
     if (
-        (job.state_data or {}).get('instrumental_selection') == REDUCED_BACKING
+        backing_source_of(job.state_data) == REDUCED_BACKING
         and stems.get('instrumental_reduced_backing')
     ):
         dest_path = os.path.join(stems_dir, f"{base_name} (Instrumental +BV Reduced).flac")

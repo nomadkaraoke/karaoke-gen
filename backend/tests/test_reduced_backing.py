@@ -267,16 +267,21 @@ def test_muted_regions_apply_to_the_version_they_were_marked_on():
     job = _job({**STEMS, **REDUCED})
     job.status = JobStatus.IN_REVIEW
     editor = MagicMock()
+    storage = MagicMock()
     transcoding = MagicMock(get_review_audio_url_async=AsyncMock(return_value="u"))
     request = CreateCustomInstrumentalRequest(
         mute_regions=[{"start_seconds": 1, "end_seconds": 2}], backing_source="reduced_backing")
     with patch.object(jobs_module, "job_manager") as jm, patch.object(jobs_module, "_check_job_ownership", return_value=True), \
-            patch.object(jobs_module, "StorageService"), patch.object(jobs_module, "get_locale_from_request", return_value="en"), \
-            patch("backend.services.audio_editing_service.AudioEditingService", return_value=editor), \
+            patch.object(jobs_module, "StorageService", return_value=storage), \
+            patch.object(jobs_module, "get_locale_from_request", return_value="en"), \
+            patch("backend.services.backing_mix_service.get_backing_ratios", return_value={"reduced_backing": 1.1}), \
+            patch("karaoke_gen.instrumental_review.AudioEditor", return_value=editor), \
             patch("backend.services.audio_transcoding_service.AudioTranscodingService", return_value=transcoding):
         jm.get_job.return_value = job
         asyncio.run(jobs_module.create_custom_instrumental("j", request, MagicMock(), MagicMock()))
-    assert editor.create_custom_instrumental.call_args.kwargs["gcs_backing_vocals_path"] == REDUCED["backing_vocals_reduced"]
+    downloaded = [c.args[0] for c in storage.download_file.call_args_list]
+    assert downloaded == [STEMS["instrumental_clean"], REDUCED["backing_vocals_reduced"]]
+    assert editor.create_custom_instrumental.call_args.kwargs["backing_gain"] == pytest.approx(0.7 * 1.1)
 
 
 def test_stem_key_lookup():
@@ -318,7 +323,9 @@ def test_finalise_only_selection_is_saved_only_when_available(selection, stems, 
         run = (lambda: asyncio.run(call(**args))) if inspect.iscoroutinefunction(call) else (lambda: call(**args))
         if status == 200:
             assert run()["selection"] == selection
-            manager.update_state_data.assert_called_once_with("j", "instrumental_selection", selection)
+            manager.update_state_data.assert_any_call("j", "instrumental_selection", selection)
+            level = 0.7 if selection == "reduced_backing" else None
+            manager.update_state_data.assert_any_call("j", "backing_vocals_level", level)
         else:
             with pytest.raises(HTTPException) as err:
                 run()

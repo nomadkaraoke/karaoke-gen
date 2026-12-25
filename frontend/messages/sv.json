@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} har laddats upp. Den är nu vald som ditt instrumentalspår.",
     "twoVersions": "Det finns två versioner av bakgrundssången. I den reducerade versionen togs en del sång bort i en andra separationsomgång. Det kan ta bort kvarvarande leadsång, men kan också ta bort stämmor som du vill behålla. Jämför dem med ljudknapparna; vågformen växlar samtidigt.",
     "waveformShowsBacking": "Vågform: bakgrundssång",
-    "waveformShowsReduced": "Vågform: reducerad bakgrundssång"
+    "waveformShowsReduced": "Vågform: reducerad bakgrundssång",
+    "backingLevel": {
+      "help": "Dra för att höra skillnaden. 100 % är lika högt som i originallåten.",
+      "label": "Volym för bakgrundssång"
+    }
   },
   "referrals": {
     "title": "Värvningar",

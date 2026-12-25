@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Berhasil mengunggah {filename}. File ini sekarang dipilih sebagai instrumental Anda.",
     "twoVersions": "Tersedia dua versi vokal latar. Pada versi yang dikurangi, proses pemisahan kedua menghapus sebagian vokal. Ini bisa membersihkan sisa vokal utama, tetapi juga bisa menghilangkan harmoni yang ingin Anda pertahankan. Bandingkan keduanya menggunakan tombol audio; bentuk gelombang (waveform) akan berganti mengikuti pilihan Anda.",
     "waveformShowsBacking": "Waveform: vokal latar",
-    "waveformShowsReduced": "Waveform: vokal latar yang dikurangi"
+    "waveformShowsReduced": "Waveform: vokal latar yang dikurangi",
+    "backingLevel": {
+      "help": "Geser untuk mendengar perbedaannya. 100% sama kerasnya dengan lagu aslinya.",
+      "label": "Volume vokal latar"
+    }
   },
   "referrals": {
     "title": "Referensi",

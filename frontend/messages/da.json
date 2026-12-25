@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} er uploadet. Det er nu valgt som dit instrumentalnummer.",
     "twoVersions": "Der er to versioner af koret. I den reducerede version har en ekstra gennemgang fjernet dele af vokalen. Det kan fjerne rester af forsangeren, men det kan også fjerne harmonier, du gerne vil beholde. Sammenlign dem med lydknapperne – bølgeformen skifter automatisk med.",
     "waveformShowsBacking": "Bølgeform: kor",
-    "waveformShowsReduced": "Bølgeform: reduceret kor"
+    "waveformShowsReduced": "Bølgeform: reduceret kor",
+    "backingLevel": {
+      "help": "Træk for at høre forskellen. 100 % er lige så højt som i den originale sang.",
+      "label": "Lydstyrke for kor/baggrundsvokal"
+    }
   },
   "referrals": {
     "title": "Henvisninger",

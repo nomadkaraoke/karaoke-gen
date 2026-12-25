@@ -901,7 +901,11 @@ def resolve_instrumental(work_dir: Path, config: dict):
         # then any extension: staged user instrumentals keep their original
         # extension (.wav, .m4a, ...) and used to fall through to
         # "No instrumental audio found".
-        instrumental = find_file(
+        # stems/custom_instrumental.flac first: the job folder can also hold the source of
+        # an uploaded instrumental (uploads/custom_instrumental_source.*), which the
+        # recursive globs below would match too.
+        stored = work_dir / "stems" / "custom_instrumental.flac"
+        instrumental = stored if stored.is_file() else find_file(
             work_dir,
             "*custom_instrumental*.flac", "*Instrumental Custom*.flac",
             "*custom_instrumental*.mp3", "*custom_instrumental*.wav",

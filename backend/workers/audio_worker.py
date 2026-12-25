@@ -289,8 +289,9 @@ async def process_audio_separation(job_id: str) -> bool:
                 # pass changes them (local GPU only: the remote API can't run it).
                 audio_processor.second_pass_enabled = bool(model_dir) and not api_url
                 # Re-creating stems for a video that already uses the reduced version.
+                from backend.services.backing_mix_service import backing_source_of
                 audio_processor.second_pass_required = (
-                    (job.state_data or {}).get("instrumental_selection") == REDUCED_BACKING
+                    backing_source_of(job.state_data) == REDUCED_BACKING
                 )
                 if audio_processor.second_pass_required and not audio_processor.second_pass_enabled:
                     raise RuntimeError("This job uses the reduced backing vocals, which need the local GPU separator")
@@ -624,6 +625,12 @@ async def upload_separation_results(
         job_manager: JobManager instance
     """
     logger.info(f"Job {job_id}: Uploading separation results to GCS")
+
+    # New stems: the cached backing-level ratios and any generated level mix are stale.
+    from backend.services.backing_mix_service import forget_mix_for_new_stems
+    current = job_manager.get_job(job_id)
+    if current:
+        forget_mix_for_new_stems(current, job_manager)
     
     # Upload clean instrumental + vocals (Stage 1, clean model)
     if separation_result.get("clean_instrumental"):

@@ -2,7 +2,7 @@
 API request models for karaoke generation endpoints.
 """
 from typing import Optional, Dict, Any, List
-from pydantic import BaseModel, HttpUrl, validator
+from pydantic import BaseModel, Field, HttpUrl, validator
 
 from backend.utils.instrumental_stems import BACKING_VOCALS_KEY_BY_SELECTION, VALID_SELECTIONS
 
@@ -71,6 +71,8 @@ class InstrumentalSelection(BaseModel):
     or a custom instrumental (created via create-custom-instrumental endpoint).
     """
     selection: str  # "clean", "with_backing", "reduced_backing", or "custom"
+    # Backing vocals level for a with-backing selection: 1.0 = natural mix (default 0.7).
+    backing_vocals_level: Optional[float] = Field(None, ge=0.0, le=1.5)
 
     @validator('selection')
     def validate_selection(cls, v):
@@ -89,6 +91,8 @@ class CompleteReviewRequest(BaseModel):
     For legacy flows, the instrumental_selection can be omitted.
     """
     instrumental_selection: Optional[str] = None  # "clean", "with_backing", "reduced_backing", or "custom"
+    # Backing vocals level for a with-backing selection: 1.0 = natural mix (default 0.7).
+    backing_vocals_level: Optional[float] = Field(None, ge=0.0, le=1.5)
 
     @validator('instrumental_selection')
     def validate_instrumental_selection(cls, v):
@@ -129,6 +133,8 @@ class CreateCustomInstrumentalRequest(BaseModel):
     mute_regions: List[MuteRegionRequest]
     # Which version of the backing vocals the regions were marked on.
     backing_source: str = "with_backing"
+    # Level of the (muted) backing vocals in the mix: 1.0 = natural, None = the default.
+    backing_vocals_level: Optional[float] = Field(None, ge=0.0, le=1.5)
 
     @validator('backing_source')
     def validate_backing_source(cls, v):

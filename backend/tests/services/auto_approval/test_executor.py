@@ -752,3 +752,23 @@ def test_backfill_missing_inputs(files, job, expected) -> None:
          patch("backend.services.storage_service.StorageService") as storage_cls:
         storage_cls.return_value.file_exists.side_effect = lambda p: p in files
         assert analyze_job_vocal_gaps("j1")["status"] == expected
+
+
+@pytest.mark.asyncio
+async def test_auto_completed_backing_gets_the_default_level() -> None:
+    # Nobody chose a backing vocals level, so the job gets the default (0.7 of the natural mix).
+    job = _job(backing=_clean_backing())
+    job.file_urls["stems"]["instrumental_with_backing"] = "jobs/j1/stems/instrumental_with_backing.flac"
+    keep = {"ok": True, "selection": "with_backing", "keep_backing": True}
+    settings = SimpleNamespace(auto_approval_enforce_enabled=True, auto_approval_backing_keep_enabled=True)
+    with patch("backend.services.auto_approval.executor.backing_decision", return_value=keep):
+        result, jm, storage, ws = await _run(job, settings=settings)
+    assert result["outcome"] == "auto_completed"
+    jm.update_state_data.assert_any_call("j1", "instrumental_selection", "with_backing")
+    jm.update_state_data.assert_any_call("j1", "backing_vocals_level", 0.7)
+
+
+@pytest.mark.asyncio
+async def test_auto_completed_clean_clears_the_level() -> None:
+    result, jm, storage, ws = await _run(_job(backing=_clean_backing()))
+    jm.update_state_data.assert_any_call("j1", "backing_vocals_level", None)

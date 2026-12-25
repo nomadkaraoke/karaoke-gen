@@ -16,6 +16,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Loader2 } from 'lucide-react'
 import { CorrectionData, InstrumentalOption } from '@/lib/lyrics-review/types'
 import { applyOffsetToCorrectionData } from '@/lib/lyrics-review/utils/timingUtils'
+import { useBackingMixPreview } from '@/hooks/useBackingMixPreview'
 
 const POLL_INTERVAL_MS = 3000
 // Cold-starting a fallback encoder VM can take 2-3 minutes; give up after 5.
@@ -53,6 +54,16 @@ const MAX_URL_REFRESHES = 3
 
 export type InstrumentalChoice = 'clean' | 'with_backing' | 'reduced_backing'
 
+/** Play a backing selection as clean + backing at `level` (live level preview). */
+export interface BackingPreview {
+  /** The instrumental option this applies to ("with_backing" | "reduced_backing"). */
+  source: string
+  level: number
+  /** Natural backing level against the clean instrumental. */
+  ratio: number
+  backingUrl: string
+}
+
 export interface PreviewVideoHandle {
   /** Switch preview audio to the given instrumental stem (so the reviewer hears
    *  the variant they just chose in the decision control), optionally seeking the
@@ -78,6 +89,11 @@ interface PreviewVideoSectionProps {
   /** Job's translation language: translations are generated after review, so they
    *  can't appear in this preview — say so rather than surprise the reviewer. */
   translationLanguage?: string | null
+  /** When set and its source is the selected option, the stem plays at the chosen level. */
+  backingPreview?: BackingPreview | null
+  /** Every option that plays at a live level (through the clean stem), so an audition
+   *  can tell before the selection changes which stem it will play. */
+  levelPreviewIds?: string[]
 }
 
 type PreviewState =
@@ -98,6 +114,8 @@ function PreviewVideoSection(
     autoSelection,
     onTimeUpdate,
     translationLanguage = null,
+    backingPreview = null,
+    levelPreviewIds = [],
   }: PreviewVideoSectionProps,
   ref: React.Ref<PreviewVideoHandle>
 ) {
@@ -167,7 +185,22 @@ function PreviewVideoSection(
     options.find((o) => o.id === autoSelection) ?? cleanOption ?? options[0]
   const [selectedId, setSelectedId] = useState<string | undefined>(defaultOption?.id)
   const selectedOption = options.find((o) => o.id === selectedId) ?? defaultOption
-  const instrumentalUrl = selectedOption?.audio_url ?? null
+  // A backing selection with a live level plays the clean stem plus the backing-only stem
+  // (a second, slaved <audio>) instead of the pre-mixed stem.
+  const levelPreview =
+    backingPreview && selectedOption?.id === backingPreview.source && cleanOption?.audio_url
+      ? backingPreview
+      : null
+  const instrumentalUrl = (levelPreview ? cleanOption?.audio_url : selectedOption?.audio_url) ?? null
+  const backingAudioRef = useRef<HTMLAudioElement | null>(null)
+  useBackingMixPreview(
+    instrumentalAudioRef,
+    backingAudioRef,
+    !!levelPreview && !!instrumentalUrl,
+    levelPreview?.level ?? 1,
+    levelPreview?.ratio ?? 1,
+    levelPreview?.backingUrl,
+  )
 
   // The "Instrumental" preview pill names the variant it will play so it's clear
   // whether you're auditioning the clean or the with-backing stem (it tracks the
@@ -503,7 +536,9 @@ function PreviewVideoSection(
         const audio = instrumentalAudioRef.current
         if (!audio) return
         const wasPlaying = !audio.paused
+        // A backing option with a live level plays the clean stem (+ the slaved backing).
         const nextUrl =
+          (levelPreviewIds.includes(id) ? cleanOption?.audio_url : undefined) ??
           options.find((o) => o.id === id && o.audio_url)?.audio_url ?? instrumentalUrl
         if (nextUrl === instrumentalUrl) {
           if (seekTo != null) audio.currentTime = seekTo
@@ -525,7 +560,7 @@ function PreviewVideoSection(
         }
       },
     }),
-    [instrumentalOptions, instrumentalUrl, options, onPlayRejected]
+    [instrumentalOptions, instrumentalUrl, options, onPlayRejected, levelPreviewIds, cleanOption]
   )
 
   if (!apiClient) return null
@@ -546,6 +581,9 @@ function PreviewVideoSection(
           preload="auto"
           onError={handleInstrumentalAudioError}
         />
+      )}
+      {instrumentalUrl && levelPreview && (
+        <audio ref={backingAudioRef} src={levelPreview.backingUrl} preload="auto" data-testid="backing-level-audio" />
       )}
 
       {(previewState.status === 'generating' || previewState.status === 'encoding') && (

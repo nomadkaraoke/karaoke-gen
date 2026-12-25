@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} geüpload. Deze is nu geselecteerd als je instrumental.",
     "twoVersions": "Er zijn twee versies van de achtergrondzang. In de verminderde versie heeft een tweede scheidingsronde een deel van de zang verwijderd. Dat kan een achtergebleven hoofdstem weghalen, maar het kan ook harmonieën verwijderen die je juist wilt behouden. Vergelijk ze met de audioknoppen; de golfvorm verandert mee.",
     "waveformShowsBacking": "Golfvorm: achtergrondzang",
-    "waveformShowsReduced": "Golfvorm: verminderde achtergrondzang"
+    "waveformShowsReduced": "Golfvorm: verminderde achtergrondzang",
+    "backingLevel": {
+      "help": "Sleep om het verschil te horen. 100% is net zo luid als in het originele nummer.",
+      "label": "Volume achtergrondzang"
+    }
   },
   "referrals": {
     "title": "Verwijzingen",

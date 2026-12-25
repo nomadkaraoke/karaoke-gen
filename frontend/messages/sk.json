@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Súbor {filename} bol nahraný. Teraz je vybraný ako tvoj inštrumentál.",
     "twoVersions": "K dispozícii sú dve verzie sprievodných vokálov. V redukovanej verzii odstránil druhý prechod separácie časť vokálov. To môže odstrániť zvyšky hlavného hlasu, ale môže to odstrániť aj harmónie, ktoré si chceš ponechať. Porovnaj si ich pomocou zvukových tlačidiel; zvuková vlna sa prepína spolu s nimi.",
     "waveformShowsBacking": "Zvuková vlna: sprievodné vokály",
-    "waveformShowsReduced": "Zvuková vlna: redukované sprievodné vokály"
+    "waveformShowsReduced": "Zvuková vlna: redukované sprievodné vokály",
+    "backingLevel": {
+      "help": "Potiahnutím si vypočuješ rozdiel. 100 % je rovnako hlasné ako v pôvodnej skladbe.",
+      "label": "Hlasitosť sprievodných vokálov"
+    }
   },
   "referrals": {
     "title": "Odporúčania",

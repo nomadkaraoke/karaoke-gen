@@ -510,7 +510,9 @@ Redirects to a signed GCS URL for review playback. Audio is served as OGG Opus (
 #### Stream Instrumental Audio (same-origin proxy)
 
 ```http
-GET /api/review/{job_id}/instrumental-audio/{option_id}   // option_id: "clean" | "with_backing"
+GET /api/review/{job_id}/instrumental-audio/{option_id}
+// option_id: "clean" | "with_backing" | "reduced_backing", or a backing-only stem:
+// "backing_vocals" | "backing_vocals_reduced" (live backing-level preview)
 ```
 
 Streams the transcoded OGG bytes for an instrumental option **through the API** (no GCS
@@ -519,6 +521,33 @@ signed URL / redirect), with HTTP Range support (`206`) so `<audio>` can seek. A
 the query string (`?token=` for a full/owner token, `?review_token=` for a review link) —
 the same mechanism as `/audio/vocals`. The stem GCS path is resolved server-side from
 `option_id`. Added in v0.229.0 to remove IAM signBlob from the review load path (Option B).
+
+#### Backing Vocals Level Preview
+
+```http
+GET /api/review/{job_id}/backing-mix
+```
+
+What the review UI needs to play a backing mix at any level (see [BACKING-VOCALS-LEVEL.md](BACKING-VOCALS-LEVEL.md)):
+
+```json
+{
+  "default_level": 0.7,
+  "max_level": 1.5,
+  "saved_level": null,
+  "sources": {
+    "with_backing": {"ratio": 1.42, "backing_audio_url": "/api/review/{job_id}/instrumental-audio/backing_vocals"},
+    "reduced_backing": {"ratio": 1.42, "backing_audio_url": "/api/review/{job_id}/instrumental-audio/backing_vocals_reduced"}
+  }
+}
+```
+
+Play `clean + level × ratio × backing`. The first call fits each ratio from the review transcodes (a few seconds)
+and caches it in `state_data.backing_mix_ratios`; a version with no ratio is left out.
+
+`POST /api/review/{job_id}/complete`, `POST /api/jobs/{job_id}/complete-review` and
+`POST /api/jobs/{job_id}/select-instrumental` accept an optional `backing_vocals_level` (0–1.5, 1 = natural)
+with a `with_backing` / `reduced_backing` selection; without one the job gets 0.7.
 
 #### Waveform Data (review page)
 
@@ -547,11 +576,13 @@ Content-Type: application/json
   "mute_regions": [
     {"start_seconds": 17.0, "end_seconds": 42.0},
     {"start_seconds": 53.8, "end_seconds": 71.4}
-  ]
+  ],
+  "backing_source": "with_backing",
+  "backing_vocals_level": 0.7
 }
 ```
 
-Creates a custom instrumental by muting selected regions of backing vocals, combining with the clean instrumental, and uploading to GCS. Returns a signed audio URL for immediate playback.
+Creates a custom instrumental by muting selected regions of backing vocals, mixing them with the clean instrumental at `backing_vocals_level` (optional, default 0.7 of the natural level), and uploading to GCS. Returns a signed audio URL for immediate playback.
 
 Response:
 ```json

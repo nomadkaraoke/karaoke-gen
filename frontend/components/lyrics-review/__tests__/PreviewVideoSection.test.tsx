@@ -524,6 +524,34 @@ describe('PreviewVideoSection', () => {
       expect(audio!.src).toBe('http://test/backing.ogg')
     })
 
+    it('plays a backing choice at its live level through the clean stem plus the backing stem', async () => {
+      const levelProps = {
+        autoSelection: 'with_backing',
+        backingPreview: { source: 'with_backing', level: 0.5, ratio: 1.2, backingUrl: 'http://test/bv-only.ogg' },
+        levelPreviewIds: ['with_backing'],
+      }
+      renderEncoding(levelProps)
+      await flush()
+      const [main, backing] = Array.from(document.querySelectorAll('audio'))
+      expect(main.src).toBe('http://test/clean.ogg')
+      expect(backing.src).toBe('http://test/bv-only.ogg')
+      expect(backing.volume).toBeCloseTo(0.6)
+    })
+
+    it('seeks at once when auditioning a level-previewed version from another selection', async () => {
+      // Clean is selected; the reviewer clicks the backing waveform. That version plays
+      // through the clean stem, so there is no src swap to wait for: seek and play now.
+      const { ref } = renderEncoding({ autoSelection: 'clean', levelPreviewIds: ['with_backing'] })
+      await flush()
+      const audio = document.querySelector('audio') as HTMLAudioElement
+      act(() => {
+        ref.current!.auditionInstrumental('with_backing', 42)
+      })
+      await flush()
+      expect(audio.currentTime).toBe(42)
+      expect(playSpy).toHaveBeenCalled()
+    })
+
     it('auditionInstrumental seeks and plays the stem directly while encoding', async () => {
       const { ref, onTimeUpdate } = renderEncoding()
       await flush()

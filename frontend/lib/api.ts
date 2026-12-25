@@ -246,6 +246,18 @@ export interface BackingVocalAnalysis {
 /** Which version of the backing vocals: the first pass, or what a second pass left of it. */
 export type BackingSource = 'with_backing' | 'reduced_backing';
 
+/** What the review UI needs to preview the backing vocals at any level
+ *  (GET /api/review/{jobId}/backing-mix). Level 1 = the natural mix. */
+export interface BackingMixInfo {
+  default_level: number;
+  max_level: number;
+  /** The level saved with this job's selection, if any. */
+  saved_level: number | null;
+  /** Per backing version: the natural backing level against the clean instrumental
+   *  (play clean + level * ratio * backing) and the backing-only audio URL. */
+  sources: Partial<Record<BackingSource, { ratio: number; backing_audio_url: string }>>;
+}
+
 export interface InstrumentalAnalysis {
   job_id?: string;
   artist?: string;
@@ -1580,11 +1592,15 @@ export const api = {
   /**
    * Create a custom instrumental with mute regions
    */
-  async createCustomInstrumental(jobId: string, muteRegions: MuteRegion[], backingSource: BackingSource = 'with_backing'): Promise<{ status: string; message: string; audio_url?: string }> {
+  async createCustomInstrumental(jobId: string, muteRegions: MuteRegion[], backingSource: BackingSource = 'with_backing', backingVocalsLevel?: number | null): Promise<{ status: string; message: string; audio_url?: string }> {
     const response = await apiFetch(`${API_BASE_URL}/api/jobs/${jobId}/create-custom-instrumental`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({ mute_regions: muteRegions, backing_source: backingSource }),
+      body: JSON.stringify({
+        mute_regions: muteRegions,
+        backing_source: backingSource,
+        ...(backingVocalsLevel != null ? { backing_vocals_level: backingVocalsLevel } : {}),
+      }),
     });
     return handleResponse(response);
   },
@@ -4480,6 +4496,8 @@ export interface LyricsReviewApiClient {
   }>
   getPreviewVideoUrl: (hash: string) => string
   getWaveformData: (numPoints?: number, source?: BackingSource) => Promise<WaveformData>
+  /** Live backing-level preview info (cloud only). */
+  getBackingMix?: () => Promise<BackingMixInfo>
   refreshInstrumentalUrls: () => Promise<InstrumentalOption[]>
   getInstrumentalState?: () => Promise<InstrumentalState>
   completeReview: () => Promise<{ status: string; job_status: string; message: string }>
@@ -4730,6 +4748,10 @@ export function createLyricsReviewApiClient(jobId: string): LyricsReviewApiClien
       await handleResponse<unknown>(response)
     },
 
+    getBackingMix(): Promise<BackingMixInfo> {
+      return lyricsReviewApi.getBackingMix(jobId)
+    },
+
     async refreshInstrumentalUrls(): Promise<InstrumentalOption[]> {
       const response = await apiFetch(
         `${API_BASE_URL}/api/review/${jobId}/instrumental-urls`,
@@ -4832,8 +4854,32 @@ function resolveInstrumentalAudioUrls<T extends { id?: string; audio_url?: strin
   })
 }
 
+/** A review audio path from the API (relative proxy path) as an absolute, playable URL. */
+function resolveReviewAudioUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url
+  const token = getAccessToken()
+  const base = `${API_BASE_URL}${url}`
+  return token ? `${base}?token=${encodeURIComponent(token)}` : base
+}
+
 // Standalone lyrics review API functions (for use without jobId context)
 export const lyricsReviewApi = {
+  /**
+   * Backing-vocals level preview info: natural ratios + backing-only audio URLs.
+   * The first call for a job can take a few seconds (the server fits the ratios once).
+   */
+  async getBackingMix(jobId: string): Promise<BackingMixInfo> {
+    const response = await apiFetch(`${API_BASE_URL}/api/review/${jobId}/backing-mix`, {
+      headers: getAuthHeaders(),
+    })
+    const data = await handleResponse<BackingMixInfo>(response)
+    const sources: BackingMixInfo['sources'] = {}
+    for (const [key, value] of Object.entries(data.sources ?? {})) {
+      if (value) sources[key as BackingSource] = { ...value, backing_audio_url: resolveReviewAudioUrl(value.backing_audio_url) }
+    }
+    return { ...data, sources }
+  },
+
   /**
    * Get correction data for a job
    */
@@ -4869,7 +4915,8 @@ export const lyricsReviewApi = {
     jobId: string,
     correctionData: CorrectionData,
     instrumentalSelection: InstrumentalSelectionType,
-    isDuet?: boolean
+    isDuet?: boolean,
+    backingVocalsLevel?: number | null
   ): Promise<{ status: string; instrumental_selection: string }> {
     const response = await apiFetch(`${API_BASE_URL}/api/review/${jobId}/complete`, {
       method: 'POST',
@@ -4881,6 +4928,8 @@ export const lyricsReviewApi = {
         ...correctionData,
         instrumental_selection: instrumentalSelection,
         is_duet: isDuet ?? false,
+        // Only meaningful with a backing selection; omitted = the server's default level.
+        ...(backingVocalsLevel != null ? { backing_vocals_level: backingVocalsLevel } : {}),
       })
     })
     return handleResponse(response)

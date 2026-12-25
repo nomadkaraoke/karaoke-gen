@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "S'ha pujat {filename}. Ara està seleccionat com el teu instrumental.",
     "twoVersions": "Hi ha dues versions de les veus de fons. A la versió reduïda, una segona passada de separació n'ha eliminat algunes veus. Això pot treure restes de la veu principal, però també pot eliminar harmonies que vulguis conservar. Compara-les amb els botons d'àudio; la forma d'ona canviarà alhora.",
     "waveformShowsBacking": "Forma d'ona: veus de fons",
-    "waveformShowsReduced": "Forma d'ona: veus de fons reduïdes"
+    "waveformShowsReduced": "Forma d'ona: veus de fons reduïdes",
+    "backingLevel": {
+      "help": "Arrossega per sentir la diferència. El 100% és tan fort com a la cançó original.",
+      "label": "Volum de les veus de fons"
+    }
   },
   "referrals": {
     "title": "Referències",
