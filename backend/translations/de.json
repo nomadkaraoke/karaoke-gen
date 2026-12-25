@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Unzureichendes Guthaben für diesen Vorgang",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Dein Guthaben liegt unter Null ({balance}), weil ein Kauf erstattet wurde, nachdem das Guthaben bereits verbraucht war. Kaufe genügend Guthaben, um einen Stand von mindestens 1 zu erreichen, damit du wieder neue Videos erstellen kannst."
   },
   "emails": {
     "magicLink": {

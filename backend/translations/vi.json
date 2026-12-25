@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Không đủ credit cho thao tác này",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Số dư tín dụng của bạn đang bị âm ({balance}) do một đơn mua đã được hoàn tiền sau khi số tín dụng đó đã được sử dụng. Hãy mua thêm tín dụng để số dư đạt từ 1 trở lên, sau đó bạn có thể tiếp tục tạo video mới."
   },
   "emails": {
     "magicLink": {

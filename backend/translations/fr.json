@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Crédits insuffisants pour cette opération",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Ton solde de crédits est négatif ({balance}) car un achat a été remboursé après l'utilisation de ses crédits. Achète suffisamment de crédits pour revenir à 1 ou plus afin de pouvoir créer de nouvelles vidéos."
   },
   "emails": {
     "magicLink": {

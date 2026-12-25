@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Credite insuficiente pentru această operațiune",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Soldul tău de credite este sub zero ({balance}) deoarece o achiziție a fost rambursată după ce creditele au fost deja utilizate. Cumpără suficiente credite pentru a ajunge la cel puțin 1 credit și vei putea crea din nou videoclipuri."
   },
   "emails": {
     "magicLink": {

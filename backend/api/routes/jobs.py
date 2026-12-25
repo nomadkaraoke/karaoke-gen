@@ -53,6 +53,7 @@ from backend.i18n import t, get_locale_from_request, get_full_locale_from_reques
 from backend.middleware.tenant import get_tenant_from_request
 from backend.utils.test_data import is_test_email
 from backend.exceptions import InsufficientCreditsError, InvalidStateTransitionError
+from backend.services.job_credits import credits_error, ensure_can_start_job
 from backend.services.firestore_service import FirestoreService, log_to_job
 from backend.models.requests import ChangeVisibilityRequest, ChangeVisibilityResponse
 from backend.services.user_service import get_user_service
@@ -2429,6 +2430,7 @@ async def retry_job(
         # Such jobs fall through to the "resubmit" refusal below, since there is
         # no worker that re-downloads a generic URL.
         elif job.input_media_gcs_path:
+            await asyncio.to_thread(ensure_can_start_job, job, is_admin=auth_result.is_admin)
             logger.info(f"Job {job_id}: Has input audio in GCS, restarting from beginning")
 
             # Clear error state and any partial progress
@@ -2469,6 +2471,7 @@ async def retry_job(
         # If we have audio search download params, retry the download
         elif (job.audio_source_type == 'audio_search' and
               job.source_name and job.source_id):
+            await asyncio.to_thread(ensure_can_start_job, job, is_admin=auth_result.is_admin)
             logger.info(
                 f"Job {job_id}: Has audio search params, retrying download: "
                 f"source_name={job.source_name}, source_id={job.source_id}"
@@ -2522,7 +2525,7 @@ async def retry_job(
                 detail="Cannot retry: no input audio available. Job must be resubmitted."
             )
         
-    except HTTPException:
+    except (HTTPException, InsufficientCreditsError):
         raise
     except Exception as e:
         logger.error(f"Error retrying job {job_id}: {e}", exc_info=True)
@@ -2561,6 +2564,7 @@ def choose_different_audio(
         )
     if not (job.state_data or {}).get('audio_search_results'):
         raise HTTPException(status_code=400, detail="No saved audio search results for this job")
+    ensure_can_start_job(job, is_admin=auth_result.is_admin)
 
     job_manager.update_job(job_id, {'error_message': None, 'error_details': None})
     job_manager.update_state_data(job_id, KEEP_TRYING_STATE_KEY, None)
@@ -3418,11 +3422,7 @@ async def confirm_duration(
             count_as_job_creation=False,  # job was already counted at create_job()
         )
         if not success:
-            raise InsufficientCreditsError(
-                message=f"Insufficient credits to confirm processing ({owed} credit(s) required).",
-                credits_available=_remaining,
-                credits_required=owed,
-            )
+            raise credits_error(_remaining, owed)
 
         # Update credits_charged in state_data to reflect the new total.
         job_manager.update_job(

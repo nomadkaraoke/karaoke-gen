@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "이 작업을 수행하기에 크레딧이 부족합니다",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "크레딧을 사용한 후 구매 건이 환불되어 현재 크레딧 잔액이 마이너스({balance}) 상태입니다. 크레딧을 충전해 잔액을 1 이상으로 만들면 새 비디오를 제작하실 수 있습니다."
   },
   "emails": {
     "magicLink": {

@@ -449,7 +449,7 @@ if fake_workers_enabled(settings):
 # Exception handlers
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from backend.exceptions import InsufficientCreditsError
+from backend.exceptions import InsufficientCreditsError, NegativeBalanceError
 from backend.i18n import t, get_locale_from_request
 
 
@@ -457,10 +457,15 @@ from backend.i18n import t, get_locale_from_request
 async def insufficient_credits_exception_handler(request: Request, exc: InsufficientCreditsError):
     """Handle insufficient credits errors with 402 Payment Required status."""
     locale = get_locale_from_request(request)
+    if isinstance(exc, NegativeBalanceError):
+        detail = t(locale, "errors.negativeBalance", balance=exc.credits_available)
+    else:
+        detail = t(locale, "errors.insufficientCredits")
     return JSONResponse(
         status_code=402,
         content={
-            "detail": t(locale, "errors.insufficientCredits"),
+            "detail": detail,
+            "error": exc.error_code,
             "credits_available": exc.credits_available,
             "credits_required": exc.credits_required,
             "buy_url": t(locale, "errors.insufficientCreditsBuyUrl"),

@@ -43,6 +43,7 @@ from backend.api.dependencies import require_auth
 from backend.services.auth_service import UserType, AuthResult
 from backend.middleware.tenant import get_tenant_config_from_request
 from backend.exceptions import InsufficientCreditsError
+from backend.services.job_credits import ensure_can_start_job
 from backend.services.tracing import add_span_attribute
 from backend.services.youtube_download_service import (
     get_youtube_download_service,
@@ -1653,6 +1654,8 @@ async def mark_uploads_complete(
                 detail=t(locale, "jobs.notCompleted", status=job.status)
             )
 
+        await asyncio.to_thread(ensure_can_start_job, job, is_admin=auth_result.is_admin)
+
         # Validate required files
         if 'audio' not in body.uploaded_files:
             raise HTTPException(status_code=400, detail=t(locale, "fileUpload.noAudioFileProvided"))
@@ -1839,7 +1842,7 @@ async def mark_uploads_complete(
             "distribution_services": distribution_services,
         }
         
-    except HTTPException:
+    except (HTTPException, InsufficientCreditsError):
         raise
     except Exception as e:
         logger.error(f"Error completing uploads for job {job_id}: {e}", exc_info=True)
@@ -2671,6 +2674,8 @@ def mark_finalise_uploads_complete(
                 status_code=400,
                 detail=f"Job {job_id} is not a finalise-only job. Use /api/jobs/{{job_id}}/uploads-complete instead."
             )
+
+        ensure_can_start_job(job, is_admin=auth_result.is_admin)
         
         # Validate required files were uploaded
         required_files = {'with_vocals', 'title_screen', 'end_screen'}
@@ -2851,7 +2856,7 @@ def mark_finalise_uploads_complete(
             "distribution_services": distribution_services,
         }
         
-    except HTTPException:
+    except (HTTPException, InsufficientCreditsError):
         raise
     except Exception as e:
         logger.error(f"Error completing finalise-only uploads for job {job_id}: {e}", exc_info=True)

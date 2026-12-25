@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Onvoldoende credits voor deze bewerking",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Je creditsaldo staat onder nul ({balance}) omdat een aankoop is terugbetaald nadat de credits zijn gebruikt. Koop genoeg credits om je saldo weer op minstens 1 te krijgen, daarna kun je weer nieuwe video's maken."
   },
   "emails": {
     "magicLink": {

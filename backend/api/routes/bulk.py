@@ -306,7 +306,7 @@ async def bulk_submit(
     search worker. Jobs start parked (auto_download=False) and the worker either
     auto-selects a confident lossless match or leaves them awaiting selection."""
     from backend.config import get_settings
-    from backend.exceptions import InsufficientCreditsError
+    from backend.exceptions import InsufficientCreditsError, NegativeBalanceError
     from backend.models.job import JobCreate
     from backend.services.job_manager import JobManager
     from backend.services.job_defaults_service import resolve_cdg_txt_defaults
@@ -333,6 +333,8 @@ async def bulk_submit(
             from backend.services.user_service import get_user_service
 
             available = get_user_service().check_credits(user_email)
+            if available < 0:
+                raise NegativeBalanceError(available, credits_required=n)
             if available < n:
                 raise HTTPException(
                     status_code=402,

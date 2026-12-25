@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Nincs elég kredited ehhez a művelethez",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "A kreditegyenleged nulla alá került ({balance}), mert egy vásárlás azt követően lett visszatérítve, hogy a hozzá tartozó krediteket már felhasználtad. Vásárolj annyi kreditet, hogy az egyenleged legalább 1 legyen, és utána újra készíthetsz videókat."
   },
   "emails": {
     "magicLink": {

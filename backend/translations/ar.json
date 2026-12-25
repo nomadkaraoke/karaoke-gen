@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "أرصدة غير كافية لهذه العملية",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "رصيد نقاطك أقل من الصفر ({balance}) بسبب استرداد عملية شراء بعد استخدام نقاطها. اشترِ ما يكفي من النقاط ليصبح رصيدك نقطة واحدة أو أكثر، لتتمكن بعد ذلك من إنشاء مقاطع فيديو جديدة."
   },
   "emails": {
     "magicLink": {

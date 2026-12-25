@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Nedostatek kreditů pro tuto operaci",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Tvůj zůstatek kreditů je v záporu ({balance}), protože platba byla vrácena poté, co už byly kredity využity. Kup si dostatek kreditů, aby byl tvůj zůstatek alespoň 1, a pak můžeš vytvářet nová videa."
   },
   "emails": {
     "magicLink": {
