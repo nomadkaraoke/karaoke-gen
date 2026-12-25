@@ -17,7 +17,8 @@ harmless, and the earning is recorded only by the delivery that granted.
 
 A refund debits the credits the purchase granted, from the account that
 received them, even when that takes the balance below zero (credits already
-spent). Job creation refuses a negative balance with 402. A CANCELLATION that
+spent). New work is then refused with 402 ``negative_credit_balance`` (see
+``job_credits``). A CANCELLATION that
 is not a refund (positive price, another cancel_reason) changes nothing. A
 refund with no grant on record still writes its ``…:refund`` marker as a
 tombstone, so a purchase delivered after its own refund never grants.

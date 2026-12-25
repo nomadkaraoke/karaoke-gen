@@ -211,6 +211,7 @@
   },
   "errors": {
     "insufficientCredits": "Insufficient credits for this operation",
+    "negativeBalance": "Your credit balance is below zero ({balance}) because a purchase was refunded after its credits were used. Buy enough credits to bring it to 1 or more, then you can make new videos.",
     "insufficientCreditsBuyUrl": "/#pricing"
   },
   "emails": {

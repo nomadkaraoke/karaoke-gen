@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Du har inte tillräckligt med krediter för denna åtgärd",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Ditt kreditsaldo är under noll ({balance}) eftersom ett köp återbetalades efter att krediterna hade använts. Köp tillräckligt med krediter för att komma upp till minst 1, så kan du skapa nya videor igen."
   },
   "emails": {
     "magicLink": {

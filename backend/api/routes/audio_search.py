@@ -50,6 +50,7 @@ from backend.api.dependencies import require_auth
 from backend.services.auth_service import UserType, AuthResult
 from backend.middleware.tenant import get_tenant_config_from_request
 from backend.exceptions import InsufficientCreditsError
+from backend.services.job_credits import credits_error, ensure_can_start_job
 from backend.services.tracing import add_span_attribute
 from backend.services.firestore_service import FirestoreService
 from backend.services.user_service import get_user_service
@@ -1054,12 +1055,7 @@ async def search_audio_standalone(
             from backend.services.user_service import get_user_service
             user_service = get_user_service()
             if not user_service.has_credits(user_email):
-                credits_available = user_service.check_credits(user_email)
-                raise InsufficientCreditsError(
-                    message="You're out of credits. Buy more to continue creating karaoke videos.",
-                    credits_available=credits_available,
-                    credits_required=1,
-                )
+                raise credits_error(user_service.check_credits(user_email))
 
         # Perform the search (runs in thread to avoid blocking the event loop)
         audio_search_service = get_audio_search_service()
@@ -1336,6 +1332,7 @@ async def provide_url_for_job(
     )
 
     job = _require_awaiting_selection(job_id, locale)
+    await asyncio.to_thread(ensure_can_start_job, job, is_admin=auth_result.is_admin)
 
     url = (body.url or "").strip()
 
@@ -1456,7 +1453,8 @@ def attach_upload_url(
     """
     locale = get_locale_from_request(request)
     _require_audio_search_enabled(request, locale)
-    _require_awaiting_selection(job_id, locale)
+    job = _require_awaiting_selection(job_id, locale)
+    ensure_can_start_job(job, is_admin=auth_result.is_admin)
 
     # Normalise Windows separators before basename so "..\\evil.exe" can't be
     # stored verbatim, then validate the extension against the audio allow-list.
@@ -1496,6 +1494,7 @@ def attach_upload_complete(
     from backend.api.routes.file_upload import _select_mixed_audio_files
 
     job = _require_awaiting_selection(job_id, locale)
+    ensure_can_start_job(job, is_admin=auth_result.is_admin)
 
     prefix = f"uploads/{job_id}/audio/"
     files = storage_service.list_files(prefix)
@@ -1562,6 +1561,10 @@ async def select_audio_source(
             status_code=400,
             detail=f"Job is not awaiting audio selection (status: {job.status})"
         )
+
+    # Charged at creation, so a short track owes nothing below: check here that a
+    # refund hasn't taken the owner's balance below zero since.
+    await asyncio.to_thread(ensure_can_start_job, job, is_admin=auth_result.is_admin)
 
     # Get search service instance
     # Note: With download_by_id, we no longer need to re-search to populate the cache.

@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Ei tarpeeksi krediittejä tähän toimintoon",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Krediittisaldosi on miinuksella ({balance}), koska ostos hyvitettiin sen jälkeen, kun sen krediitit oli jo käytetty. Osta tarpeeksi krediittejä nostaaksesi saldon vähintään yhteen, niin voit luoda taas uusia videoita."
   },
   "emails": {
     "magicLink": {

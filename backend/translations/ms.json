@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Kredit tidak mencukupi untuk operasi ini",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Baki kredit anda berada di bawah sifar ({balance}) kerana pembelian telah dibayar balik selepas kreditnya digunakan. Beli kredit yang mencukupi untuk menjadikannya 1 atau lebih bagi membolehkan anda membuat video baharu."
   },
   "emails": {
     "magicLink": {

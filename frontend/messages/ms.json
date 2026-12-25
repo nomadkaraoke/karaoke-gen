@@ -407,7 +407,8 @@
     "continuePayment": "Teruskan ke Pembayaran — {price}",
     "selectPackage": "Pilih pakej",
     "promoBadge": "Diskaun {percent}% anda digunakan semasa pembayaran",
-    "promoExpires": "Tawaran berakhir {time}"
+    "promoExpires": "Tawaran berakhir {time}",
+    "negativeBalance": "Baki kredit anda berada di bawah sifar ({balance}) kerana pembelian telah dibayar balik selepas kreditnya digunakan. Beli kredit yang mencukupi untuk menjadikannya 1 atau lebih bagi membolehkan anda membuat video baharu."
   },
   "feedback": {
     "thankYou": "Terima Kasih!",

@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Bu işlem için yetersiz kredi",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Kredileri kullanıldıktan sonra bir satın alma işlemi iade edildiği için kredi bakiyen sıfırın altına düştü ({balance}). Yeni videolar oluşturabilmek için bakiyeni 1 veya üzerine çıkaracak kadar kredi satın al."
   },
   "emails": {
     "magicLink": {

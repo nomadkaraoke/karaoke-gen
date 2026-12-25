@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Kulang ang credits para sa operasyong ito",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Mas mababa sa zero ang iyong balance na credit ({balance}) dahil na-refund ang isang binili matapos magamit ang mga credit nito. Bumili ng sapat na credits para maging 1 o higit pa ito upang makagawa muli ng mga bagong video."
   },
   "emails": {
     "magicLink": {

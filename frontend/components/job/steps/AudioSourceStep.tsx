@@ -23,6 +23,8 @@ import { Input } from "@/components/ui/input"
 import { LinkifiedText } from "@/components/ui/linkified-text"
 import { Loader2, ChevronDown, ChevronUp, Upload, Youtube, ArrowLeft, Check, AlertTriangle, CheckCircle2, Lightbulb, Info, X, Scissors, Zap } from "lucide-react"
 import { BuyCreditsDialog } from "@/components/credits/BuyCreditsDialog"
+import { NegativeBalanceNotice } from "@/components/credits/NegativeBalanceNotice"
+import { negativeBalanceFromError } from "@/lib/credit-errors"
 
 interface AudioSourceStepProps {
   artist: string
@@ -45,7 +47,7 @@ type PendingChoice =
 type SearchStatus =
   | { phase: 'searching'; attempt: number }
   | { phase: 'succeeded' }
-  | { phase: 'failed'; reason: string; isCreditError: boolean; attempt: number }
+  | { phase: 'failed'; reason: string; isCreditError: boolean; negativeBalance?: number | null; attempt: number }
 
 const MAX_SEARCH_ATTEMPTS = 3
 const RETRY_DELAYS = [0, 2000, 4000] // ms delay before each attempt
@@ -145,6 +147,7 @@ export function AudioSourceStep({
   onAudioEditChange,
 }: AudioSourceStepProps) {
   const tJobFlow = useTranslations('jobFlow')
+  const tJobSubmission = useTranslations('jobSubmission')
   const [results, setResults] = useState<ExtendedAudioSearchResult[]>([])
   const [searchStatus, setSearchStatus] = useState<SearchStatus>({ phase: 'searching', attempt: 1 })
   const [pendingChoice, setPendingChoice] = useState<PendingChoice | null>(null)
@@ -156,6 +159,7 @@ export function AudioSourceStep({
   const isSearching = searchStatus.phase === 'searching'
   const error = searchStatus.phase === 'failed' ? searchStatus.reason : ''
   const isCreditError = searchStatus.phase === 'failed' && searchStatus.isCreditError
+  const negativeBalance = searchStatus.phase === 'failed' ? searchStatus.negativeBalance ?? null : null
   const [showOtherOptions, setShowOtherOptions] = useState(false)
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set())
   const searchTriggered = useRef(false)
@@ -211,8 +215,9 @@ export function AudioSourceStep({
       if (err instanceof ApiError && err.status === 402) {
         setSearchStatus({
           phase: 'failed',
-          reason: "You're out of credits. Buy more to continue creating karaoke videos.",
+          reason: tJobSubmission('outOfCredits'),
           isCreditError: true,
+          negativeBalance: negativeBalanceFromError(err),
           attempt,
         })
         return
@@ -235,7 +240,7 @@ export function AudioSourceStep({
 
       setSearchStatus({ phase: 'failed', reason, isCreditError: false, attempt })
     }
-  }, [artist, title, onSearchCompleted])
+  }, [artist, title, onSearchCompleted, tJobSubmission])
 
   // Auto-trigger audio search + community check in parallel on mount.
   // The match judge runs in a separate effect once the search resolves (below).
@@ -570,11 +575,12 @@ export function AudioSourceStep({
       )}
 
       {/* Error display */}
-      {error && (
+      {negativeBalance !== null && <NegativeBalanceNotice balance={negativeBalance} />}
+      {error && negativeBalance === null && (
         <div className="text-sm rounded p-3 text-red-400 bg-red-500/10">
           <p>{error}</p>
           {isCreditError && (
-            <button onClick={() => setShowBuyCreditsDialog(true)} className="inline-block mt-1 font-medium underline" style={{ color: 'var(--brand-pink)' }}>Buy Credits</button>
+            <button onClick={() => setShowBuyCreditsDialog(true)} className="inline-block mt-1 font-medium underline" style={{ color: 'var(--brand-pink)' }}>{tJobFlow('buyCredits')}</button>
           )}
           {!isCreditError && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">

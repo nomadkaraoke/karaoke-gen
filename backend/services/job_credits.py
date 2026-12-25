@@ -32,6 +32,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Mapping, Optional
 
+from backend.exceptions import InsufficientCreditsError, NegativeBalanceError
+
 # state_data keys that carry billing state. Anything that resets/clears
 # state_data (retry-from-scratch, admin source override) must carry these over,
 # or a later reconcile/refund would re-derive the charge from scratch.
@@ -82,6 +84,38 @@ def is_payment_bypassed(job: Any) -> bool:
     if state.get("credits_charged") is None:
         return _legacy_unbilled(job)
     return False
+
+
+def credits_error(credits_available: int, credits_required: int = 1) -> InsufficientCreditsError:
+    """The 402 for a customer who can't pay: a balance below zero (a refund of
+    spent credits) gets its own error, so clients can explain it."""
+    if credits_available < 0:
+        return NegativeBalanceError(credits_available, credits_required)
+    return InsufficientCreditsError(
+        message="You're out of credits. Buy more to continue creating karaoke videos.",
+        credits_available=credits_available,
+        credits_required=credits_required,
+    )
+
+
+def ensure_can_start_job(job: Any, *, is_admin: bool = False) -> None:
+    """Refuse to start work on an existing job while its owner's balance is below zero.
+
+    ``JobManager.create_job`` covers new jobs. This covers jobs created earlier
+    that are still waiting for their audio (or being restarted from scratch): a
+    refund may have landed since they were charged. Same bypasses as creation:
+    an admin caller, and jobs not billed in consumer credits. Steps after the
+    audio stage (review, finishing, edits) must not call this.
+
+    Raises NegativeBalanceError (HTTP 402).
+    """
+    if is_admin or not job.user_email or is_payment_bypassed(job):
+        return
+    from backend.services.user_service import get_user_service
+
+    balance = get_user_service().check_credits(job.user_email)
+    if balance < 0:
+        raise NegativeBalanceError(balance)
 
 
 def preserve_billing_state(state_data: Optional[Dict[str, Any]]) -> Dict[str, Any]:

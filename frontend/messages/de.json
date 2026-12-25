@@ -407,7 +407,8 @@
     "continuePayment": "Weiter zur Zahlung — {price}",
     "selectPackage": "Wähle ein Paket",
     "promoBadge": "Dein Rabatt von {percent} % wird an der Kasse abgezogen",
-    "promoExpires": "Angebot endet {time}"
+    "promoExpires": "Angebot endet {time}",
+    "negativeBalance": "Dein Guthaben liegt unter Null ({balance}), weil ein Kauf erstattet wurde, nachdem das Guthaben bereits verbraucht war. Kaufe genügend Guthaben, um einen Stand von mindestens 1 zu erreichen, damit du wieder neue Videos erstellen kannst."
   },
   "feedback": {
     "thankYou": "Danke!",

@@ -6,6 +6,9 @@ import { api, BulkSettings } from "@/lib/api"
 import { useAuth } from "@/lib/auth"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Disc3, ListPlus } from "lucide-react"
+import { NegativeBalanceNotice } from "@/components/credits/NegativeBalanceNotice"
+import { negativeBalanceFromError } from "@/lib/credit-errors"
+import { BuyCreditsDialog } from "@/components/credits/BuyCreditsDialog"
 import { BulkTextMode } from "./BulkTextMode"
 import { BulkAlbumMode } from "./BulkAlbumMode"
 import { BulkBatchSettings } from "./BulkBatchSettings"
@@ -49,6 +52,9 @@ export function BulkMode({ onJobsChanged, onBuyCredits }: BulkModeProps) {
     }
   })
   const [error, setError] = useState("")
+  const [refusedBalance, setRefusedBalance] = useState<number | null>(null)
+  const [showBuyCredits, setShowBuyCredits] = useState(false)
+  const negativeBalance = refusedBalance ?? (!isAdmin && credits !== null && credits < 0 ? credits : null)
 
   const activeRows = subMode === "text" ? textRows : albumRows
   const selectedRows = useMemo(
@@ -59,6 +65,7 @@ export function BulkMode({ onJobsChanged, onBuyCredits }: BulkModeProps) {
   async function handleSubmit() {
     setIsSubmitting(true)
     setError("")
+    setRefusedBalance(null)
     try {
       // Album mode: rows share the album they were picked from, so the backend
       // can find the album's torrent once instead of searching every track.
@@ -84,7 +91,9 @@ export function BulkMode({ onJobsChanged, onBuyCredits }: BulkModeProps) {
       }
       onJobsChanged?.()
     } catch (e: any) {
-      setError(e?.message || t("submitError"))
+      const refused = negativeBalanceFromError(e)
+      if (refused !== null) setRefusedBalance(refused)
+      else setError(e?.message || t("submitError"))
     } finally {
       setIsSubmitting(false)
     }
@@ -115,6 +124,7 @@ export function BulkMode({ onJobsChanged, onBuyCredits }: BulkModeProps) {
 
   return (
     <div className="space-y-4">
+      {negativeBalance !== null && <NegativeBalanceNotice balance={negativeBalance} />}
       <Tabs value={subMode} onValueChange={(v) => setSubMode(v as "text" | "album")}>
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="album" className="gap-1.5"><Disc3 className="w-4 h-4" />{t("byAlbum")}</TabsTrigger>
@@ -141,11 +151,12 @@ export function BulkMode({ onJobsChanged, onBuyCredits }: BulkModeProps) {
             isAdmin={isAdmin}
             isSubmitting={isSubmitting}
             onSubmit={handleSubmit}
-            onBuyCredits={onBuyCredits}
+            onBuyCredits={onBuyCredits ?? (() => setShowBuyCredits(true))}
             maxSongs={MAX_SONGS}
           />
         </>
       )}
+      <BuyCreditsDialog open={showBuyCredits} onClose={() => setShowBuyCredits(false)} />
     </div>
   )
 }

@@ -407,7 +407,8 @@
     "continuePayment": "Continuă la plată — {price}",
     "selectPackage": "Selectează un pachet",
     "promoBadge": "Reducerea ta de {percent}% se aplică la finalizarea comenzii",
-    "promoExpires": "Oferta expiră la {time}"
+    "promoExpires": "Oferta expiră la {time}",
+    "negativeBalance": "Soldul tău de credite este sub zero ({balance}) deoarece o achiziție a fost rambursată după ce creditele au fost deja utilizate. Cumpără suficiente credite pentru a ajunge la cel puțin 1 credit și vei putea crea din nou videoclipuri."
   },
   "feedback": {
     "thankYou": "Mulțumim!",

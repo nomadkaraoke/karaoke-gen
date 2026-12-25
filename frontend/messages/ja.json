@@ -407,7 +407,8 @@
     "continuePayment": "支払いに進む — {price}",
     "selectPackage": "パッケージを選択",
     "promoBadge": "お会計時に{percent}%オフが適用されます",
-    "promoExpires": "期限：{time}まで"
+    "promoExpires": "期限：{time}まで",
+    "negativeBalance": "クレジットを使用した後に購入の返金が行われたため、クレジット残高がマイナス（{balance}）になっています。クレジットを追加購入して残高を1以上にすると、新しい動画を作成できるようになります。"
   },
   "feedback": {
     "thankYou": "ありがとうございます！",

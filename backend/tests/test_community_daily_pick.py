@@ -70,6 +70,7 @@ def _run(svc, settings, community=None, user=None, made=True):
     user = user or MagicMock()
     if user.add_credits.return_value is None or not isinstance(user.add_credits.return_value, tuple):
         user.add_credits.return_value = (True, 5, "ok")
+    user.check_credits.return_value = 0  # a negative balance is covered in test_negative_balance
     stack = [
         patch.object(cdp, "get_song_request_service", return_value=svc),
         patch.object(cdp, "get_settings", return_value=settings),

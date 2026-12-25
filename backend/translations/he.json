@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "אין מספיק קרדיטים לפעולה זו",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "יתרת הקרדיטים שלך נמצאת מתחת לאפס ({balance}), מכיוון שבוצע החזר כספי על רכישה לאחר שהקרדיטים שלה כבר נוצלו. יש לרכוש מספיק קרדיטים כדי להגיע ל-1 ומעלה, ולאחר מכן אפשר יהיה ליצור סרטונים חדשים."
   },
   "emails": {
     "magicLink": {

@@ -66,6 +66,27 @@ test.describe('Credit Enforcement', () => {
     await expect(submitButton).toBeDisabled();
   });
 
+  test('negative balance explains the refund and offers to buy credits', async ({ page }) => {
+    await setupApiFixtures(page, {
+      mocks: [
+        userMeMock(-1),
+        ...BASE_MOCKS,
+        { method: 'GET', path: '/api/jobs', response: { body: [] } },
+      ],
+    });
+
+    await page.goto('/app');
+    await page.waitForLoadState('networkidle');
+
+    const notice = page.getByTestId('negative-balance-notice');
+    await expect(notice).toContainText('below zero (-1) because a purchase was refunded');
+    await expect(page.getByText('You have no credits remaining')).not.toBeVisible();
+    await expect(page.getByRole('button', { name: /Choose Audio/i })).toBeDisabled();
+
+    await notice.getByRole('button', { name: 'Buy Credits' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Buy More Credits');
+  });
+
   test('402 error displays out of credits message with buy button', async ({ page }) => {
     await setupApiFixtures(page, {
       mocks: [

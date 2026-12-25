@@ -72,6 +72,7 @@ import { useAuth } from "@/lib/auth"
 import { IpInfo } from "@/components/admin/ip-info"
 import { LocaleBadge } from "@/components/admin/locale-badge"
 import { UserEmailsCard } from "@/components/admin/user-emails-card"
+import { formatRefunds } from "@/lib/admin-refunds"
 
 export default function AdminUserDetailPage() {
   const searchParams = useSearchParams()
@@ -347,6 +348,7 @@ export default function AdminUserDetailPage() {
                 {user.role}
               </Badge>
               {!user.is_active && <Badge variant="destructive">Disabled</Badge>}
+              {user.repeat_refunder && <Badge variant="destructive">Repeat refunds</Badge>}
               {/* UI language the user browses in — so support communicates in the
                   right language. Falls back to the email locale if unknown. */}
               <LocaleBadge locale={user.ui_locale || user.locale} showName />
@@ -502,6 +504,10 @@ export default function AdminUserDetailPage() {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Total Spent</span>
               <span className="text-sm font-medium">{user.total_spent ? `$${(user.total_spent / 100).toFixed(2)}` : "$0"}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Refunds</span>
+              <span className="text-sm">{formatRefunds(user) ?? "None"}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Feedback Submitted</span>

@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Недостаточно кредитов для этой операции",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Твой баланс кредитов ниже нуля ({balance}), так как за покупку был оформлен возврат после того, как кредиты уже были использованы. Докупи кредиты, чтобы на балансе стало не меньше 1, и ты снова сможешь создавать новые видео."
   },
   "emails": {
     "magicLink": {

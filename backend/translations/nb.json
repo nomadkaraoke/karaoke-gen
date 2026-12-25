@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Ikke nok kreditter for denne operasjonen",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Kredittsaldoen din er under null ({balance}) fordi et kjøp ble refundert etter at kredittene ble brukt. Kjøp nok kreditter til å bringe saldoen til 1 eller flere, så kan du lage nye videoer."
   },
   "emails": {
     "magicLink": {

@@ -407,7 +407,8 @@
     "continuePayment": "Fortsett til betaling — {price}",
     "selectPackage": "Velg en pakke",
     "promoBadge": "Din rabatt på {percent} % trekkes fra i kassen",
-    "promoExpires": "Tilbudet utløper {time}"
+    "promoExpires": "Tilbudet utløper {time}",
+    "negativeBalance": "Kredittsaldoen din er under null ({balance}) fordi et kjøp ble refundert etter at kredittene ble brukt. Kjøp nok kreditter til å bringe saldoen til 1 eller flere, så kan du lage nye videoer."
   },
   "feedback": {
     "thankYou": "Takk!",

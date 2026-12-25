@@ -132,6 +132,9 @@ async def _select_candidate(service, shadow: bool):
     chosen = None
     flagged = []
     for req in service.list_pick_candidates():
+        if _owner_balance_negative(_request_owner(service, req)):
+            logger.info("daily-pick: skipping %s, its owner has a negative credit balance", req.id)
+            continue
         try:
             result = await check_community_versions(req.artist, req.title)
         except Exception:  # noqa: BLE001 (defensive — the service already swallows)
@@ -207,10 +210,18 @@ def _email_admin_flagged(flagged) -> None:
         logger.exception("daily-pick: failed to email admin about flagged picks")
 
 
+def _request_owner(service, request: SongRequest) -> str:
+    return (request.owner_email or service.pick_owner(request) or request.submitted_by).lower()
+
+
+def _owner_balance_negative(owner: str) -> bool:
+    return get_user_service().check_credits(owner) < 0
+
+
 async def _make_request(service, settings, date: str, request: SongRequest) -> Dict[str, Any]:
     """Drive a chosen request to in_progress idempotently, threading the per-day
     lock's phase markers. Safe to re-enter (resume)."""
-    owner = (request.owner_email or service.pick_owner(request) or request.submitted_by).lower()
+    owner = _request_owner(service, request)
 
     def phase_cb(p, **kw):
         service.update_lock(date, phase=p, **kw)
@@ -230,6 +241,13 @@ async def _provision_and_start(service, settings, request, owner, phase_cb=None)
     def phase(p, **kw):
         if phase_cb:
             phase_cb(p, **kw)
+
+    # The gift credit would only pay off a negative balance: create_job would still
+    # refuse at 0, leaving the request queued forever. Don't start.
+    if not request.community_credit_granted and _owner_balance_negative(owner):
+        logger.warning("daily-pick: not making %s, its owner has a negative credit balance", request.id)
+        return {"status": "error", "step": "negative_balance", "request_id": request.id,
+                "message": "The requester's credit balance is below zero after a refund."}
 
     # 1) Claim the request: open -> queued (no-op if already advanced).
     if request.status == "open":

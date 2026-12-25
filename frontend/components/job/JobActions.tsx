@@ -6,6 +6,8 @@ import { Job, api } from "@/lib/api"
 import { isAutoRetryPending } from "@/lib/job-status"
 import { isStalledDownload } from "./StalledDownloadNotice"
 import { useAuth } from "@/lib/auth"
+import { NegativeBalanceNotice } from "@/components/credits/NegativeBalanceNotice"
+import { negativeBalanceFromError } from "@/lib/credit-errors"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import {
@@ -21,6 +23,7 @@ export function JobActions({ job, onRefresh }: JobActionsProps) {
   const t = useTranslations('jobActions')
   const [isRetrying, setIsRetrying] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [refusedBalance, setRefusedBalance] = useState<number | null>(null)
   const { toast } = useToast()
   const { fetchUser } = useAuth()
 
@@ -33,6 +36,7 @@ export function JobActions({ job, onRefresh }: JobActionsProps) {
 
   async function handleRetry() {
     setIsRetrying(true)
+    setRefusedBalance(null)
     try {
       await api.retryJob(job.job_id)
       toast({
@@ -42,6 +46,11 @@ export function JobActions({ job, onRefresh }: JobActionsProps) {
       })
       onRefresh()
     } catch (error: any) {
+      const refused = negativeBalanceFromError(error)
+      if (refused !== null) {
+        setRefusedBalance(refused)
+        return
+      }
       console.error("Failed to retry job:", error)
 
       // Extract error message from API response
@@ -107,6 +116,7 @@ export function JobActions({ job, onRefresh }: JobActionsProps) {
 
   return (
     <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+      {refusedBalance !== null && <NegativeBalanceNotice balance={refusedBalance} />}
       {/* Auto-retry indicator (failed jobs whose Cloud Run Job is auto-retrying) */}
       {autoRetryPending && (
         <span

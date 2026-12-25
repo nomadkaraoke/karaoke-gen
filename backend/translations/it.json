@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Crediti insufficienti per questa operazione",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Il tuo saldo crediti è inferiore a zero ({balance}) perché un acquisto è stato rimborsato dopo che i relativi crediti sono stati utilizzati. Acquista crediti a sufficienza per riportarlo ad almeno 1 e poter creare nuovi video."
   },
   "emails": {
     "magicLink": {

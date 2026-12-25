@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Crèdits insuficients per a aquesta operació",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "El teu saldo de crèdits és inferior a zero ({balance}) perquè es va reemborsar una compra després d'utilitzar-ne els crèdits. Compra prou crèdits per arribar a 1 o més, i després podràs crear vídeos nous."
   },
   "emails": {
     "magicLink": {

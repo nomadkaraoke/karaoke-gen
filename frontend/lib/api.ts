@@ -2606,6 +2606,10 @@ export interface AdminUser {
   total_jobs_created?: number;
   total_jobs_completed?: number;
   total_spent?: number;
+  // Refunded purchases (App Store, Google Play and Stripe)
+  refund_count?: number;
+  refunded_credits?: number;
+  repeat_refunder?: boolean;
   created_at?: string;
   last_login_at?: string;
 }
@@ -2642,6 +2646,9 @@ export interface AdminUserDetail {
     created_by?: string;
   }>;
   total_spent: number;
+  refund_count?: number;
+  refunded_credits?: number;
+  repeat_refunder?: boolean;
   recent_jobs: Array<{
     job_id: string;
     status: string;
