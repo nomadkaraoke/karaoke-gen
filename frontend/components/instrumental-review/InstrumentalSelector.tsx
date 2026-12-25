@@ -496,6 +496,9 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       toast.success("Custom instrumental created")
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to create custom")
+      // The stored mix may already have been replaced: don't keep offering the old one.
+      setHasCustom(false)
+      setSelectedOption((prev) => (prev === "custom" ? backingSource : prev))
       // Resume playback on error
       if (wasPlaying && audio) {
         audio.play().catch(() => {})
@@ -503,7 +506,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     } finally {
       setIsCreatingCustom(false)
     }
-  }, [job.job_id, muteRegions, isPlaying, currentTime, showsReduced])
+  }, [job.job_id, muteRegions, isPlaying, currentTime, showsReduced, backingSource])
 
   // Upload custom instrumental (direct to GCS via signed URL, with progress modal)
   const handleUpload = useCallback(
@@ -911,7 +914,8 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
             <Button
               id="submit-btn"
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              // A new mix overwrites the previous one, so don't submit while it's being made.
+              disabled={isSubmitting || isCreatingCustom}
               size="lg"
               className="mt-auto w-full min-h-[44px] text-base font-semibold"
             >

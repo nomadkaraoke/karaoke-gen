@@ -1309,8 +1309,10 @@ def submit_edit_log(
 
 def _require_reduced_backing_stem(job, selection: Optional[str], locale: str) -> None:
     """400 when "reduced_backing" is chosen on a job that has no such version (most don't)."""
+    if selection != REDUCED_BACKING:
+        return
     stems = (job.file_urls or {}).get("stems") or {}
-    if selection == REDUCED_BACKING and not stems.get(STEM_KEY_BY_SELECTION[REDUCED_BACKING]):
+    if not stems.get(STEM_KEY_BY_SELECTION[REDUCED_BACKING]):
         raise HTTPException(
             status_code=400,
             detail=t(locale, "review.invalidInstrumentalSelection", valid_selections=["clean", "with_backing", "custom"]),

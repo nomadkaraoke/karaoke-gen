@@ -120,7 +120,7 @@ class TestBackingVocals:
             storage = MagicMock()
             storage.download_file.side_effect = lambda _src, dst: shutil.copy(stem, dst)
             jm = MagicMock()
-            jm.get_job.return_value = SimpleNamespace(file_urls={"stems": {"backing_vocals": "stems/b.flac"}})
+            jm.get_job.return_value = SimpleNamespace(state_data={}, file_urls={"stems": {"backing_vocals": "stems/b.flac"}})
             with patch("backend.services.audio_analysis_service.StorageService", return_value=storage):
                 asyncio.run(_analyze_backing_vocals("job1", jm, storage, MagicMock()))
             calls = [c for c in jm.update_state_data.call_args_list if c[0][1] == "backing_vocals_analysis"]
