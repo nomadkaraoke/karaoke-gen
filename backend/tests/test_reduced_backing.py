@@ -129,15 +129,19 @@ KEEP_ANALYSIS = {
 }
 
 
-def test_removed_something_needs_a_human():
+def test_losing_most_of_the_backing_needs_a_human():
     assert score_backing(KEEP_ANALYSIS).verdict is BackingVerdict.WITH_BACKING
-    result = score_backing({**KEEP_ANALYSIS, "second_pass": {"removed_something": True, "removed_audible_seconds": 42.0}})
+    result = score_backing({**KEEP_ANALYSIS, "second_pass": {
+        "removed_something": True, "needs_review": True, "removed_audible_seconds": 42.0, "removed_fraction": 0.8}})
     assert result.verdict is BackingVerdict.REVIEW and result.non_subjective is False
-    assert "42s" in result.reasons[0]
+    assert "42s (80%)" in result.reasons[0]
 
 
-@pytest.mark.parametrize("second_pass", [None, {}, {"removed_something": False, "removed_audible_seconds": 1.0}])
-def test_unchanged_second_pass_keeps_the_automatic_decision(second_pass):
+@pytest.mark.parametrize("second_pass", [
+    None, {}, {"removed_something": False, "removed_audible_seconds": 1.0},
+    {"removed_something": True, "needs_review": False, "removed_audible_seconds": 30.0, "removed_fraction": 0.4},
+])
+def test_smaller_changes_keep_the_automatic_decision(second_pass):
     result = score_backing({**KEEP_ANALYSIS, "second_pass": second_pass})
     assert result.verdict is BackingVerdict.WITH_BACKING and result.non_subjective is True
 

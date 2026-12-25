@@ -751,7 +751,7 @@ async def _analyze_backing_vocals(
         if stem_comparison is not None:
             analysis_data['stem_comparison'] = stem_comparison
         # What the second pass over this stem removed (audio_worker); the scorer sends
-        # the job to a human when the two versions differ.
+        # the job to a human when that was most of it.
         second_pass = (job.state_data or {}).get('second_pass')
         if second_pass:
             analysis_data['second_pass'] = dict(second_pass)

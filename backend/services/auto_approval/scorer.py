@@ -561,7 +561,8 @@ def extract_backing_signals(backing_analysis: Optional[Dict[str, Any]]) -> Backi
 
     second_pass = backing_analysis.get("second_pass") or {}
     signals.second_pass_removed_seconds = second_pass.get("removed_audible_seconds")
-    signals.second_pass_removed_something = bool(second_pass.get("removed_something"))
+    signals.second_pass_removed_fraction = second_pass.get("removed_fraction")
+    signals.second_pass_needs_review = bool(second_pass.get("needs_review"))
 
     # 3-stem comparison (Phase 2B). A comparison that errored is treated as
     # absent — never as evidence in either direction.
@@ -635,12 +636,13 @@ def score_backing(backing_analysis: Optional[Dict[str, Any]]) -> BackingResult:
         )
         return BackingResult(BackingVerdict.CLEAN, True, s, reasons)
 
-    # A second pass took something audible out of the backing stem, so there are two
-    # versions of the backing vocals. Which one sounds right is a matter of taste.
-    if s.second_pass_removed_something:
+    # A second pass took out most of the backing stem, so the two versions of the backing
+    # vocals differ a lot. Which one sounds right is a matter of taste. (Smaller changes are
+    # still offered to a reviewer, but don't stop automatic approval.)
+    if s.second_pass_needs_review:
         reasons.append(
-            f"a second separation pass removed {s.second_pass_removed_seconds:.0f}s of audible "
-            "vocals from the backing stem; needs a human listen to choose a version"
+            f"a second separation pass removed {s.second_pass_removed_seconds or 0:.0f}s "
+            f"({s.second_pass_removed_fraction or 0:.0%}) of the audible backing vocals; needs a human listen to choose a version"
         )
         return BackingResult(BackingVerdict.REVIEW, False, s, reasons)
 

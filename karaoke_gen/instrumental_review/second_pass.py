@@ -21,6 +21,9 @@ logger = logging.getLogger(__name__)
 # The removed layer must be audible for this long before the two versions count as
 # different (see docs/BACKING-VOCALS-SECOND-PASS.md for the calibration).
 MIN_REMOVED_SECONDS = 5.0
+# ...and when it held at least this share of the audible backing, a human must choose. Most
+# songs lose a little in the second pass, so a lower bar would end automatic approval.
+REVIEW_REMOVED_FRACTION = 0.75
 
 
 @dataclass
@@ -34,8 +37,12 @@ class SecondPassComparison:
     kept_audible_seconds: float = 0.0
     removed_median_db: Optional[float] = None
     kept_median_db: Optional[float] = None
-    # The second pass removed enough for a human to compare the two versions.
+    # Removed audible time as a share of the backing's audible time (0..1).
+    removed_fraction: float = 0.0
+    # Enough was removed to offer both versions to the reviewer.
     removed_something: bool = False
+    # So much was removed that the job shouldn't be approved without a human choosing.
+    needs_review: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -60,6 +67,8 @@ def compare_second_pass(
     backing, removed, kept = audible(backing_path), audible(removed_path), audible(kept_path)
     seconds = window_ms / 1000.0
     removed_seconds = round(len(removed) * seconds, 1)
+    removed_fraction = round(min(1.0, len(removed) / len(backing)), 3) if backing else 0.0
+    removed_something = removed_seconds >= MIN_REMOVED_SECONDS
     return SecondPassComparison(
         window_ms=window_ms,
         silence_threshold_db=silence_threshold_db,
@@ -68,5 +77,7 @@ def compare_second_pass(
         kept_audible_seconds=round(len(kept) * seconds, 1),
         removed_median_db=_round_opt(_median(removed)),
         kept_median_db=_round_opt(_median(kept)),
-        removed_something=removed_seconds >= MIN_REMOVED_SECONDS,
+        removed_fraction=removed_fraction,
+        removed_something=removed_something,
+        needs_review=removed_something and removed_fraction >= REVIEW_REMOVED_FRACTION,
     )

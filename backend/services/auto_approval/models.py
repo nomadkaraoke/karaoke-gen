@@ -95,7 +95,8 @@ class BackingSignals:
     flat_fraction: float = 0.0
     # Second karaoke pass over the backing stem (None: it didn't run).
     second_pass_removed_seconds: Optional[float] = None
-    second_pass_removed_something: bool = False
+    second_pass_removed_fraction: Optional[float] = None
+    second_pass_needs_review: bool = False
 
 
 @dataclass

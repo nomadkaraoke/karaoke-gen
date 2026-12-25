@@ -153,7 +153,8 @@ export default function ReviewChangesModal({
   // reviewer's call), avoiding a subtle recommended-vs-suggested distinction that
   // doesn't survive translation.
   const recommendedBadge = (value: InstrumentalChoice) => {
-    if (!autoConfident || recommendedSelection !== value) return null
+    // Nor when there are two versions of the backing vocals: that is a matter of taste.
+    if (!autoConfident || hasReducedStem || recommendedSelection !== value) return null
     return (
       <span className="text-xs text-green-600 dark:text-green-400 whitespace-nowrap">
         ✓ {t('recommended')}

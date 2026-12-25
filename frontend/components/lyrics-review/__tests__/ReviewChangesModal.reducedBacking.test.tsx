@@ -23,7 +23,7 @@ jest.mock('../BackingVocalsWaveform', () => ({
 
 const option = (id: string) => ({ id, label: id, audio_url: `http://x/${id}.ogg` })
 
-function renderModal(ids: string[]) {
+function renderModal(ids: string[], autoConfident = false) {
   const onSelectInstrumental = jest.fn()
   render(
     <ReviewChangesModal
@@ -33,6 +33,7 @@ function renderModal(ids: string[]) {
       apiClient={{ getWaveformData: jest.fn() } as any}
       completesReview
       offerInlineChoice
+      autoConfident={autoConfident}
       recommendedSelection="with_backing"
       currentSelection="with_backing"
       onSelectInstrumental={onSelectInstrumental}
@@ -70,6 +71,16 @@ describe('ReviewChangesModal with two versions of the backing vocals', () => {
     expect(mockAudition).toHaveBeenLastCalledWith('reduced_backing', 12.5)
     await userEvent.click(screen.getByTestId('waveform-with_backing'))
     expect(onSelect).toHaveBeenLastCalledWith('with_backing')
+  })
+
+  it('recommends neither version, even when the scorer was confident', () => {
+    renderModal(['clean', 'with_backing', 'reduced_backing'], true)
+    expect(screen.queryByText(/✓/)).not.toBeInTheDocument()
+  })
+
+  it('still shows the recommendation when there is only one version', () => {
+    renderModal(['clean', 'with_backing'], true)
+    expect(screen.getByText(/✓/)).toBeInTheDocument()
   })
 
   it('is unchanged when there is only one version', () => {

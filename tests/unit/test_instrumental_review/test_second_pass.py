@@ -39,6 +39,24 @@ def test_silent_brief_or_inaudible_removal_does_not_count(tmp_path, seconds, gai
     assert result.removed_something is False
 
 
+@pytest.mark.parametrize("backing,removed,needs_review", [
+    (16, 13, True),    # 81% gone
+    (16, 8, False),    # half gone: offered, but no forced review
+    (4, 4, False),     # everything gone, but under MIN_REMOVED_SECONDS
+])
+def test_review_is_forced_only_when_most_of_the_backing_went(tmp_path, backing, removed, needs_review):
+    result = compare_second_pass(
+        _tone(tmp_path / "b.flac", backing), _tone(tmp_path / "r.flac", removed), _tone(tmp_path / "k.flac", 1)
+    )
+    assert result.needs_review is needs_review
+    assert result.removed_something is (removed >= MIN_REMOVED_SECONDS)
+
+
+def test_silent_backing_does_not_divide_by_zero(tmp_path):
+    silent = _tone(tmp_path / "s.flac", 0)
+    assert compare_second_pass(silent, silent, silent).needs_review is False
+
+
 class FakeSeparator:
     """Writes the two stems the karaoke model would, without a model."""
 
