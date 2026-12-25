@@ -346,7 +346,8 @@ class TestReviewResultEndpoint:
             resp = client.get("/api/test/jobs/job1/review-result")
         assert resp.status_code == 200
         assert resp.json() == {
-            "status": "review_complete", "instrumental_selection": "with_backing", "is_duet": True,
+            "status": "review_complete", "instrumental_selection": "with_backing",
+            "backing_vocals_level": None, "backing_vocals_mix": None, "is_duet": True,
             "lines": [{"text": "Hi there", "singer": 2, "words": [
                 {"text": "Hi", "start_time": 1.0, "end_time": 1.5},
                 {"text": "there", "start_time": 1.6, "end_time": 2.0},

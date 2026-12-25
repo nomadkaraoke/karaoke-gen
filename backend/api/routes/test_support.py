@@ -130,6 +130,8 @@ def review_result(job_id: str) -> Dict[str, Any]:
     return {
         "status": getattr(job.status, "value", job.status),
         "instrumental_selection": state.get("instrumental_selection"),
+        "backing_vocals_level": state.get("backing_vocals_level"),
+        "backing_vocals_mix": state.get("backing_vocals_mix"),
         "is_duet": bool(state.get("is_duet", False)),
         "lines": lines,
     }

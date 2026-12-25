@@ -343,3 +343,89 @@ def test_encoder_prefers_the_stored_custom_instrumental(tmp_path):
     (tmp_path / "stems" / "custom_instrumental.flac").write_bytes(b"m")
     found = resolve_instrumental(tmp_path, {"instrumental_selection": "custom"})
     assert found == tmp_path / "stems" / "custom_instrumental.flac"
+
+
+# ---- measuring the level in the final mix (ops + E2E) ----------------------------------
+
+def _measure(state, stems, audio, ratios):
+    job = _job(stems, **state)
+    storage = MagicMock()
+    storage.download_bytes.side_effect = lambda path: path  # decode_mono is patched to look the path up
+    with patch.object(svc, "decode_mono", side_effect=lambda path: audio[path]), \
+            patch.object(svc, "get_backing_ratios", return_value=ratios):
+        return svc.measure_backing_level(job, storage), storage
+
+
+CUSTOM = "jobs/j/stems/custom_instrumental.flac"
+MIXED_STATE = {"instrumental_selection": "custom", "backing_vocals_level": 0.5,
+               "backing_vocals_mix": {"source": "with_backing", "level": 0.5, "generated": True}}
+
+
+def _stems_audio(mixed):
+    rng = np.random.default_rng(3)
+    clean, backing = rng.normal(0, 0.1, 22050), rng.normal(0, 0.1, 22050)
+    return clean, backing, {STEMS["instrumental_clean"]: clean, STEMS["backing_vocals"]: backing,
+                            CUSTOM: mixed(clean, backing)}
+
+
+def test_measure_finds_the_level_in_the_mix_from_the_stored_flacs():
+    _, _, audio = _stems_audio(lambda c, b: 0.6 * (c + 0.5 * 1.2 * b))  # level 0.5 at ratio 1.2, normalized
+    out, storage = _measure(MIXED_STATE, {**STEMS, "custom_instrumental": CUSTOM}, audio, {"with_backing": 1.2})
+    assert out["source"] == "with_backing" and out["natural_ratio"] == 1.2 and not out["fit_failed"]
+    assert out["measured_level"] == pytest.approx(0.5, abs=1e-3)
+    assert {c.args[0] for c in storage.download_bytes.call_args_list} == {
+        CUSTOM, STEMS["instrumental_clean"], STEMS["backing_vocals"]}
+
+
+def test_measure_reports_a_mix_without_backing_as_zero():
+    _, _, audio = _stems_audio(lambda c, b: 0.9 * c)
+    out, _ = _measure(MIXED_STATE, {**STEMS, "custom_instrumental": CUSTOM}, audio, {"with_backing": 1.2})
+    assert out["measured_level"] == 0.0 and not out["fit_failed"]
+
+
+def test_measure_reports_a_failed_fit_separately():
+    _, _, audio = _stems_audio(lambda c, b: -0.5 * c + 0.3 * b)  # doesn't follow the clean stem
+    out, _ = _measure(MIXED_STATE, {**STEMS, "custom_instrumental": CUSTOM}, audio, {"with_backing": 1.2})
+    assert out["measured_level"] is None and out["fit_failed"]
+
+
+@pytest.mark.parametrize("state", [
+    {"instrumental_selection": "clean"},
+    {"instrumental_selection": "with_backing", "backing_vocals_level": 1.0},  # stem used as it is
+    # A record left over from an earlier custom mix, but the reviewer went back to the plain stem.
+    {"instrumental_selection": "with_backing", "backing_vocals_level": 1.0,
+     "backing_vocals_mix": {"source": "with_backing", "level": 0.7, "mute_regions": 1}},
+])
+def test_measure_reports_nothing_unless_the_mix_is_used(state):
+    out, storage = _measure(state, {**STEMS, "custom_instrumental": CUSTOM}, {}, {"with_backing": 1.2})
+    assert out["measured_level"] is None and out["natural_ratio"] is None
+    storage.download_bytes.assert_not_called()
+
+
+def test_admin_backing_mix_check_endpoint():
+    from backend.api.routes.admin import check_backing_mix
+
+    with patch("backend.api.routes.admin.JobManager") as jm, \
+            patch.object(svc, "measure_backing_level", return_value={"measured_level": 0.5}) as measure:
+        jm.return_value.get_job.return_value = _job()
+        assert asyncio.run(check_backing_mix("j", ("admin", None, 0))) == {"measured_level": 0.5}
+        measure.assert_called_once()
+        jm.return_value.get_job.return_value = None
+        with pytest.raises(HTTPException) as err:
+            asyncio.run(check_backing_mix("j", ("admin", None, 0)))
+        assert err.value.status_code == 404
+
+
+def test_fake_video_worker_runs_the_real_mix():
+    from backend.services.fake_workers import pipeline
+
+    with patch.object(pipeline, "_begin", return_value=MagicMock(step_delay_seconds=0, youtube_url_enabled=False)), \
+            patch.object(pipeline, "JobManager") as jm, patch.object(pipeline, "StorageService"), \
+            patch.object(pipeline, "_media_for", return_value=MagicMock()), \
+            patch.object(svc, "materialize_backing_level", side_effect=RuntimeError("boom")) as mat:
+        jm.return_value.get_job.return_value = _job()
+        try:
+            asyncio.run(pipeline.run_video("j"))
+        except Exception:  # noqa: BLE001 - uploads of the mocked media may fail; only the mix call matters
+            pass
+    mat.assert_called_once()
