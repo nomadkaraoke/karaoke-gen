@@ -118,7 +118,11 @@ def test_web_locales_match_frontend_routing_and_messages():
         routing = f.read()
     block = routing.split("locales:", 1)[1].split("]", 1)[0]
     assert set(WEB_LOCALES) == set(re.findall(r"'([a-z]{2,3})'", block))
-    messages = {n[:-5] for n in os.listdir(os.path.join(root, "messages")) if n.endswith(".json")}
+    # Skip dotfiles: translate.py leaves a git-ignored .en-snapshot.json there.
+    messages = {
+        n[:-5] for n in os.listdir(os.path.join(root, "messages"))
+        if n.endswith(".json") and not n.startswith(".")
+    }
     assert set(WEB_LOCALES) == messages
 
 
