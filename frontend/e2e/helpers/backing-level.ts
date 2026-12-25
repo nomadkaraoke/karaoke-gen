@@ -73,7 +73,8 @@ export async function setBackingLevelInFinishModal(
  */
 export async function setBackingLevelOnInstrumentalScreen(page: Page, level = E2E_BACKING_LEVEL): Promise<boolean> {
   const option = page.locator('.selection-option:has-text("With Backing Vocals")').first();
-  if (!(await option.isVisible({ timeout: 5000 }).catch(() => false))) {
+  // Wait for it to render (isVisible() doesn't wait): only a job without backing lacks it.
+  if (!(await option.waitFor({ state: 'visible', timeout: 30_000 }).then(() => true, () => false))) {
     console.log('  Backing level: no "With Backing Vocals" option — not exercised');
     return false;
   }

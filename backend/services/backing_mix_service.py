@@ -213,11 +213,14 @@ def forget_mix_for_new_stems(job, job_manager) -> None:
 def measure_backing_level(job, storage=None) -> dict:
     """Check the backing level actually in the job's final instrumental (ops and E2E).
 
-    For a job whose instrumental mixes in backing vocals at a chosen level, fits the stored
-    mix (``stems/custom_instrumental``) against the clean and backing stems and divides by
-    the natural ratio: ``measured_level`` is the level really in the audio (mute regions
-    bias it low). Decodes three review transcodes. Blocking.
+    Only for a job whose selection is ``custom`` with a backing mix record (a level mix or a
+    mute-region edit): fits ``stems/custom_instrumental`` against the clean and backing stems
+    and divides by the natural ratio. ``measured_level`` is the level really in the audio
+    (mute regions bias it low); None with ``fit_failed`` when the mix doesn't follow the clean
+    stem. Reads the stored FLACs, not the review transcodes, which can be stale. Blocking.
     """
+    from karaoke_gen.instrumental_review.backing_mix import fit_mix_coefficients
+
     state = job.state_data or {}
     record = state.get(MIX_RECORD_KEY) or {}
     source = backing_source_of(state)
@@ -228,13 +231,15 @@ def measure_backing_level(job, storage=None) -> dict:
         "mix": record or None,
         "natural_ratio": None,
         "measured_level": None,
+        "fit_failed": False,
     }
     stems = (job.file_urls or {}).get("stems", {})
     mixed_path = stems.get("custom_instrumental")
-    if not (source and record and mixed_path):
-        return result  # no level mix: the separated stem is used as it is
+    # A record can outlive its mix being used (e.g. a reviewer went back to the plain stem):
+    # only a custom selection actually plays the mixed file.
+    if state.get("instrumental_selection") != "custom" or not (source and record and mixed_path):
+        return result
 
-    from backend.services.audio_transcoding_service import AudioTranscodingService
     from backend.services.storage_service import StorageService
 
     storage = storage or StorageService()
@@ -242,10 +247,13 @@ def measure_backing_level(job, storage=None) -> dict:
     result["natural_ratio"] = natural
     if not natural:
         return result
-    transcoding = AudioTranscodingService(storage_service=storage)
     paths = [mixed_path, stems[STEM_KEY_BY_SELECTION["clean"]], stems[BACKING_VOCALS_KEY_BY_SELECTION[source]]]
     with ThreadPoolExecutor(max_workers=3) as pool:
-        mixed, clean, backing = pool.map(lambda p: decode_mono(transcoding.get_review_audio_bytes(p)[0]), paths)
-    ratio = fit_backing_ratio(mixed, clean, backing)
-    result["measured_level"] = round(ratio / natural, 4) if ratio else 0.0
+        mixed, clean, backing = pool.map(lambda p: decode_mono(storage.download_bytes(p)), paths)
+    coefficients = fit_mix_coefficients(mixed, clean, backing)
+    if not coefficients or coefficients[0] <= 0:
+        result["fit_failed"] = True  # the mix doesn't contain the clean stem
+        return result
+    a_coef, b_coef = coefficients
+    result["measured_level"] = round(max(b_coef, 0.0) / a_coef / natural, 4)
     return result

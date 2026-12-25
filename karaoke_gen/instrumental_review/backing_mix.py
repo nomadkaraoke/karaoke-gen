@@ -41,10 +41,9 @@ def decode_mono(source, sample_rate: int = _FIT_SAMPLE_RATE) -> np.ndarray:
     return np.frombuffer(result.stdout, dtype=np.float32)
 
 
-def fit_backing_ratio(mix: np.ndarray, clean: np.ndarray, backing: np.ndarray) -> Optional[float]:
-    """Least-squares fit of ``mix ≈ a*clean + b*backing``; returns b/a, the backing level of the
-    natural mix relative to the stored clean instrumental. None when the fit is meaningless
-    (silent backing, or no clean component)."""
+def fit_mix_coefficients(mix: np.ndarray, clean: np.ndarray, backing: np.ndarray) -> Optional[tuple]:
+    """Least-squares ``(a, b)`` for ``mix ≈ a*clean + b*backing``, or None when there is nothing
+    to fit (empty audio, silent clean or backing stem)."""
     n = min(len(mix), len(clean), len(backing))
     if n == 0:
         return None
@@ -52,9 +51,17 @@ def fit_backing_ratio(mix: np.ndarray, clean: np.ndarray, backing: np.ndarray) -
     if not np.any(b) or not np.any(c):
         return None
     (a_coef, b_coef), *_ = np.linalg.lstsq(np.column_stack([c, b]), m, rcond=None)
-    if a_coef <= 0 or b_coef <= 0:
+    return float(a_coef), float(b_coef)
+
+
+def fit_backing_ratio(mix: np.ndarray, clean: np.ndarray, backing: np.ndarray) -> Optional[float]:
+    """b/a from ``fit_mix_coefficients``: the backing level of the natural mix relative to the
+    stored clean instrumental. None when the fit is meaningless (silent backing, no clean
+    component, or a non-positive coefficient)."""
+    coefficients = fit_mix_coefficients(mix, clean, backing)
+    if not coefficients or coefficients[0] <= 0 or coefficients[1] <= 0:
         return None
-    return float(b_coef / a_coef)
+    return coefficients[1] / coefficients[0]
 
 
 def _to_float(seg: AudioSegment) -> np.ndarray:

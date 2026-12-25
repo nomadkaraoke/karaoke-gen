@@ -349,37 +349,57 @@ def test_encoder_prefers_the_stored_custom_instrumental(tmp_path):
 
 def _measure(state, stems, audio, ratios):
     job = _job(stems, **state)
-    with patch("backend.services.audio_transcoding_service.AudioTranscodingService") as tr, \
-            patch.object(svc, "decode_mono", side_effect=lambda path: audio[path]), \
+    storage = MagicMock()
+    storage.download_bytes.side_effect = lambda path: path  # decode_mono is patched to look the path up
+    with patch.object(svc, "decode_mono", side_effect=lambda path: audio[path]), \
             patch.object(svc, "get_backing_ratios", return_value=ratios):
-        tr.return_value.get_review_audio_bytes.side_effect = lambda path: (path, "audio/ogg")
-        return svc.measure_backing_level(job, MagicMock())
+        return svc.measure_backing_level(job, storage), storage
 
 
-def test_measure_finds_the_level_in_the_mix():
+CUSTOM = "jobs/j/stems/custom_instrumental.flac"
+MIXED_STATE = {"instrumental_selection": "custom", "backing_vocals_level": 0.5,
+               "backing_vocals_mix": {"source": "with_backing", "level": 0.5, "generated": True}}
+
+
+def _stems_audio(mixed):
     rng = np.random.default_rng(3)
     clean, backing = rng.normal(0, 0.1, 22050), rng.normal(0, 0.1, 22050)
-    custom = "jobs/j/stems/custom_instrumental.flac"
-    audio = {
-        STEMS["instrumental_clean"]: clean,
-        STEMS["backing_vocals"]: backing,
-        custom: 0.6 * (clean + 0.5 * 1.2 * backing),  # level 0.5 at natural ratio 1.2, then normalized
-    }
-    state = {"instrumental_selection": "custom", "backing_vocals_level": 0.5,
-             "backing_vocals_mix": {"source": "with_backing", "level": 0.5, "generated": True}}
-    out = _measure(state, {**STEMS, "custom_instrumental": custom}, audio, {"with_backing": 1.2})
-    assert out["source"] == "with_backing" and out["natural_ratio"] == 1.2
+    return clean, backing, {STEMS["instrumental_clean"]: clean, STEMS["backing_vocals"]: backing,
+                            CUSTOM: mixed(clean, backing)}
+
+
+def test_measure_finds_the_level_in_the_mix_from_the_stored_flacs():
+    _, _, audio = _stems_audio(lambda c, b: 0.6 * (c + 0.5 * 1.2 * b))  # level 0.5 at ratio 1.2, normalized
+    out, storage = _measure(MIXED_STATE, {**STEMS, "custom_instrumental": CUSTOM}, audio, {"with_backing": 1.2})
+    assert out["source"] == "with_backing" and out["natural_ratio"] == 1.2 and not out["fit_failed"]
     assert out["measured_level"] == pytest.approx(0.5, abs=1e-3)
-    assert out["mix"]["generated"] is True and out["saved_level"] == 0.5
+    assert {c.args[0] for c in storage.download_bytes.call_args_list} == {
+        CUSTOM, STEMS["instrumental_clean"], STEMS["backing_vocals"]}
+
+
+def test_measure_reports_a_mix_without_backing_as_zero():
+    _, _, audio = _stems_audio(lambda c, b: 0.9 * c)
+    out, _ = _measure(MIXED_STATE, {**STEMS, "custom_instrumental": CUSTOM}, audio, {"with_backing": 1.2})
+    assert out["measured_level"] == 0.0 and not out["fit_failed"]
+
+
+def test_measure_reports_a_failed_fit_separately():
+    _, _, audio = _stems_audio(lambda c, b: -0.5 * c + 0.3 * b)  # doesn't follow the clean stem
+    out, _ = _measure(MIXED_STATE, {**STEMS, "custom_instrumental": CUSTOM}, audio, {"with_backing": 1.2})
+    assert out["measured_level"] is None and out["fit_failed"]
 
 
 @pytest.mark.parametrize("state", [
     {"instrumental_selection": "clean"},
     {"instrumental_selection": "with_backing", "backing_vocals_level": 1.0},  # stem used as it is
+    # A record left over from an earlier custom mix, but the reviewer went back to the plain stem.
+    {"instrumental_selection": "with_backing", "backing_vocals_level": 1.0,
+     "backing_vocals_mix": {"source": "with_backing", "level": 0.7, "mute_regions": 1}},
 ])
-def test_measure_reports_nothing_without_a_level_mix(state):
-    out = _measure(state, STEMS, {}, {"with_backing": 1.2})
+def test_measure_reports_nothing_unless_the_mix_is_used(state):
+    out, storage = _measure(state, {**STEMS, "custom_instrumental": CUSTOM}, {}, {"with_backing": 1.2})
     assert out["measured_level"] is None and out["natural_ratio"] is None
+    storage.download_bytes.assert_not_called()
 
 
 def test_admin_backing_mix_check_endpoint():
