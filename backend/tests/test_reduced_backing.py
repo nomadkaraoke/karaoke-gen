@@ -59,6 +59,21 @@ def test_encoder_finds_the_local_working_copy(tmp_path):
     assert resolve_instrumental(tmp_path, {"instrumental_selection": "reduced_backing"}).name == name
 
 
+def test_encoder_rejects_a_selection_it_does_not_know(tmp_path):
+    (tmp_path / "instrumental_clean.flac").write_bytes(b"x")
+    assert resolve_instrumental(tmp_path, {"instrumental_selection": "something_newer"}) is None
+
+
+def test_cdg_regeneration_uses_the_selected_stem():
+    from scripts.regenerate_cdg import get_instrumental_gcs_key, get_instrumental_suffix
+
+    assert get_instrumental_gcs_key("reduced_backing") == "instrumental_reduced_backing"
+    assert get_instrumental_gcs_key("custom") == "custom_instrumental"
+    assert [get_instrumental_suffix(s) for s in ("clean", "with_backing", "custom")] == ["Clean", "Backing", "Custom"]
+    with pytest.raises(ValueError):
+        get_instrumental_gcs_key("nonsense")
+
+
 # ---- upload -----------------------------------------------------------------
 
 def _upload(tmp_path, reduced, existing_stems=None):

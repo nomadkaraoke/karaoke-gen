@@ -923,8 +923,12 @@ def resolve_instrumental(work_dir: Path, config: dict):
             work_dir,
             "*instrumental_reduced_backing*.flac", "*Instrumental Reduced Backing*.flac",
         )
+    elif instrumental_selection != "clean":
+        # A selection this worker's code doesn't know: fail rather than encode another one.
+        logger.error(f"Unknown instrumental selection: {instrumental_selection!r}")
+        return None
     else:
-        # Default to clean instrumental — never fall back to a with-backing or
+        # Clean instrumental — never fall back to a with-backing or
         # custom/user instrumental (same silent-wrong-instrumental risk).
         instrumental = find_file(
             work_dir,

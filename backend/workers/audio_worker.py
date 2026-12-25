@@ -23,6 +23,7 @@ import tempfile
 import time
 from typing import Optional, Dict, Any
 
+from backend.utils.instrumental_stems import REDUCED_BACKING
 from backend.services.job_manager import JobManager, with_notification_drain
 from backend.services.input_persistence import ensure_job_inputs_persisted
 from backend.services.storage_service import StorageService
@@ -287,6 +288,10 @@ async def process_audio_separation(job_id: str) -> bool:
                 # Offer the reviewer a second version of the backing vocals when another
                 # pass changes them (local GPU only: the remote API can't run it).
                 audio_processor.second_pass_enabled = bool(model_dir)
+                # Re-creating stems for a video that already uses the reduced version.
+                audio_processor.second_pass_required = (
+                    (job.state_data or {}).get("instrumental_selection") == REDUCED_BACKING
+                )
                 audio_processor.job_id = job_id  # Used as filename prefix (avoids artist/title encoding issues)
 
                 # Pass GCS URI so the separator can fetch directly from GCS (avoids 413 for large files)

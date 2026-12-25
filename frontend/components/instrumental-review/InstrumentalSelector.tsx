@@ -76,7 +76,20 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
 
   // Selection state
   const [selectedOption, setSelectedOption] = useState<InstrumentalSelectionType>("with_backing")
-  const [muteRegions, setMuteRegions] = useState<MuteRegion[]>([])
+  const [backingSource, setBackingSource] = useState<BackingSource>("with_backing")
+  // Regions belong to the version of the backing vocals they were marked on, so playing
+  // the other version to compare never applies them to the wrong stem.
+  const [regionsBySource, setRegionsBySource] = useState<Record<BackingSource, MuteRegion[]>>({
+    with_backing: [],
+    reduced_backing: [],
+  })
+  const muteRegions = regionsBySource[backingSource]
+  const setMuteRegions = useCallback(
+    (update: (prev: MuteRegion[]) => MuteRegion[]) =>
+      setRegionsBySource((prev) => ({ ...prev, [backingSource]: update(prev[backingSource]) })),
+    [backingSource]
+  )
+  const [customRegionCount, setCustomRegionCount] = useState(0)
   const [hasCustom, setHasCustom] = useState(false)
   const [hasUploaded, setHasUploaded] = useState(false)
   const [uploadedFilename, setUploadedFilename] = useState("")
@@ -107,7 +120,6 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
   const hasReducedBacking = !!analysisData?.audio_urls.reduced_backing
   // Which version the waveform, its pink segments and the mute regions refer to. Follows
   // the version being played.
-  const [backingSource, setBackingSource] = useState<BackingSource>("with_backing")
   const showsReduced = hasReducedBacking && backingSource === "reduced_backing"
   const [reducedWaveform, setReducedWaveform] = useState<WaveformData | null>(null)
   const audibleSegments = useMemo(
@@ -415,17 +427,17 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       return mergeOverlappingRegions(newRegions)
     })
     setHasCustom(false) // Invalidate custom when regions change
-  }, [])
+  }, [setMuteRegions])
 
   const removeRegion = useCallback((index: number) => {
     setMuteRegions((prev) => prev.filter((_, i) => i !== index))
     setHasCustom(false)
-  }, [])
+  }, [setMuteRegions])
 
   const clearAllRegions = useCallback(() => {
-    setMuteRegions([])
+    setMuteRegions(() => [])
     setHasCustom(false)
-  }, [])
+  }, [setMuteRegions])
 
   const addSegmentAsRegion = useCallback(
     (index: number) => {
@@ -460,6 +472,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       const audioUrl = result.audio_url || api.getAudioStreamUrl(job.job_id, "custom_instrumental")
       setCustomAudioUrl(audioUrl)
       setHasCustom(true)
+      setCustomRegionCount(muteRegions.length)
       setSelectedOption("custom")
       setActiveAudio("custom")
 
@@ -885,7 +898,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
             hasCustom={hasCustom}
             hasUploaded={hasUploaded}
             uploadedFilename={uploadedFilename}
-            muteRegionsCount={muteRegions.length}
+            muteRegionsCount={customRegionCount}
             backingVocalAnalysis={analysisData?.analysis}
           />
           {isReadOnly ? (

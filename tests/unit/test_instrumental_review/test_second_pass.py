@@ -116,6 +116,27 @@ class TestSecondPassStep:
         assert AudioSegment.from_file(result["reduced_backing"]["instrumental"]).max_dBFS == pytest.approx(0, abs=0.2)
 
 
+class TestSecondPassRequired:
+    """Re-creating purged stems for a video that uses the reduced version."""
+
+    @pytest.mark.parametrize("removed,backing_seconds", [(0, 15), (10, 1)])
+    def test_always_produces_the_reduced_version(self, processor, tmp_path, removed, backing_seconds):
+        FakeSeparator.removed_seconds = removed
+        processor.second_pass_required = True
+        result = _stems(tmp_path, backing_seconds)
+        with patch("karaoke_gen.audio_processor._separator_cls", return_value=FakeSeparator):
+            processor._second_pass(result, "A - T", str(tmp_path))
+        assert os.path.exists(result["reduced_backing"]["instrumental"])
+
+    def test_failure_is_raised_so_the_restore_retries(self, processor, tmp_path):
+        processor.second_pass_required = True
+        with patch("karaoke_gen.audio_processor._separator_cls", side_effect=RuntimeError("boom")):
+            with pytest.raises(RuntimeError):
+                processor._second_pass(_stems(tmp_path), "A - T", str(tmp_path))
+        with pytest.raises(RuntimeError, match="missing"):
+            processor._second_pass({"clean_instrumental": {}, "backing_vocals": {}}, "A - T", str(tmp_path))
+
+
 def test_second_pass_model_is_in_the_baked_karaoke_preset():
     """The GPU image only contains the preset models; anything else would download per job."""
     import importlib.resources as resources

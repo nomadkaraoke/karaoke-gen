@@ -899,18 +899,25 @@ class AudioProcessor:
         return result
 
     def _second_pass(self, separation_result, artist_title, track_output_dir):
-        """``_separate_reduced_backing`` as an optional extra: a failure is logged, never raised."""
+        """``_separate_reduced_backing`` as an optional extra: a failure is logged, not raised.
+
+        Unless ``second_pass_required`` is set: a finished video already uses the reduced
+        version, so re-creating purged stems has to produce it again, however little was removed.
+        """
         started = time.time()
+        required = getattr(self, "second_pass_required", False)
         try:
-            reduced = self._separate_reduced_backing(separation_result, artist_title, track_output_dir)
+            reduced = self._separate_reduced_backing(separation_result, artist_title, track_output_dir, required)
         except Exception as e:
+            if required:
+                raise
             self.logger.warning(f"Second backing-vocals pass failed (non-fatal): {e}", exc_info=True)
             return
         if reduced:
             separation_result["reduced_backing"] = reduced
             self.logger.info(f"Second pass took {time.time() - started:.0f}s")
 
-    def _separate_reduced_backing(self, separation_result, artist_title, track_output_dir):
+    def _separate_reduced_backing(self, separation_result, artist_title, track_output_dir, required=False):
         """Run the karaoke model again on the backing-vocals stem ("second pass").
 
         On songs with several voices the first pass can leave a singer in the backing
@@ -928,11 +935,13 @@ class AudioProcessor:
         backing = next(iter((separation_result.get("backing_vocals") or {}).values()), {}).get("backing_vocals")
         clean = (separation_result.get("clean_instrumental") or {}).get("instrumental")
         if not (backing and clean and self._file_exists(backing) and self._file_exists(clean)):
+            if required:
+                raise RuntimeError("Second pass is required but the backing or instrumental stem is missing")
             return None
 
         # Too little audible backing for the pass to find anything: skip the GPU time.
         audible_seconds = sum(db > -40.0 for db in _rms_db_envelope(backing, 100)) / 10
-        if audible_seconds < MIN_REMOVED_SECONDS:
+        if audible_seconds < MIN_REMOVED_SECONDS and not required:
             self.logger.info(f"Second pass skipped: only {audible_seconds:.1f}s of audible backing vocals")
             return None
 
@@ -957,7 +966,7 @@ class AudioProcessor:
             f"(from {comparison.backing_audible_seconds}s)"
         )
         result = {"comparison": comparison.to_dict()}
-        if comparison.removed_something:
+        if comparison.removed_something or required:
             mixed = self._generate_combined_instrumentals(
                 clean, {"second pass": {"backing_vocals": kept}}, artist_title, track_output_dir
             )["second pass"]

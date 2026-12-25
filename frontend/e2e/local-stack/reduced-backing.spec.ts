@@ -22,6 +22,17 @@ test('both backing-vocals versions can be compared and the reduced one chosen', 
     await expect
       .poll(() => page.locator('audio').first().evaluate((a: HTMLAudioElement) => a.src + a.readyState))
       .toMatch(/instrumental_reduced_backing.*[1-4]$/);
+
+    // Mark the reduced version's section, compare with the other version, come back: the
+    // region stays with the version it was marked on, and so does the custom mix.
+    await page.getByRole('button', { name: '0:10 - 0:15' }).first().click();
+    await expect(page.getByText('Custom Mix (1 muted)')).toBeVisible();
+    await page.getByRole('button', { name: 'Instrumental + Backing', exact: true }).click();
+    await expect(page.getByText('Custom Mix (1 muted)')).toBeHidden();
+    await page.getByRole('button', { name: 'Instrumental + Reduced Backing' }).click();
+    const sent = page.waitForRequest(/create-custom-instrumental/);
+    await page.getByRole('button', { name: /create custom/i }).click();
+    expect((await sent).postDataJSON()).toMatchObject({ backing_source: 'reduced_backing', mute_regions: [{}] });
   });
 
   await test.step('the finish modal: choose the reduced version and complete', async () => {
