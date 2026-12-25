@@ -184,7 +184,10 @@ class AudioTranscodingService:
         return await asyncio.to_thread(self.get_review_audio_bytes, source_gcs_path)
 
     # Stems the review UI plays (instrumental options + the backing-vocals waveform).
-    REVIEW_STEM_KEYS = ("instrumental_clean", "instrumental_with_backing", "backing_vocals")
+    REVIEW_STEM_KEYS = (
+        "instrumental_clean", "instrumental_with_backing", "backing_vocals",
+        "instrumental_reduced_backing", "backing_vocals_reduced",
+    )
 
     def transcode_review_stems(self, job, force: bool = True) -> list[str]:
         """
@@ -242,7 +245,7 @@ class AudioTranscodingService:
 
         # Stems
         stems = job.file_urls.get("stems", {})
-        for stem_key in ["instrumental_clean", "instrumental_with_backing", "backing_vocals"]:
+        for stem_key in self.REVIEW_STEM_KEYS:
             path = stems.get(stem_key)
             if path:
                 paths_to_transcode.append((stem_key, path))

@@ -41,6 +41,7 @@ os.environ.setdefault("GOOGLE_CLOUD_PROJECT", "nomadkaraoke")
 from backend.services.storage_service import StorageService
 from backend.services.job_manager import JobManager
 from backend.services.packaging_service import PackagingService
+from backend.utils.instrumental_stems import local_suffix_for_selection, stem_key_for_selection
 from karaoke_gen.style_loader import get_cdg_format
 from karaoke_gen.utils import sanitize_filename
 
@@ -53,22 +54,15 @@ logger = logging.getLogger("regenerate_cdg")
 
 def get_instrumental_gcs_key(instrumental_selection: str) -> str:
     """Get the GCS file_urls.stems key for the instrumental selection."""
-    if instrumental_selection == "custom":
-        return "custom_instrumental"
-    elif instrumental_selection == "clean":
-        return "instrumental_clean"
-    else:  # with_backing
-        return "instrumental_with_backing"
+    key = "custom_instrumental" if instrumental_selection == "custom" else stem_key_for_selection(instrumental_selection)
+    if not key:
+        raise ValueError(f"Unknown instrumental selection: {instrumental_selection!r}")
+    return key
 
 
 def get_instrumental_suffix(instrumental_selection: str) -> str:
     """Get the filename suffix for the instrumental selection."""
-    if instrumental_selection == "custom":
-        return "Custom"
-    elif instrumental_selection == "clean":
-        return "Clean"
-    else:
-        return "Backing"
+    return "Custom" if instrumental_selection == "custom" else local_suffix_for_selection(instrumental_selection)
 
 
 def regenerate_cdg_for_job(job_id: str, storage: StorageService, job_manager: JobManager, dry_run: bool = False):

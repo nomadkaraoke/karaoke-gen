@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Baggrund for forhåndsvisning:",
       "backgroundPlain": "Sort (hurtigere)",
       "previewWithBackgroundNote": "Denne forhåndsvisning bruger din videos baggrundsbillede, så den tager lidt længere tid at lave. Den gengives stadig i en lavere opløsning, så du hurtigt kan tjekke synkroniseringen af din sangtekst.",
-      "backgroundUnavailable": "Kunne ikke oprette forhåndsvisningen med videobaggrunden lige nu. Skift til Sort (hurtigere) for at tjekke synkroniseringen af dine sangtekster."
+      "backgroundUnavailable": "Kunne ikke oprette forhåndsvisningen med videobaggrunden lige nu. Skift til Sort (hurtigere) for at tjekke synkroniseringen af dine sangtekster.",
+      "audioInstrumentalPillReduced": "Instrumental (reduceret kor)",
+      "audioInstrumentalReduced": "Instrumental + reduceret kor",
+      "backingVersionFull": "Kor. Klik for at lytte.",
+      "backingVersionReduced": "Reduceret kor. Klik for at lytte."
     },
     "gapNavigator": {
       "previousGap": "Forrige hul (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Har du travlt? Du kan fortsætte til den fulde gennemgang af instrumentalsporet nu i stedet.",
         "syncReferenceHelp": "Markér kun, hvis du er sikker på, at ordtimingen er korrekt hele vejen igennem. Umarkerede spor behandles som ubekræftede.",
         "syncReferenceLabel": "Admin: perfekt synkroniseret (føj til timing-referencesættet)",
-        "syncReferenceNotesPlaceholder": "Noter (valgfrit)"
+        "syncReferenceNotesPlaceholder": "Noter (valgfrit)",
+        "twoBackingVersionsPrompt": "Der er to versioner af koret. I den reducerede version har en ekstra gennemgang fjernet dele af vokalen. Det kan fjerne rester af forsangeren, men det kan også fjerne harmonier, du gerne vil beholde. Lyt til begge, og vælg den, du foretrækker."
       },
       "searchLyrics": {
         "artist": "Kunstner",
@@ -1554,7 +1559,8 @@
       "title": "Muligvis manglende sangtekst ved {start}–{end}",
       "dismiss": "Afvis",
       "pendingSync": "Der er tilføjet sangtekst her, men den er ikke timet endnu. Brug Synkroniser timing (Tap To Sync), før du genererer videoen."
-    }
+    },
+    "savedWithReducedBacking": "Sangteksten er gemt! Bruger instrumentalversionen med dæmpet kor og genererer video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Lydadskillelse i gang",
@@ -1612,7 +1618,9 @@
       "customFile": "Tilpasset instrumentalfil",
       "recommended": "Anbefalet",
       "veryFewVocals": "Meget få baggrundsvokaler opdaget ({percentage}%)",
-      "significantVocals": "Betydelig baggrundsvokal ({percentage}%) — kan forbedre karaokeoplevelsen"
+      "significantVocals": "Betydelig baggrundsvokal ({percentage}%) — kan forbedre karaokeoplevelsen",
+      "reducedBackingDescription": "En del af vokalen er fjernet i en ekstra gennemgang",
+      "withReducedBackingVocals": "Med reduceret kor"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1628,9 @@
       "pureInstrumental": "Ren instrumental",
       "instrumentalPlusBacking": "Instrumental + baggrund",
       "custom": "Tilpasset",
-      "uploaded": "Uploadet"
+      "uploaded": "Uploadet",
+      "instrumentalPlusReducedBacking": "Instrumental + reduceret kor",
+      "reducedBackingOnly": "Kun reduceret kor"
     },
     "customUpload": {
       "uploading": "Uploader...",
@@ -1639,7 +1649,10 @@
     },
     "uploadDurationMismatch": "Denne fil er {uploaded} lang, men sangen er {expected}. Dit instrumentalnummer skal have samme længde (inden for et halvt sekund), så teksten forbliver synkroniseret.",
     "uploadFinalizing": "Tjekker og konverterer dit instrumentalnummer...",
-    "uploadSucceeded": "{filename} er uploadet. Det er nu valgt som dit instrumentalnummer."
+    "uploadSucceeded": "{filename} er uploadet. Det er nu valgt som dit instrumentalnummer.",
+    "twoVersions": "Der er to versioner af koret. I den reducerede version har en ekstra gennemgang fjernet dele af vokalen. Det kan fjerne rester af forsangeren, men det kan også fjerne harmonier, du gerne vil beholde. Sammenlign dem med lydknapperne – bølgeformen skifter automatisk med.",
+    "waveformShowsBacking": "Bølgeform: kor",
+    "waveformShowsReduced": "Bølgeform: reduceret kor"
   },
   "referrals": {
     "title": "Henvisninger",

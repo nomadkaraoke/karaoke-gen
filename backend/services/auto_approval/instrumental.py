@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
+from backend.utils.instrumental_stems import stem_key_for_selection
+
 BACKING_PREFERENCE_AUTO = "auto"  # retain backing vocals where confidently safe (default)
 BACKING_PREFERENCE_CLEAN = "clean"  # always use the clean instrumental
 BACKING_PREFERENCE_REVIEW = "review"  # always let a human pick the instrumental
@@ -212,9 +214,9 @@ def _selection_with_stem_check(job, selection: Optional[str]) -> Optional[str]:
     """None out a separated-stem selection when that stem isn't present, so the
     complete endpoint never persists an instrumental the render worker can't use
     (mirrors the executor's no_*_stem blockers). "custom" is validated elsewhere."""
-    if selection in ("clean", "with_backing"):
+    stem_key = stem_key_for_selection(selection)
+    if stem_key:
         stems = (job.file_urls or {}).get("stems", {}) if job.file_urls else {}
-        stem_key = "instrumental_with_backing" if selection == "with_backing" else "instrumental_clean"
         if not stems.get(stem_key):
             return None
     return selection

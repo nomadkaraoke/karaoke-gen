@@ -244,9 +244,11 @@ class AudioAnalysisService:
             return amplitudes, duration
 
     @staticmethod
-    def review_waveform_cache_path(job_id: str, num_points: int) -> str:
-        """GCS path of the cached review-page waveform JSON for a job."""
-        return f"jobs/{job_id}/review-audio/waveform_review_{num_points}.json"
+    def review_waveform_cache_path(job_id: str, num_points: int, gcs_audio_path: str = "") -> str:
+        """GCS path of the cached review-page waveform JSON for a job. The reduced
+        backing vocals get their own file: both waveforms are shown on one page."""
+        variant = "_reduced" if "backing_vocals_reduced" in gcs_audio_path else ""
+        return f"jobs/{job_id}/review-audio/waveform_review_{num_points}{variant}.json"
 
     def get_review_waveform(
         self,
@@ -268,7 +270,7 @@ class AudioAnalysisService:
         The cache upload is best-effort — a failed write still returns the
         computed data.
         """
-        cache_path = self.review_waveform_cache_path(job_id, num_points)
+        cache_path = self.review_waveform_cache_path(job_id, num_points, gcs_audio_path)
         cached = self._load_review_waveform_cache(cache_path, gcs_audio_path, num_points)
         if cached is not None:
             logger.info(f"[{job_id}] Review waveform cache hit: {cache_path}")

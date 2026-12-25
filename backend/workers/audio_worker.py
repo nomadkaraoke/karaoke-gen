@@ -23,6 +23,7 @@ import tempfile
 import time
 from typing import Optional, Dict, Any
 
+from backend.utils.instrumental_stems import REDUCED_BACKING
 from backend.services.job_manager import JobManager, with_notification_drain
 from backend.services.input_persistence import ensure_job_inputs_persisted
 from backend.services.storage_service import StorageService
@@ -284,6 +285,15 @@ async def process_audio_separation(job_id: str) -> bool:
                     other_stems_models=job.other_stems_models,
                     model_file_dir=model_dir,
                 )
+                # Offer the reviewer a second version of the backing vocals when another
+                # pass changes them (local GPU only: the remote API can't run it).
+                audio_processor.second_pass_enabled = bool(model_dir) and not api_url
+                # Re-creating stems for a video that already uses the reduced version.
+                audio_processor.second_pass_required = (
+                    (job.state_data or {}).get("instrumental_selection") == REDUCED_BACKING
+                )
+                if audio_processor.second_pass_required and not audio_processor.second_pass_enabled:
+                    raise RuntimeError("This job uses the reduced backing vocals, which need the local GPU separator")
                 audio_processor.job_id = job_id  # Used as filename prefix (avoids artist/title encoding issues)
 
                 # Pass GCS URI so the separator can fetch directly from GCS (avoids 413 for large files)
@@ -683,13 +693,37 @@ async def upload_separation_results(
             # Only process first model
             break
     
+    # Reduced backing vocals (second pass), present only when that pass removed something.
+    reduced = separation_result.get("reduced_backing") or {}
+    job = job_manager.get_job(job_id)
+    old_stems = ((job.file_urls if job else None) or {}).get("stems") or {}
+    for key, stem_key in (("backing_vocals", "backing_vocals_reduced"), ("instrumental", "instrumental_reduced_backing")):
+        if reduced.get(key) and os.path.exists(reduced[key]):
+            url = storage.upload_file(reduced[key], f"jobs/{job_id}/stems/{stem_key}.flac")
+            job_manager.update_file_url(job_id, 'stems', stem_key, url)
+            logger.info(f"Job {job_id}: Uploaded {stem_key}")
+        elif isinstance(old_stems, dict) and old_stems.get(stem_key):
+            # Re-separated without this version: don't keep offering the old one.
+            job_manager.update_file_url(job_id, 'stems', stem_key, None)
+    # The stems keep their paths, so waveforms cached from an earlier separation look valid.
+    for name in ("waveform_review_1000.json", "waveform_review_1000_reduced.json", "waveform_review_600.json", "waveform_review_600_reduced.json"):
+        try:
+            storage.delete_file(f"jobs/{job_id}/review-audio/{name}", ignore_missing=True)
+        except Exception as e:
+            logger.warning(f"Job {job_id}: could not clear cached waveform {name}: {e}")
+    # Always written (None when the pass didn't run) so a re-separation never leaves a
+    # previous run's result behind.
+    job_manager.update_state_data(job_id, 'second_pass', reduced.get("comparison"))
+
     # Store instrumental options in state_data for later selection
     instrumental_options = {}
     if separation_result.get("clean_instrumental", {}).get("instrumental"):
         instrumental_options["clean"] = f"jobs/{job_id}/stems/instrumental_clean.flac"
     if separation_result.get("combined_instrumentals"):
         instrumental_options["with_backing"] = f"jobs/{job_id}/stems/instrumental_with_backing.flac"
-    
+    if reduced.get("instrumental"):
+        instrumental_options["reduced_backing"] = f"jobs/{job_id}/stems/instrumental_reduced_backing.flac"
+
     if instrumental_options:
         job_manager.update_state_data(job_id, 'instrumental_options', instrumental_options)
         logger.info(f"Job {job_id}: Stored instrumental options: {list(instrumental_options.keys())}")

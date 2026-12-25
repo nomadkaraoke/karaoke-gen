@@ -51,7 +51,7 @@ interface ApiClient {
 // genuinely-broken stem (404, not just expiry) can't spin in a refresh→error loop.
 const MAX_URL_REFRESHES = 3
 
-export type InstrumentalChoice = 'clean' | 'with_backing'
+export type InstrumentalChoice = 'clean' | 'with_backing' | 'reduced_backing'
 
 export interface PreviewVideoHandle {
   /** Switch preview audio to the given instrumental stem (so the reviewer hears
@@ -177,6 +177,8 @@ function PreviewVideoSection(
       ? t('audioInstrumentalPillBacking')
       : selectedOption?.id === 'clean'
         ? t('audioInstrumentalPillClean')
+        : selectedOption?.id === 'reduced_backing'
+          ? t('audioInstrumentalPillReduced')
         : t('audioInstrumental')
 
   const setVideoEl = useCallback(

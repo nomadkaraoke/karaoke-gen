@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Esikatselun tausta:",
       "backgroundPlain": "Musta (nopeampi)",
       "previewWithBackgroundNote": "Tässä esikatselussa käytetään videosi taustakuvaa, joten sen luominen kestää hieman kauemmin. Kyseessä on silti matalamman resoluution versio sanoitusten synkronoinnin tarkistamista varten.",
-      "backgroundUnavailable": "Esikatselua videotaustalla ei voitu luoda juuri nyt. Vaihda mustaan taustaan (nopeampi), jotta voit tarkistaa sanoitusten synkronoinnin."
+      "backgroundUnavailable": "Esikatselua videotaustalla ei voitu luoda juuri nyt. Vaihda mustaan taustaan (nopeampi), jotta voit tarkistaa sanoitusten synkronoinnin.",
+      "audioInstrumentalPillReduced": "Instrumentaali (vähennetty taustalaulu)",
+      "audioInstrumentalReduced": "Instrumentaali + vähennetty taustalaulu",
+      "backingVersionFull": "Taustalaulu. Klikkaa kuunnellaksesi.",
+      "backingVersionReduced": "Vähennetty taustalaulu. Klikkaa kuunnellaksesi."
     },
     "gapNavigator": {
       "previousGap": "Edellinen aukko (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Onko kiire? Voit jatkaa koko instrumentaalin tarkistukseen heti sen sijaan.",
         "syncReferenceHelp": "Valitse tämä vain, jos olet varma, että sanojen ajoitus on kohdallaan koko kappaleen ajan. Valitsemattomia raitoja pidetään vahvistamattomina.",
         "syncReferenceLabel": "Ylläpito: täydellisesti synkronoitu (lisää ajoituksen viiteaineistoon)",
-        "syncReferenceNotesPlaceholder": "Muistiinpanot (valinnainen)"
+        "syncReferenceNotesPlaceholder": "Muistiinpanot (valinnainen)",
+        "twoBackingVersionsPrompt": "Taustalauluista on kaksi versiota. Vähennetyssä versiossa toinen erottelukierros poisti osan laulusta. Tämä voi poistaa jäljelle jääneen päälaulun rippeet, mutta se voi myös viedä mukanaan stemmoja, jotka haluaisit säilyttää. Kuuntele molemmat ja valitse mieluisesi."
       },
       "searchLyrics": {
         "artist": "Esittäjä",
@@ -1554,7 +1559,8 @@
       "title": "Mahdollisesti puuttuvia sanoituksia kohdassa {start}–{end}",
       "dismiss": "Ohita",
       "pendingSync": "Tähän on lisätty sanoituksia, mutta niitä ei ole vielä ajoitettu. Käytä Synkronoi ajoitus (Tap To Sync) -toimintoa ennen videon luomista."
-    }
+    },
+    "savedWithReducedBacking": "Sanat tallennettu! Käytetään taustaraitaa, jossa taustalauluja on vaimennettu. Luodaan videota..."
   },
   "instrumentalReview": {
     "separationInProgress": "Äänen erottelu käynnissä",
@@ -1612,7 +1618,9 @@
       "customFile": "Mukautettu instrumentaalitiedosto",
       "recommended": "Suositeltu",
       "veryFewVocals": "Hyvin vähän taustalaulua havaittu ({percentage}%)",
-      "significantVocals": "Merkittävästi taustalaulua ({percentage}%) — voi parantaa karaokekokemusta"
+      "significantVocals": "Merkittävästi taustalaulua ({percentage}%) — voi parantaa karaokekokemusta",
+      "reducedBackingDescription": "Osa laulusta poistettu toisella erottelukierroksella",
+      "withReducedBackingVocals": "Vähennetyillä taustalauluilla"
     },
     "stemComparison": {
       "original": "Alkuperäinen",
@@ -1620,7 +1628,9 @@
       "pureInstrumental": "Puhdas instrumentaali",
       "instrumentalPlusBacking": "Instrumentaali + taustalaulu",
       "custom": "Mukautettu",
-      "uploaded": "Ladattu"
+      "uploaded": "Ladattu",
+      "instrumentalPlusReducedBacking": "Instrumentaali + vähennetty taustalaulu",
+      "reducedBackingOnly": "Vain vähennetty taustalaulu"
     },
     "customUpload": {
       "uploading": "Ladataan...",
@@ -1639,7 +1649,10 @@
     },
     "uploadDurationMismatch": "Tämän tiedoston kesto on {uploaded}, mutta kappaleen kesto on {expected}. Taustaraidan on oltava samanpituinen (puolen sekunnin tarkkuudella), jotta sanoitukset pysyvät tahdissa.",
     "uploadFinalizing": "Tarkistetaan ja muunnetaan taustaraitaa...",
-    "uploadSucceeded": "{filename} ladattu. Se on nyt valittu taustaraidaksi."
+    "uploadSucceeded": "{filename} ladattu. Se on nyt valittu taustaraidaksi.",
+    "twoVersions": "Taustalauluista on kaksi versiota. Vähennetyssä versiossa toinen erottelukierros poisti osan laulusta. Tämä voi poistaa jäljelle jääneen päälaulun rippeet, mutta se voi myös viedä mukanaan stemmoja, jotka haluaisit säilyttää. Vertaile niitä äänipainikkeilla – aaltomuoto vaihtuu niiden mukana.",
+    "waveformShowsBacking": "Aaltomuoto: taustalaulu",
+    "waveformShowsReduced": "Aaltomuoto: vähennetty taustalaulu"
   },
   "referrals": {
     "title": "Suosittelut",

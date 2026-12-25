@@ -41,7 +41,7 @@ from backend.services.auto_approval.models import (
     LyricsVerdict,
 )
 
-SCORER_VERSION = "0.6.0"
+SCORER_VERSION = "0.7.0"
 
 # --- Lyrics thresholds (deliberately conservative; the safe intersection first) ---
 # The AUTO tier requires a synced reference the transcription matches with ZERO
@@ -559,6 +559,11 @@ def extract_backing_signals(backing_analysis: Optional[Dict[str, Any]]) -> Backi
         recommended_selection=backing_analysis.get("recommended_selection"),
     )
 
+    second_pass = backing_analysis.get("second_pass") or {}
+    signals.second_pass_removed_seconds = second_pass.get("removed_audible_seconds")
+    signals.second_pass_removed_fraction = second_pass.get("removed_fraction")
+    signals.second_pass_needs_review = bool(second_pass.get("needs_review"))
+
     # 3-stem comparison (Phase 2B). A comparison that errored is treated as
     # absent — never as evidence in either direction.
     comparison = backing_analysis.get("stem_comparison") or {}
@@ -630,6 +635,16 @@ def score_backing(backing_analysis: Optional[Dict[str, Any]]) -> BackingResult:
             else f"near-silent backing ({s.audible_percentage:.2f}% audible, no loud segments)"
         )
         return BackingResult(BackingVerdict.CLEAN, True, s, reasons)
+
+    # A second pass took out most of the backing stem, so the two versions of the backing
+    # vocals differ a lot. Which one sounds right is a matter of taste. (Smaller changes are
+    # still offered to a reviewer, but don't stop automatic approval.)
+    if s.second_pass_needs_review:
+        reasons.append(
+            f"a second separation pass removed {s.second_pass_removed_seconds or 0:.0f}s "
+            f"({s.second_pass_removed_fraction or 0:.0%}) of the audible backing vocals; needs a human listen to choose a version"
+        )
+        return BackingResult(BackingVerdict.REVIEW, False, s, reasons)
 
     # Audible backing exists. Without the 3-stem comparison the clean-vs-with
     # call stays a human judgement (pre-Phase-2B jobs, or comparison failed).

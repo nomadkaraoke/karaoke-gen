@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import type { BackingSource } from '@/lib/api'
 
 interface WaveformDataResult {
   amplitudes: number[]
@@ -12,7 +13,7 @@ interface WaveformDataResult {
 
 interface BackingVocalsWaveformProps {
   /** Fetches the backing-vocals stem amplitudes for this job. */
-  getWaveformData: (numPoints?: number) => Promise<WaveformDataResult>
+  getWaveformData: (numPoints?: number, source?: BackingSource) => Promise<WaveformDataResult>
   /** Current playback time of the preview video (seconds) — drives the playhead. */
   currentTime: number
   /** Seek the preview to this time and switch audio to the instrumental. */
@@ -20,6 +21,10 @@ interface BackingVocalsWaveformProps {
   /** Whether these backing vocals will be kept (with_backing) or removed (clean) in the
       final video — drives the hint wording. Defaults to kept. */
   kept?: boolean
+  /** Which version of the backing vocals to draw. */
+  source?: BackingSource
+  /** Replaces the kept/removed hint (used when two versions are shown together). */
+  label?: string
 }
 
 const WAVEFORM_HEIGHT = 35
@@ -37,6 +42,8 @@ export default function BackingVocalsWaveform({
   currentTime,
   onSeek,
   kept = true,
+  source = 'with_backing',
+  label,
 }: BackingVocalsWaveformProps) {
   const t = useTranslations('lyricsReview.previewVideo')
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -49,7 +56,7 @@ export default function BackingVocalsWaveform({
   // Fetch the backing-vocals amplitudes once on mount.
   useEffect(() => {
     let cancelled = false
-    getWaveformData(NUM_POINTS)
+    getWaveformData(NUM_POINTS, source)
       .then((data) => {
         if (cancelled) return
         const dur = data.duration_seconds ?? data.duration ?? 0
@@ -66,7 +73,7 @@ export default function BackingVocalsWaveform({
     return () => {
       cancelled = true
     }
-  }, [getWaveformData])
+  }, [getWaveformData, source])
 
   // Track container width so the canvas backing store matches its display size.
   useEffect(() => {
@@ -123,9 +130,9 @@ export default function BackingVocalsWaveform({
   if (failed) return null
 
   return (
-    <div className="mt-2">
+    <div className="mt-2" data-testid={`backing-waveform-${source}`}>
       <p className="text-xs text-muted-foreground mb-1">
-        {kept ? t('backingVocalsWaveformKept') : t('backingVocalsWaveformRemoved')}
+        {label ?? (kept ? t('backingVocalsWaveformKept') : t('backingVocalsWaveformRemoved'))}
       </p>
       <div
         ref={containerRef}

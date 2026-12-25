@@ -6,10 +6,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button'
 import { CorrectionData, InstrumentalOption } from '@/lib/lyrics-review/types'
 import { AlertTriangle, ArrowLeft, ArrowRight, Loader2 } from 'lucide-react'
-import PreviewVideoSection, { PreviewVideoHandle } from '../PreviewVideoSection'
+import PreviewVideoSection, { InstrumentalChoice, PreviewVideoHandle } from '../PreviewVideoSection'
 import BackingVocalsWaveform from '../BackingVocalsWaveform'
 import type { LateInstrumentalStatus } from '@/lib/lyrics-review/hooks/useLateInstrumentalStems'
 import { useAuth } from '@/lib/auth'
+import type { BackingSource } from '@/lib/api'
 
 interface WaveformDataResult {
   amplitudes: number[]
@@ -28,7 +29,7 @@ interface ApiClient {
     message?: string
   }>
   getPreviewVideoUrl: (hash: string) => string
-  getWaveformData?: (numPoints?: number) => Promise<WaveformDataResult>
+  getWaveformData?: (numPoints?: number, source?: BackingSource) => Promise<WaveformDataResult>
   refreshInstrumentalUrls?: () => Promise<InstrumentalOption[]>
 }
 
@@ -64,10 +65,10 @@ interface ReviewChangesModalProps {
    *  false the recommended option is a softer "suggested" default. */
   autoConfident?: boolean
   /** Which instrumental to badge + preselect ("clean" | "with_backing"). */
-  recommendedSelection?: 'clean' | 'with_backing' | null
+  recommendedSelection?: InstrumentalChoice | null
   /** The instrumental currently chosen for the produced video. */
-  currentSelection?: 'clean' | 'with_backing'
-  onSelectInstrumental?: (choice: 'clean' | 'with_backing') => void
+  currentSelection?: InstrumentalChoice
+  onSelectInstrumental?: (choice: InstrumentalChoice) => void
   /** Whether the reviewer opted into the full instrumental screen ("Advanced mode"). */
   reviewInstrumentalAnyway?: boolean
   onToggleReviewInstrumental?: (val: boolean) => void
@@ -116,6 +117,11 @@ export default function ReviewChangesModal({
   const hasBackingStem = !!instrumentalOptions?.some(
     (o) => o.id === 'with_backing' && o.audio_url
   )
+  // A second separation pass took something out of the backing vocals, so there are two
+  // versions of them to compare.
+  const hasReducedStem = !!instrumentalOptions?.some(
+    (o) => o.id === 'reduced_backing' && o.audio_url
+  )
   const hasCleanStem = !!instrumentalOptions?.some(
     (o) => o.id === 'clean' && o.audio_url
   )
@@ -125,7 +131,7 @@ export default function ReviewChangesModal({
   // recommended-option + Advanced-mode framing.
   const showChoiceBlock = offerInlineChoice || autoConfident
   // The instrumental currently chosen for the produced video (ignoring Advanced).
-  const selected: 'clean' | 'with_backing' =
+  const selected: InstrumentalChoice =
     currentSelection ?? recommendedSelection ?? (hasBackingStem ? 'with_backing' : 'clean')
 
   // Always show the backing-vocals waveform whenever a playable backing stem exists — even
@@ -134,7 +140,7 @@ export default function ReviewChangesModal({
   const showBackingWaveform =
     !reviewInstrumentalAnyway && hasBackingStem && !!getWaveformData
 
-  const chooseInstrumental = (choice: 'clean' | 'with_backing') => {
+  const chooseInstrumental = (choice: InstrumentalChoice) => {
     onToggleReviewInstrumental?.(false)
     onSelectInstrumental?.(choice)
     previewRef.current?.auditionInstrumental(choice)
@@ -146,8 +152,9 @@ export default function ReviewChangesModal({
   // carries no badge (the neutral "have a listen and choose" prompt says it's the
   // reviewer's call), avoiding a subtle recommended-vs-suggested distinction that
   // doesn't survive translation.
-  const recommendedBadge = (value: 'clean' | 'with_backing') => {
-    if (!autoConfident || recommendedSelection !== value) return null
+  const recommendedBadge = (value: InstrumentalChoice) => {
+    // Nor when there are two versions of the backing vocals: that is a matter of taste.
+    if (!autoConfident || hasReducedStem || recommendedSelection !== value) return null
     return (
       <span className="text-xs text-green-600 dark:text-green-400 whitespace-nowrap">
         ✓ {t('recommended')}
@@ -263,6 +270,19 @@ export default function ReviewChangesModal({
                 </label>
               )}
 
+              {hasReducedStem && (
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="final-instrumental"
+                    className="h-4 w-4"
+                    checked={!reviewInstrumentalAnyway && selected === 'reduced_backing'}
+                    onChange={() => chooseInstrumental('reduced_backing')}
+                  />
+                  <span>{tPreview('audioInstrumentalReduced')}</span>
+                </label>
+              )}
+
               {hasCleanStem && (
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -295,7 +315,9 @@ export default function ReviewChangesModal({
             {/* Context for the current choice */}
             {!reviewInstrumentalAnyway && (
               <>
-                {!autoConfident ? (
+                {hasReducedStem ? (
+                  <p className="text-muted-foreground">{t('twoBackingVersionsPrompt')}</p>
+                ) : !autoConfident ? (
                   <p className="text-muted-foreground">{t('chooseInstrumentalPrompt')}</p>
                 ) : selected === 'with_backing' ? (
                   <p className="text-muted-foreground">{t('autoInstrumentalBacking')}</p>
@@ -304,19 +326,32 @@ export default function ReviewChangesModal({
                 ) : (
                   <p className="text-muted-foreground">{t('autoInstrumentalCleanChosen')}</p>
                 )}
-                {showBackingWaveform && getWaveformData && (
-                  <BackingVocalsWaveform
-                    getWaveformData={getWaveformData}
-                    currentTime={previewTime}
-                    kept={selected === 'with_backing'}
-                    onSeek={(time) => {
-                      // Clicking the backing-vocals waveform to hear them also picks them
-                      // for the final video — it's almost always the reviewer's choice.
-                      onSelectInstrumental?.('with_backing')
-                      previewRef.current?.auditionInstrumental('with_backing', time)
-                    }}
-                  />
-                )}
+                {showBackingWaveform && getWaveformData &&
+                  (hasReducedStem
+                    ? (['with_backing', 'reduced_backing'] as const)
+                    : (['with_backing'] as const)
+                  ).map((source) => (
+                    <BackingVocalsWaveform
+                      key={source}
+                      source={source}
+                      label={
+                        !hasReducedStem
+                          ? undefined
+                          : source === 'reduced_backing'
+                            ? tPreview('backingVersionReduced')
+                            : tPreview('backingVersionFull')
+                      }
+                      getWaveformData={getWaveformData}
+                      currentTime={previewTime}
+                      kept={selected === source}
+                      onSeek={(time) => {
+                        // Clicking a backing-vocals waveform to hear it also picks that
+                        // version for the final video: it's almost always the reviewer's choice.
+                        onSelectInstrumental?.(source)
+                        previewRef.current?.auditionInstrumental(source, time)
+                      }}
+                    />
+                  ))}
               </>
             )}
           </div>

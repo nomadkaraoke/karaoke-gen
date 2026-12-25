@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Vorschau-Hintergrund:",
       "backgroundPlain": "Schwarz (schneller)",
       "previewWithBackgroundNote": "Diese Vorschau verwendet das Hintergrundbild deines Videos und dauert daher etwas länger bei der Erstellung. Es ist dennoch ein Rendering mit niedrigerer Auflösung zur Überprüfung deiner Textsynchronisation.",
-      "backgroundUnavailable": "Die Vorschau mit dem Video-Hintergrund konnte gerade nicht erstellt werden. Wechsle zu Schwarz (schneller), um deine Textsynchronisation zu überprüfen."
+      "backgroundUnavailable": "Die Vorschau mit dem Video-Hintergrund konnte gerade nicht erstellt werden. Wechsle zu Schwarz (schneller), um deine Textsynchronisation zu überprüfen.",
+      "audioInstrumentalPillReduced": "Instrumental (reduzierter Hintergrundgesang)",
+      "audioInstrumentalReduced": "Instrumental + reduzierter Hintergrundgesang",
+      "backingVersionFull": "Hintergrundgesang. Klicke hier, um ihn anzuhören.",
+      "backingVersionReduced": "Reduzierter Hintergrundgesang. Klicke hier, um ihn anzuhören."
     },
     "gapNavigator": {
       "previousGap": "Vorherige Lücke (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Hast du es eilig? Du kannst stattdessen jetzt direkt mit der Überprüfung des gesamten Instrumentals fortfahren.",
         "syncReferenceHelp": "Setze das Häkchen nur, wenn du sicher bist, dass das Wort-Timing durchgehend stimmt. Nicht angehakte Spuren werden als unbestätigt behandelt.",
         "syncReferenceLabel": "Admin: perfekt synchronisiert (zum Timing-Referenzsatz hinzufügen)",
-        "syncReferenceNotesPlaceholder": "Notizen (optional)"
+        "syncReferenceNotesPlaceholder": "Notizen (optional)",
+        "twoBackingVersionsPrompt": "Es gibt zwei Versionen des Hintergrundgesangs. In der reduzierten Version wurden in einem zweiten Trennungsdurchgang einige Gesangsteile entfernt. Das kann übrig gebliebenen Hauptgesang beseitigen, aber auch Harmonien entfernen, die du behalten möchtest. Höre dir beide an und wähle die Version, die du bevorzugst."
       },
       "searchLyrics": {
         "artist": "Künstler",
@@ -1554,7 +1559,8 @@
       "title": "Möglicherweise fehlender Text bei {start}–{end}",
       "dismiss": "Ausblenden",
       "pendingSync": "Hier wurde Text hinzugefügt, der aber noch kein Timing hat. Nutze Timing synchronisieren (Tap To Sync), bevor du das Video generierst."
-    }
+    },
+    "savedWithReducedBacking": "Text gespeichert! Instrumental mit reduziertem Hintergrundgesang wird verwendet, erstelle Video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Audiotrennung läuft",
@@ -1612,7 +1618,9 @@
       "customFile": "Benutzerdefinierte Instrumentaldatei",
       "recommended": "Empfohlen",
       "veryFewVocals": "Sehr wenig Hintergrundgesang erkannt ({percentage}%)",
-      "significantVocals": "Signifikanter Hintergrundgesang ({percentage}%) — kann das Karaoke-Erlebnis verbessern"
+      "significantVocals": "Signifikanter Hintergrundgesang ({percentage}%) — kann das Karaoke-Erlebnis verbessern",
+      "reducedBackingDescription": "Einige Gesangsteile wurden in einem zweiten Durchgang entfernt",
+      "withReducedBackingVocals": "Mit reduziertem Hintergrundgesang"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1628,9 @@
       "pureInstrumental": "Reines Instrumental",
       "instrumentalPlusBacking": "Instrumental + Hintergrund",
       "custom": "Benutzerdefiniert",
-      "uploaded": "Hochgeladen"
+      "uploaded": "Hochgeladen",
+      "instrumentalPlusReducedBacking": "Instrumental + reduzierter Hintergrundgesang",
+      "reducedBackingOnly": "Nur reduzierter Hintergrundgesang"
     },
     "customUpload": {
       "uploading": "Lädt hoch...",
@@ -1639,7 +1649,10 @@
     },
     "uploadDurationMismatch": "Diese Datei ist {uploaded} lang, aber der Song ist {expected}. Dein Instrumental muss die gleiche Länge haben (innerhalb einer halben Sekunde), damit der Text synchron bleibt.",
     "uploadFinalizing": "Dein Instrumental wird überprüft und konvertiert...",
-    "uploadSucceeded": "{filename} wurde hochgeladen. Es ist jetzt als dein Instrumental ausgewählt."
+    "uploadSucceeded": "{filename} wurde hochgeladen. Es ist jetzt als dein Instrumental ausgewählt.",
+    "twoVersions": "Es gibt zwei Versionen des Hintergrundgesangs. In der reduzierten Version wurden in einem zweiten Trennungsdurchgang einige Gesangsteile entfernt. Das kann übrig gebliebenen Hauptgesang beseitigen, aber auch Harmonien entfernen, die du behalten möchtest. Vergleiche sie mit den Audio-Buttons; die Wellenform wechselt entsprechend mit.",
+    "waveformShowsBacking": "Wellenform: Hintergrundgesang",
+    "waveformShowsReduced": "Wellenform: reduzierter Hintergrundgesang"
   },
   "referrals": {
     "title": "Empfehlungen",

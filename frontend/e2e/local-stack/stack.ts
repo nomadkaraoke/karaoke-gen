@@ -18,6 +18,7 @@ export interface FakeConfig {
   fail_at?: 'audio_download' | 'audio' | 'lyrics' | 'screens' | 'render_video' | 'video' | null;
   audio_duration_seconds?: number;
   search_result_count?: number;
+  backing_vocals?: 'silent' | 'audible' | 'two_versions';
 }
 
 export interface CapturedEmail {

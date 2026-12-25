@@ -9,6 +9,7 @@ interface SelectionOptionsProps {
   value: InstrumentalSelectionType
   onChange: (value: InstrumentalSelectionType) => void
   hasWithBacking: boolean
+  hasReducedBacking?: boolean
   hasOriginal: boolean
   hasCustom: boolean
   hasUploaded: boolean
@@ -28,6 +29,7 @@ export function SelectionOptions({
   value,
   onChange,
   hasWithBacking,
+  hasReducedBacking = false,
   hasOriginal,
   hasCustom,
   hasUploaded,
@@ -50,6 +52,12 @@ export function SelectionOptions({
       available: hasWithBacking,
     },
     {
+      value: "reduced_backing",
+      label: t('withReducedBackingVocals'),
+      description: t('reducedBackingDescription'),
+      available: hasReducedBacking,
+    },
+    {
       value: "original",
       label: t('originalAudio'),
       description: t('fullOriginalWithVocals'),
@@ -68,6 +76,9 @@ export function SelectionOptions({
       available: hasUploaded,
     },
   ]
+
+  // With two versions of the backing vocals there is no sound basis for a recommendation.
+  const recommended = hasReducedBacking ? undefined : backingVocalAnalysis?.recommended_selection
 
   const availableOptions = options.filter((opt) => opt.available)
 
@@ -103,7 +114,7 @@ export function SelectionOptions({
             <div className="flex-1 min-w-0">
               <div className="text-sm font-medium flex items-center gap-2">
                 {option.label}
-                {backingVocalAnalysis?.recommended_selection === option.value && (
+                {recommended === option.value && (
                   <span className="text-xs px-1.5 py-0.5 bg-green-500/20 text-green-500 rounded">
                     {t('recommended')}
                   </span>
@@ -112,7 +123,7 @@ export function SelectionOptions({
               <div className="text-xs text-muted-foreground truncate">
                 {option.description}
               </div>
-              {backingVocalAnalysis?.recommended_selection === option.value && (
+              {backingVocalAnalysis && recommended === option.value && (
                 <div className="text-[10px] text-green-500/80 mt-0.5">
                   {option.value === "clean"
                     ? t('veryFewVocals', { percentage: backingVocalAnalysis.audible_percentage.toFixed(0) })

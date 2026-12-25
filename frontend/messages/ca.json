@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Fons de la previsualització:",
       "backgroundPlain": "Negre (més ràpid)",
       "previewWithBackgroundNote": "Aquesta previsualització utilitza la imatge de fons del teu vídeo, de manera que triga una mica més a generar-se. Tot i així, és una renderització de resolució més baixa pensada per comprovar la sincronització de la lletra.",
-      "backgroundUnavailable": "No s'ha pogut crear la previsualització amb el fons de vídeo ara mateix. Canvia a Negre (més ràpid) per comprovar la sincronització de la lletra."
+      "backgroundUnavailable": "No s'ha pogut crear la previsualització amb el fons de vídeo ara mateix. Canvia a Negre (més ràpid) per comprovar la sincronització de la lletra.",
+      "audioInstrumentalPillReduced": "Instrumental (veus de fons reduïdes)",
+      "audioInstrumentalReduced": "Instrumental + veus de fons reduïdes",
+      "backingVersionFull": "Veus de fons. Fes clic per escoltar-les.",
+      "backingVersionReduced": "Veus de fons reduïdes. Fes clic per escoltar-les."
     },
     "gapNavigator": {
       "previousGap": "Buit anterior (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Tens pressa? Pots passar directament a la revisió instrumental completa.",
         "syncReferenceHelp": "Marca-ho només si estàs segur que la sincronització de les paraules és correcta de principi a fi. Les pistes desmarcades es consideren no verificades.",
         "syncReferenceLabel": "Administració: perfectament sincronitzat (afegeix al conjunt de referència de sincronització)",
-        "syncReferenceNotesPlaceholder": "Notes (opcional)"
+        "syncReferenceNotesPlaceholder": "Notes (opcional)",
+        "twoBackingVersionsPrompt": "Hi ha dues versions de les veus de fons. A la versió reduïda, una segona passada de separació n'ha eliminat algunes veus. Això pot treure restes de la veu principal, però també pot eliminar harmonies que vulguis conservar. Escolta-les totes dues i tria la que prefereixis."
       },
       "searchLyrics": {
         "artist": "Artista",
@@ -1554,7 +1559,8 @@
       "title": "Possible falta de lletra a {start}–{end}",
       "dismiss": "Descarta",
       "pendingSync": "S'ha afegit lletra aquí, però encara no està sincronitzada. Utilitza Sincronitza la temporització (Tap To Sync) abans de generar el vídeo."
-    }
+    },
+    "savedWithReducedBacking": "Lletra desada! S'està utilitzant la pista instrumental amb cors reduïts, generant el vídeo..."
   },
   "instrumentalReview": {
     "separationInProgress": "Separació d'àudio en curs",
@@ -1612,7 +1618,9 @@
       "customFile": "Fitxer instrumental personalitzat",
       "recommended": "Recomanat",
       "veryFewVocals": "S'han detectat molt poques veus de fons ({percentage}%)",
-      "significantVocals": "Veus de fons significatives ({percentage}%) — poden millorar l'experiència de karaoke"
+      "significantVocals": "Veus de fons significatives ({percentage}%) — poden millorar l'experiència de karaoke",
+      "reducedBackingDescription": "S'han eliminat algunes veus amb una segona passada",
+      "withReducedBackingVocals": "Amb veus de fons reduïdes"
     },
     "stemComparison": {
       "original": "Original",
@@ -1620,7 +1628,9 @@
       "pureInstrumental": "Instrumental pur",
       "instrumentalPlusBacking": "Instrumental + Fons",
       "custom": "Personalitzat",
-      "uploaded": "Pujat"
+      "uploaded": "Pujat",
+      "instrumentalPlusReducedBacking": "Instrumental + veus de fons reduïdes",
+      "reducedBackingOnly": "Només veus de fons reduïdes"
     },
     "customUpload": {
       "uploading": "Pujant...",
@@ -1639,7 +1649,10 @@
     },
     "uploadDurationMismatch": "Aquest fitxer dura {uploaded}, però la cançó dura {expected}. El teu instrumental ha de tenir la mateixa durada (amb una diferència màxima de mig segon) perquè la lletra es mantingui sincronitzada.",
     "uploadFinalizing": "Comprovant i convertint el teu instrumental...",
-    "uploadSucceeded": "S'ha pujat {filename}. Ara està seleccionat com el teu instrumental."
+    "uploadSucceeded": "S'ha pujat {filename}. Ara està seleccionat com el teu instrumental.",
+    "twoVersions": "Hi ha dues versions de les veus de fons. A la versió reduïda, una segona passada de separació n'ha eliminat algunes veus. Això pot treure restes de la veu principal, però també pot eliminar harmonies que vulguis conservar. Compara-les amb els botons d'àudio; la forma d'ona canviarà alhora.",
+    "waveformShowsBacking": "Forma d'ona: veus de fons",
+    "waveformShowsReduced": "Forma d'ona: veus de fons reduïdes"
   },
   "referrals": {
     "title": "Referències",

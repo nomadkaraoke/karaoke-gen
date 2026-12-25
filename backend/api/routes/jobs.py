@@ -19,6 +19,11 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, Request,
 
 from datetime import datetime, timezone
 from google.cloud.exceptions import NotFound
+from backend.utils.instrumental_stems import (
+    BACKING_VOCALS_KEY_BY_SELECTION,
+    REDUCED_BACKING,
+    STEM_KEY_BY_SELECTION,
+)
 from backend.utils.loop_bridge import run_in_body_thread, run_on_loop
 from backend.utils.request_helpers import get_client_ip
 from backend.services.review_state import ensure_in_review
@@ -1302,6 +1307,18 @@ def submit_edit_log(
         raise HTTPException(status_code=500, detail=t(locale, "jobs.editLogSaveFailed", job_id=job_id, error=str(e)))
 
 
+def _require_reduced_backing_stem(job, selection: Optional[str], locale: str) -> None:
+    """400 when "reduced_backing" is chosen on a job that has no such version (most don't)."""
+    if selection != REDUCED_BACKING:
+        return
+    stems = (job.file_urls or {}).get("stems") or {}
+    if not stems.get(STEM_KEY_BY_SELECTION[REDUCED_BACKING]):
+        raise HTTPException(
+            status_code=400,
+            detail=t(locale, "review.invalidInstrumentalSelection", valid_selections=["clean", "with_backing", "custom"]),
+        )
+
+
 @router.post("/{job_id}/create-custom-instrumental")
 async def create_custom_instrumental(
     job_id: str,
@@ -1332,7 +1349,7 @@ async def create_custom_instrumental(
     # Get stem paths from job
     stems = job.file_urls.get('stems', {})
     clean_path = stems.get('instrumental_clean')
-    backing_path = stems.get('backing_vocals')
+    backing_path = stems.get(BACKING_VOCALS_KEY_BY_SELECTION[request.backing_source])
 
     if not clean_path or not backing_path:
         raise HTTPException(
@@ -1716,6 +1733,8 @@ def complete_review(
                 detail=t(locale, "jobs.noLyricsDetected")
             )
 
+    _require_reduced_backing_stem(job, body.instrumental_selection if body else None, locale)
+
     try:
         # Store instrumental selection if provided (combined review flow)
         instrumental_selection = body.instrumental_selection if body else None
@@ -1774,7 +1793,7 @@ def select_instrumental(
 
     Args:
         job_id: Job identifier
-        selection: Instrumental selection (clean, with_backing, custom, uploaded)
+        selection: Instrumental selection (clean, with_backing, reduced_backing, custom)
 
     Returns:
         Status and confirmation of selection
@@ -1794,11 +1813,10 @@ def select_instrumental(
             detail=t(locale, "jobs.reviewNotInState", status=job.status)
         )
 
+    _require_reduced_backing_stem(job, selection.selection, locale)
+
     try:
-        # Store selection in state_data
-        state_data = job.state_data or {}
-        state_data["instrumental_selection"] = selection.selection
-        job_manager.update_job(job_id, state_data=state_data)
+        job_manager.update_state_data(job_id, "instrumental_selection", selection.selection)
 
         # Transition to INSTRUMENTAL_SELECTED
         job_manager.transition_to_state(

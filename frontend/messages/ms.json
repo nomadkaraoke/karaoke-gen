@@ -1118,7 +1118,11 @@
       "backgroundLabel": "Latar belakang pratonton:",
       "backgroundPlain": "Hitam (lebih pantas)",
       "previewWithBackgroundNote": "Pratonton ini menggunakan imej latar belakang video anda, jadi ia mengambil masa lebih sedikit untuk dihasilkan. Ia masih merupakan paparan resolusi rendah untuk menyemak penyegerakan lirik anda.",
-      "backgroundUnavailable": "Tidak dapat menghasilkan pratonton dengan latar belakang video buat masa ini. Beralih ke Hitam (lebih pantas) untuk menyemak penyegerakan lirik anda."
+      "backgroundUnavailable": "Tidak dapat menghasilkan pratonton dengan latar belakang video buat masa ini. Beralih ke Hitam (lebih pantas) untuk menyemak penyegerakan lirik anda.",
+      "audioInstrumentalPillReduced": "Instrumental (vokal latar dikurangkan)",
+      "audioInstrumentalReduced": "Instrumental + vokal latar dikurangkan",
+      "backingVersionFull": "Vokal latar. Klik untuk mendengarnya.",
+      "backingVersionReduced": "Vokal latar dikurangkan. Klik untuk mendengarnya."
     },
     "gapNavigator": {
       "previousGap": "Jurang sebelumnya (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "Mahu cepat? Anda boleh teruskan ke semakan instrumental penuh sekarang.",
         "syncReferenceHelp": "Tandakan hanya jika anda yakin pemasaan perkataan adalah tepat sepenuhnya. Trek yang tidak ditandakan akan dianggap sebagai belum disahkan.",
         "syncReferenceLabel": "Admin: disegerakkan dengan sempurna (tambah pada set rujukan pemasaan)",
-        "syncReferenceNotesPlaceholder": "Nota (pilihan)"
+        "syncReferenceNotesPlaceholder": "Nota (pilihan)",
+        "twoBackingVersionsPrompt": "Terdapat dua versi vokal latar. Dalam versi yang dikurangkan, proses pemisahan kedua telah mengeluarkan sebahagian vokal. Ini boleh menyingkirkan sisa vokal utama, tetapi ia juga mungkin membuang harmoni yang anda ingin kekalkan. Dengarkan kedua-duanya dan pilih versi yang anda gemari."
       },
       "searchLyrics": {
         "artist": "Artis",
@@ -1554,7 +1559,8 @@
       "title": "Kemungkinan lirik tertinggal pada {start}–{end}",
       "dismiss": "Tolak",
       "pendingSync": "Lirik telah ditambah di sini tetapi belum ditetapkan masanya. Gunakan Segerakkan pemasaan (Tap To Sync) sebelum menjana video."
-    }
+    },
+    "savedWithReducedBacking": "Lirik berjaya disimpan! Menggunakan instrumental dengan vokal latar yang dikurangkan, sedang menjana video..."
   },
   "instrumentalReview": {
     "separationInProgress": "Pemisahan Audio Sedang Dijalankan",
@@ -1612,7 +1618,9 @@
       "customFile": "Fail instrumental tersuai",
       "recommended": "Disyorkan",
       "veryFewVocals": "Sangat sedikit vokal latar dikesan ({percentage}%)",
-      "significantVocals": "Vokal latar yang ketara ({percentage}%) — mungkin meningkatkan pengalaman karaoke"
+      "significantVocals": "Vokal latar yang ketara ({percentage}%) — mungkin meningkatkan pengalaman karaoke",
+      "reducedBackingDescription": "Sebahagian vokal dikeluarkan melalui proses pemisahan kedua",
+      "withReducedBackingVocals": "Dengan Vokal Latar Dikurangkan"
     },
     "stemComparison": {
       "original": "Asal",
@@ -1620,7 +1628,9 @@
       "pureInstrumental": "Instrumental Tulen",
       "instrumentalPlusBacking": "Instrumental + Latar",
       "custom": "Tersuai",
-      "uploaded": "Dimuat Naik"
+      "uploaded": "Dimuat Naik",
+      "instrumentalPlusReducedBacking": "Instrumental + Vokal Latar Dikurangkan",
+      "reducedBackingOnly": "Vokal Latar Dikurangkan Sahaja"
     },
     "customUpload": {
       "uploading": "Memuat naik...",
@@ -1639,7 +1649,10 @@
     },
     "uploadDurationMismatch": "Fail ini berdurasi {uploaded} tetapi lagu ini berdurasi {expected}. Instrumental anda perlu sama panjang (dalam lingkungan setengah saat) supaya lirik kekal segerak.",
     "uploadFinalizing": "Menyemak dan menukar instrumental anda...",
-    "uploadSucceeded": "{filename} berjaya dimuat naik. Ia kini dipilih sebagai instrumental anda."
+    "uploadSucceeded": "{filename} berjaya dimuat naik. Ia kini dipilih sebagai instrumental anda.",
+    "twoVersions": "Terdapat dua versi vokal latar. Dalam versi yang dikurangkan, proses pemisahan kedua telah mengeluarkan sebahagian vokal. Ini boleh menyingkirkan sisa vokal utama, tetapi ia juga mungkin membuang harmoni yang anda ingin kekalkan. Bandingkannya menggunakan butang audio; bentuk gelombang akan bertukar mengikut pilihan anda.",
+    "waveformShowsBacking": "Bentuk gelombang: vokal latar",
+    "waveformShowsReduced": "Bentuk gelombang: vokal latar dikurangkan"
   },
   "referrals": {
     "title": "Rujukan",

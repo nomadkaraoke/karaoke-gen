@@ -15,7 +15,7 @@ import tempfile
 import threading
 import zipfile
 from dataclasses import dataclass
-from typing import Dict, Tuple
+from typing import Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +36,9 @@ class MediaSet:
     vocals: str
     lead_vocals: str
     backing_vocals: str
+    # Second-pass version of the backing vocals (backing_vocals="two_versions" only).
+    backing_vocals_reduced: Optional[str]
+    instrumental_reduced_backing: Optional[str]
     title_png: str
     title_jpg: str
     end_png: str
@@ -124,13 +127,17 @@ def _build(duration: int, backing_vocals: str = "silent") -> MediaSet:
     # backing_vocals="audible", a tone in BACKING_WINDOW (it recommends keeping them).
     _tone(p("instrumental_clean.flac"), 220, duration, shape=MIX_TREMOLO)
     _tone(p("lead_vocals.flac"), 660, duration, volume=0.2, shape=VOCAL_ENVELOPE)
-    if backing_vocals == "audible":
+    if backing_vocals in ("audible", "two_versions"):
         window = (min(BACKING_WINDOW[0], duration / 3), min(BACKING_WINDOW[1], duration * 2 / 3))
         _gated_tone(p("backing_vocals.flac"), 440, duration, window)
     else:
         _silence(p("backing_vocals.flac"), duration)
     _mix(p("vocals_clean.flac"), p("lead_vocals.flac"), p("backing_vocals.flac"))
     _mix(p("instrumental_with_backing.flac"), p("instrumental_clean.flac"), p("backing_vocals.flac"))
+    reduced = backing_vocals == "two_versions"
+    if reduced:
+        _gated_tone(p("backing_vocals_reduced.flac"), 440, duration, (window[0], sum(window) / 2))
+        _mix(p("instrumental_reduced_backing.flac"), p("instrumental_clean.flac"), p("backing_vocals_reduced.flac"))
     _mix(p("input.flac"), p("instrumental_clean.flac"), p("vocals_clean.flac"))
 
     _screen(p("title.png"), p("title.jpg"), "Fake title screen")
@@ -151,6 +158,8 @@ def _build(duration: int, backing_vocals: str = "silent") -> MediaSet:
         vocals=p("vocals_clean.flac"),
         lead_vocals=p("lead_vocals.flac"),
         backing_vocals=p("backing_vocals.flac"),
+        backing_vocals_reduced=p("backing_vocals_reduced.flac") if reduced else None,
+        instrumental_reduced_backing=p("instrumental_reduced_backing.flac") if reduced else None,
         title_png=p("title.png"),
         title_jpg=p("title.jpg"),
         end_png=p("end.png"),

@@ -82,4 +82,22 @@ describe("SelectionOptions", () => {
     expect(screen.getByText("Custom")).toBeInTheDocument()
     expect(screen.getByText("3 regions muted")).toBeInTheDocument()
   })
+
+  it("offers the reduced version and recommends neither when there are two", () => {
+    render(
+      <SelectionOptions
+        {...defaultProps}
+        hasReducedBacking
+        backingVocalAnalysis={{ audible_segments: [], audible_percentage: 60, recommended_selection: "with_backing" }}
+      />
+    )
+
+    expect(screen.getByTestId("selection-option-reduced_backing")).toBeInTheDocument()
+    expect(screen.queryByText("Recommended")).not.toBeInTheDocument()
+  })
+
+  it("hides the reduced version when there is only one", () => {
+    render(<SelectionOptions {...defaultProps} />)
+    expect(screen.queryByTestId("selection-option-reduced_backing")).not.toBeInTheDocument()
+  })
 })

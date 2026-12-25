@@ -1118,7 +1118,11 @@
       "backgroundLabel": "רקע התצוגה המקדימה:",
       "backgroundPlain": "שחור (מהיר יותר)",
       "previewWithBackgroundNote": "תצוגה מקדימה זו משתמשת בתמונת הרקע של הסרטון שלך, ולכן הפקתה נמשכת מעט יותר זמן. זהו עדיין רינדור ברזולוציה נמוכה המיועד לבדיקת סנכרון המילים.",
-      "backgroundUnavailable": "לא הצלחנו ליצור את התצוגה המקדימה עם רקע הווידאו כרגע. אפשר לעבור לרקע שחור (מהיר יותר) כדי לבדוק את סנכרון המילים."
+      "backgroundUnavailable": "לא הצלחנו ליצור את התצוגה המקדימה עם רקע הווידאו כרגע. אפשר לעבור לרקע שחור (מהיר יותר) כדי לבדוק את סנכרון המילים.",
+      "audioInstrumentalPillReduced": "אינסטרומנטלי (קולות רקע מופחתים)",
+      "audioInstrumentalReduced": "אינסטרומנטלי + קולות רקע מופחתים",
+      "backingVersionFull": "קולות רקע. לחצו להאזנה.",
+      "backingVersionReduced": "קולות רקע מופחתים. לחצו להאזנה."
     },
     "gapNavigator": {
       "previousGap": "פער קודם (P)",
@@ -1269,7 +1273,8 @@
         "stemsWaitingProceed": "ממהרים? תוכלו להמשיך לבדיקת הפלייבק המלא כבר עכשיו במקום.",
         "syncReferenceHelp": "יש לסמן רק אם ברור לך שתזמון המילים מדויק לכל אורך השיר. רצועות שלא יסומנו ייחשבו כלא מאומתות.",
         "syncReferenceLabel": "מנהל: סנכרון מושלם (הוספה למאגר הייחוס לתזמון)",
-        "syncReferenceNotesPlaceholder": "הערות (אופציונלי)"
+        "syncReferenceNotesPlaceholder": "הערות (אופציונלי)",
+        "twoBackingVersionsPrompt": "יש שתי גרסאות של קולות הרקע. בגרסה המופחתת, סבב הפרדה שני הסיר חלק מהקולות. זה יכול לסייע בהסרת שרידים של שירת הסולו, אך עלול גם להסיר הרמוניות שתרצו להשאיר. האזינו לשתיהן ובחרו את הגרסה המועדפת עליכם."
       },
       "searchLyrics": {
         "artist": "אמן",
@@ -1554,7 +1559,8 @@
       "title": "ייתכן שחסרות מילים ב-{start}–{end}",
       "dismiss": "התעלם",
       "pendingSync": "נוספו לכאן מילים אך הן עדיין לא מתוזמנות. השתמשו בסנכרון תזמון (Tap To Sync) לפני יצירת הסרטון."
-    }
+    },
+    "savedWithReducedBacking": "המילים נשמרו! משתמשים בגרסה האינסטרומנטלית עם קולות ליווי מוחלשים, יוצרים את הסרטון..."
   },
   "instrumentalReview": {
     "separationInProgress": "הפרדת אודיו בתהליך",
@@ -1612,7 +1618,9 @@
       "customFile": "קובץ פלייבק מותאם אישית",
       "recommended": "מומלץ",
       "veryFewVocals": "מעט מאוד קולות רקע זוהו ({percentage}%)",
-      "significantVocals": "קולות רקע משמעותיים ({percentage}%) — עשויים לשפר את חווית הקריוקי"
+      "significantVocals": "קולות רקע משמעותיים ({percentage}%) — עשויים לשפר את חווית הקריוקי",
+      "reducedBackingDescription": "חלק מקולות הרקע הוסרו בסבב עיבוד שני",
+      "withReducedBackingVocals": "עם קולות רקע מופחתים"
     },
     "stemComparison": {
       "original": "מקורי",
@@ -1620,7 +1628,9 @@
       "pureInstrumental": "פלייבק טהור",
       "instrumentalPlusBacking": "פלייבק + רקע",
       "custom": "מותאם אישית",
-      "uploaded": "הועלה"
+      "uploaded": "הועלה",
+      "instrumentalPlusReducedBacking": "אינסטרומנטלי + קולות רקע מופחתים",
+      "reducedBackingOnly": "קולות רקע מופחתים בלבד"
     },
     "customUpload": {
       "uploading": "מעלה...",
@@ -1639,7 +1649,10 @@
     },
     "uploadDurationMismatch": "אורך הקובץ הזה הוא {uploaded}, אך אורך השיר הוא {expected}. הפלייבק שלך חייב להיות באותו אורך (בטווח של חצי שנייה) כדי שהמילים יישארו מסונכרנות.",
     "uploadFinalizing": "בודקים וממירים את הפלייבק שלך...",
-    "uploadSucceeded": "הקובץ {filename} הועלה בהצלחה. כעת הוא נבחר כפלייבק שלך."
+    "uploadSucceeded": "הקובץ {filename} הועלה בהצלחה. כעת הוא נבחר כפלייבק שלך.",
+    "twoVersions": "יש שתי גרסאות של קולות הרקע. בגרסה המופחתת, סבב הפרדה שני הסיר חלק מהקולות. זה יכול לסייע בהסרת שרידים של שירת הסולו, אך עלול גם להסיר הרמוניות שתרצו להשאיר. השוו ביניהן באמצעות כפתורי השמע; צורת הגל תתחלף בהתאם.",
+    "waveformShowsBacking": "צורת גל: קולות רקע",
+    "waveformShowsReduced": "צורת גל: קולות רקע מופחתים"
   },
   "referrals": {
     "title": "הפניות",

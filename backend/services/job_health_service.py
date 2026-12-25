@@ -11,6 +11,7 @@ from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any, Optional
 
 from backend.models.job import Job, JobStatus
+from backend.utils.instrumental_stems import stem_key_for_selection
 
 
 logger = logging.getLogger(__name__)
@@ -299,9 +300,9 @@ def selected_stem_pending(job) -> bool:
     if validate_worker_can_run("video_worker", job):
         return False  # wrong status (duplicate/late trigger): never park, let the normal checks reject it
     selection = (job.state_data or {}).get('instrumental_selection')
-    if selection not in ('clean', 'with_backing'):
+    stem_key = stem_key_for_selection(selection)
+    if not stem_key:
         return False  # 'custom' uses an uploaded file / mute-region stem
-    stem_key = 'instrumental_clean' if selection == 'clean' else 'instrumental_with_backing'
     if (job.file_urls or {}).get('stems', {}).get(stem_key):
         return False
     return not (job.state_data or {}).get('audio_complete', False)

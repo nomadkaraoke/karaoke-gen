@@ -27,7 +27,8 @@ import {
   AddLyricsResult,
 } from '@/lib/lyrics-review/types'
 import type { EditLog, EditLogEntry, EditFeedbackReason } from '@/lib/lyrics-review/types'
-import type { InstrumentalSelectionType, LyricsReviewApiClient } from '@/lib/api'
+import type { BackingSource, InstrumentalSelectionType, LyricsReviewApiClient } from '@/lib/api'
+import type { InstrumentalChoice } from './PreviewVideoSection'
 import { lyricsReviewApi, getAccessToken } from '@/lib/api'
 import { useEncodingWorkerKeepAlive } from '@/lib/lyrics-review/hooks/useEncodingWorkerKeepAlive'
 import { cn } from '@/lib/utils'
@@ -114,7 +115,7 @@ interface ApiClient {
     message?: string
   }>
   getPreviewVideoUrl: (hash: string) => string
-  getWaveformData?: (numPoints?: number) => Promise<{ amplitudes: number[]; duration_seconds?: number; duration?: number }>
+  getWaveformData?: (numPoints?: number, source?: BackingSource) => Promise<{ amplitudes: number[]; duration_seconds?: number; duration?: number }>
   // Optional: separation-status poll for stems that land after page load (cloud mode).
   getInstrumentalState?: LyricsReviewApiClient['getInstrumentalState']
   setSyncReference?: LyricsReviewApiClient['setSyncReference']
@@ -197,7 +198,7 @@ export default function LyricsAnalyzer({
   // "with_backing"), or null to use the recommended default. Completing the review
   // submits this concrete selection so the /instrumental screen is only needed for
   // the "Advanced mode" opt-in (section muting / custom upload).
-  const [instrumentalChoice, setInstrumentalChoice] = useState<'clean' | 'with_backing' | null>(null)
+  const [instrumentalChoice, setInstrumentalChoice] = useState<InstrumentalChoice | null>(null)
 
   const [vocalsAudioUrl, setVocalsAudioUrl] = useState<string | null>(null)
   const [vocalsPeaksUrl, setVocalsPeaksUrl] = useState<string | null>(null)
@@ -372,7 +373,7 @@ export default function LyricsAnalyzer({
       : rawRecommended === 'clean' && !hasCleanStem && hasBackingStem
         ? 'with_backing'
         : rawRecommended
-  const currentInstrumental: 'clean' | 'with_backing' = instrumentalChoice ?? recommendedInstrumental
+  const currentInstrumental: InstrumentalChoice = instrumentalChoice ?? recommendedInstrumental
 
   // Close the run modal once suggestions arrive (panel takes over)
   useEffect(() => {
@@ -1228,6 +1229,8 @@ export default function LyricsAnalyzer({
             ? 'Lyrics saved! Using clean instrumental, generating video...'
             : selection === 'with_backing'
               ? 'Lyrics saved! Using instrumental with backing vocals, generating video...'
+              : selection === 'reduced_backing'
+                ? t('savedWithReducedBacking')
               : 'Lyrics saved! Instrumental auto-selected, generating video...'
         )
         try {
