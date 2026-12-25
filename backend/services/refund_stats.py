@@ -7,7 +7,8 @@ partial refunds of one Stripe payment are one refund.
 
 ``refunded_credits`` is how many credits the refunded purchases had bought (for
 a partial refund, the matching share, rounded down). It is not a balance change:
-a store refund takes the credits back, a Stripe refund does not.
+store refunds and refunds issued from the admin payments page take credits back,
+a refund issued in the Stripe dashboard does not.
 """
 from __future__ import annotations
 

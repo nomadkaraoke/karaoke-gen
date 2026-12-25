@@ -2218,7 +2218,8 @@ up, new work is refused with the same 402 body, `error: "negative_credit_balance
 - **Not affected**: admins, tenant and made-for-you jobs (not billed in credits), and review, edits,
   regenerates and retries of jobs past the audio stage.
 
-Only in-app purchase refunds take credits back automatically. A Stripe refund does not change the balance.
+Store refunds and Stripe refunds issued from the admin payments page take the credits back. A refund
+issued in the Stripe dashboard, or a chargeback, only updates the payment record: the balance is unchanged.
 
 ### Stripe Webhook
 

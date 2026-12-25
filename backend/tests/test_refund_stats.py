@@ -10,7 +10,7 @@ from backend.tests.test_revenuecat_webhook import (  # noqa: F401  (fixtures)
 )
 
 
-def _stripe(db, doc_id, email=EMAIL, **over):
+def _stripe(db, doc_id, email=EMAIL, **over):  # noqa: F811
     db.collection("stripe_payments").document(doc_id).set({
         "customer_email": email, "amount_total": 1000, "credits_granted": 5, "refund_amount": 1000,
         "status": "refunded", "is_test": False, **over,
