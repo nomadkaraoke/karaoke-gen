@@ -1,5 +1,8 @@
 """Refund counts per customer for the admin users pages (store + Stripe)."""
+import sys
+
 import pytest
+from google.cloud import firestore_v1
 
 from backend.services.refund_stats import refund_stats_by_email, refund_stats_for
 from backend.tests.test_revenuecat_webhook import (  # noqa: F401  (fixtures)
@@ -65,6 +68,8 @@ class TestAdminEndpoints:
         from backend.services.user_service import get_user_service
         from backend.tests.test_kjbox_partner_api import FakeQuery
 
+        # Other test modules leave a MagicMock here; the routes import FieldFilter from it.
+        monkeypatch.setitem(sys.modules, "google.cloud.firestore_v1", firestore_v1)
         # The fake has no ordering; both pages only order what they show.
         monkeypatch.setattr(FakeQuery, "order_by", lambda self, *a, **k: self, raising=False)
         app = FastAPI()
