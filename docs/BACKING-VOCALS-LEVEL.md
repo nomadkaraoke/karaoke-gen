@@ -43,6 +43,15 @@ When stems are separated again, `forget_mix_for_new_stems` drops the cached rati
 Code that needs the backing version behind a `custom` selection uses `backing_source_of` (reduced-stem delivery,
 re-separation's second pass); analytics should too.
 
+**Checking a job.** `GET /api/admin/jobs/{job_id}/backing-mix-check` (admin) returns the saved level, the mix
+record and `measured_level`: the level actually in `stems/custom_instrumental`, fitted against the clean and backing
+stems (1 = natural; mute regions bias it low).
+
+**Tests that exercise it.** The daily production E2E (`happy-path-real-user`) chooses backing vocals at 50% (finish
+modal or instrumental screen), checks the live preview's volumes, and after completion requires a generated mix with
+`measured_level` within 0.05 of 0.5 (`e2e/helpers/backing-level.ts`). The local-stack `reduced-backing` journey does
+the same with fake stems; its fake video worker runs the real `materialize_backing_level`.
+
 **Unchanged.** Jobs approved before this (no `backing_vocals_level`) render exactly as before. Clients that don't
 send a level (nomad-mobile, the CLI, tenant flows) get 70%.
 
