@@ -1,6 +1,8 @@
 """
 Tests for AI-powered credit evaluation service.
 """
+from datetime import datetime, timezone
+
 import pytest
 from unittest.mock import MagicMock, patch, PropertyMock
 
@@ -17,83 +19,138 @@ from backend.models.user import User
 
 
 class TestBuildUserPrompt:
+    """The prompt goes to a third-party AI, so it must decide on patterns, never on identities."""
 
-    def test_builds_prompt_with_all_signals(self):
+    NOW = datetime(2026, 12, 25, 12, 0, tzinfo=timezone.utc)
+
+    def _prompt(self, **over):
         from backend.services.credit_evaluation_service import _build_user_prompt
 
-        prompt = _build_user_prompt(
-            email="test@example.com",
+        args = dict(
+            email="wren.finch@example.com",
             grant_type="welcome",
             user_data={
-                "device_fingerprint": "fp123",
-                "signup_ip": "1.2.3.4",
+                "email": "wren.finch@example.com",
+                "device_fingerprint": "fp-secret-123",
+                "signup_ip": "203.0.113.7",
                 "credits": 0,
                 "total_jobs_created": 0,
                 "total_jobs_completed": 0,
                 "total_spent": 0,
-                "created_at": "2026-03-23",
+                "created_at": "2026-12-25 11:00:00+00:00",
             },
             fingerprint_matches=[
-                {"email": "other@test.com", "total_jobs_created": 5, "total_spent": 0, "created_at": "2026-03-20"},
+                {"email": "juno.vale@example.org", "total_jobs_created": 5, "total_spent": 0,
+                 "created_at": "2026-12-22 12:00:00+00:00"},
             ],
-            ip_matches=[],
-            ip_geo={"status": "success", "country": "US", "country_code": "US", "city": "Portland", "region": "OR", "isp": "Comcast", "org": "Comcast", "as_number": "AS7922", "as_name": "Comcast"},
-            recent_signups_ip=1,
+            ip_matches=[
+                {"email": "juno.vale@example.org", "device_fingerprint": "fp-secret-123",
+                 "total_jobs_created": 5, "total_spent": 0, "created_at": "2026-12-22 12:00:00+00:00"},
+                {"email": "WrenFinch+free@example.com", "device_fingerprint": "fp-other-456",
+                 "total_jobs_created": 1, "total_spent": 999, "created_at": "2026-12-20 12:00:00+00:00"},
+                {"email": "quill@example.net", "device_fingerprint": None,
+                 "total_jobs_created": 0, "total_spent": 0, "created_at": None},
+            ],
+            ip_geo={"status": "success", "country": "United States", "country_code": "US",
+                    "city": "Portland", "region": "OR", "isp": "Comcast", "org": "Finch Family LLC",
+                    "as_number": "AS7922", "as_name": "COMCAST-7922"},
+            recent_signups_ip=3,
             recent_signups_fp=2,
-            user_agent="Mozilla/5.0",
+            now=self.NOW,
         )
+        args.update(over)
+        return _build_user_prompt(**args)
 
-        assert "test@example.com" in prompt
-        assert "fp123" in prompt
-        assert "1.2.3.4" in prompt
-        assert "other@test.com" in prompt
-        assert "RED FLAG" in prompt
-        assert "Portland" in prompt
-        assert "Comcast" in prompt
-        assert "Mozilla/5.0" in prompt
+    @pytest.mark.parametrize("private", [
+        "wren", "finch", "juno", "vale", "quill", "example", "@",
+        "fp-secret", "fp-other", "203.0.113", "Portland", "11:00",
+    ])
+    def test_nothing_identifying_reaches_the_ai(self, private):
+        assert private.lower() not in self._prompt().lower()
 
-    def test_builds_prompt_without_correlations(self):
-        from backend.services.credit_evaluation_service import _build_user_prompt
-
-        prompt = _build_user_prompt(
-            email="clean@user.com",
-            grant_type="welcome",
-            user_data={"device_fingerprint": "fp999", "signup_ip": "5.6.7.8"},
-            fingerprint_matches=[],
-            ip_matches=[],
-            ip_geo=None,
-            recent_signups_ip=1,
-            recent_signups_fp=1,
-            user_agent=None,
-        )
-
-        assert "None found" in prompt
-        assert "clean@user.com" in prompt
-
-    def test_includes_feedback_content(self):
-        from backend.services.credit_evaluation_service import _build_user_prompt
-
-        prompt = _build_user_prompt(
-            email="test@example.com",
+    def test_free_text_feedback_is_not_sent(self):
+        prompt = self._prompt(
             grant_type="feedback",
-            user_data={},
-            fingerprint_matches=[],
-            ip_matches=[],
-            ip_geo=None,
-            recent_signups_ip=0,
-            recent_signups_fp=0,
-            user_agent=None,
             feedback_content={
                 "overall_rating": 5,
-                "what_went_well": "Great audio quality!",
-                "what_could_improve": "Faster processing",
-                "additional_comments": "Love it",
+                "what_went_well": "Call me on 555 0100, it was great",
+                "what_could_improve": "",
+                "additional_comments": None,
             },
         )
+        assert "555" not in prompt and "great" not in prompt
+        assert "**Overall rating:** 5/5" in prompt
+        assert "**What went well:** 8 words" in prompt
+        assert "**What could improve:** left blank" in prompt
+        assert "**Additional comments:** left blank" in prompt
 
-        assert "Feedback Submitted" in prompt
-        assert "Great audio quality!" in prompt
-        assert "5" in prompt
+    def test_keeps_the_patterns_the_decision_needs(self):
+        prompt = self._prompt()
+        assert "RED FLAG" in prompt
+        assert "**New accounts from same IP:** 3" in prompt
+        assert "**New accounts from same fingerprint:** 2" in prompt
+        assert "**Account age:** 1 hour" in prompt
+        assert "United States" in prompt and "Comcast" in prompt
+
+    def test_the_same_account_has_one_label_in_both_lists(self):
+        prompt = self._prompt()
+        by_device, by_ip = prompt.split("## Other Accounts from Same Signup IP")
+        assert "Account 1 |" in by_device
+        assert "Account 1 | Device: same as this user" in by_ip
+        assert "Account 2 | Device: different" in by_ip
+        assert "Account 3 | Device: unknown" in by_ip
+
+    def test_flags_a_variant_of_the_same_address(self):
+        """wren.finch@ and WrenFinch+free@ are one person: worked out here, only the answer is sent."""
+        line = next(x for x in self._prompt().splitlines() if x.startswith("- Account 2 |"))
+        assert "Email: same address written differently" in line
+        other = next(x for x in self._prompt().splitlines() if x.startswith("- Account 3 |"))
+        assert "Email: unrelated" in other
+
+    def _line_for(self, match_email, created_at="2026-12-25 10:59:18+00:00", **over):
+        prompt = self._prompt(
+            fingerprint_matches=[{"email": match_email, "total_jobs_created": 0, "total_spent": 0,
+                                  "created_at": created_at}], ip_matches=[], **over)
+        return next(x for x in prompt.splitlines() if x.startswith("- Account 1 |"))
+
+    @pytest.mark.parametrize("other,relation", [
+        ("wren.finch@example.con", "same name, mistyped domain"),
+        ("wren.finch@exmple.com", "same name, mistyped domain"),
+        ("wren.finch@another-host.org", "same name at another provider"),
+        ("wren.finch2108@example.com", "similar name"),
+        ("totally.unrelated@example.com", "unrelated"),
+    ])
+    def test_says_how_the_other_address_relates(self, other, relation):
+        assert f"Email: {relation}" in self._line_for(other)
+
+    def test_short_names_are_not_called_similar(self):
+        assert "Email: unrelated" in self._line_for("al@example.com", email="alma@example.com")
+
+    @pytest.mark.parametrize("created,gap", [
+        ("2026-12-25 10:59:18+00:00", "42 seconds before this user"),
+        ("2026-12-25 10:52:00+00:00", "8 minutes before this user"),
+        ("2026-12-22 11:00:00+00:00", "3 days before this user"),
+        ("2026-12-25 11:00:09+00:00", "9 seconds after this user"),
+        ("nonsense", "at an unknown time"),
+    ])
+    def test_says_how_far_apart_the_accounts_were_made(self, created, gap):
+        assert f"Created: {gap}" in self._line_for("quill@example.net", created_at=created)
+
+    def test_our_own_accounts_are_marked(self):
+        assert "Our own staff or test account:** yes" in self._prompt(email="check@nomadkaraoke.com")
+        assert "Our own staff or test account:** no" in self._prompt()
+        assert "Our own test account" in self._line_for("x1.abc@inbox.testmail.app")
+        # A lookalike domain is not ours.
+        assert "Our own staff or test account:** no" in self._prompt(email="a@notnomadkaraoke.com")
+
+    def test_unknown_device_never_counts_as_the_same_device(self):
+        prompt = self._prompt(user_data={"device_fingerprint": None}, fingerprint_matches=[])
+        assert "same as this user" not in prompt
+
+    def test_no_correlations(self):
+        prompt = self._prompt(fingerprint_matches=[], ip_matches=[], ip_geo=None, user_data={})
+        assert prompt.count("None found.") == 2
+        assert "**Account age:** unknown" in prompt
 
 
 # =============================================================================
