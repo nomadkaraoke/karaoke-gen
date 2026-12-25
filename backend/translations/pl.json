@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Za mało kredytów na tę operację",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Twoje saldo kredytów wynosi poniżej zera ({balance}), ponieważ zakup został zwrócony po wykorzystaniu kredytów. Kup wystarczającą liczbę kredytów, aby mieć co najmniej 1, a wtedy znów będzie można tworzyć nowe filmy."
   },
   "emails": {
     "magicLink": {

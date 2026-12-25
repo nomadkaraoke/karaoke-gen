@@ -14,6 +14,8 @@ jest.mock('@/lib/api', () => ({
   },
 }))
 
+jest.mock('@/components/credits/BuyCreditsDialog', () => ({ BuyCreditsDialog: () => null }))
+
 const mockToast = jest.fn()
 jest.mock('@/hooks/use-toast', () => ({
   useToast: () => ({ toast: mockToast }),

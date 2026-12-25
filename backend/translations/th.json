@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "เครดิตไม่เพียงพอสำหรับการดำเนินการนี้",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "ยอดเครดิตคงเหลือของคุณติดลบ ({balance}) เนื่องจากมีการคืนเงินสำหรับรายการซื้อหลังจากที่ใช้เครดิตดังกล่าวไปแล้ว กรุณาซื้อเครดิตเพิ่มให้มียอดอย่างน้อย 1 เครดิตขึ้นไป จึงจะสามารถสร้างวิดีโอใหม่ได้"
   },
   "emails": {
     "magicLink": {

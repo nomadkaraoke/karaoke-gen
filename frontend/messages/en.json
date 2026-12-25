@@ -413,6 +413,7 @@
   "credits": {
     "title": "Buy More Credits",
     "description": "Each credit creates one karaoke video. Pick a package below.",
+    "negativeBalance": "Your credit balance is below zero ({balance}) because a purchase was refunded after its credits were used. Buy enough credits to bring it to 1 or more, then you can make new videos.",
     "bestValue": "Best Value",
     "pricePerVideo": "{price}/video",
     "savePct": "Save {savings}%",

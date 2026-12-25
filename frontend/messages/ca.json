@@ -407,7 +407,8 @@
     "continuePayment": "Continua al pagament — {price}",
     "selectPackage": "Selecciona un paquet",
     "promoBadge": "El teu descompte del {percent}% s'aplica en finalitzar la compra",
-    "promoExpires": "L'oferta acaba {time}"
+    "promoExpires": "L'oferta acaba {time}",
+    "negativeBalance": "El teu saldo de crèdits és inferior a zero ({balance}) perquè es va reemborsar una compra després d'utilitzar-ne els crèdits. Compra prou crèdits per arribar a 1 o més, i després podràs crear vídeos nous."
   },
   "feedback": {
     "thankYou": "Gràcies!",

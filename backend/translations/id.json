@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Kredit tidak cukup untuk operasi ini",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Saldo kredit Anda di bawah nol ({balance}) karena dana pembelian dikembalikan setelah kreditnya digunakan. Beli kredit yang cukup agar saldo menjadi 1 atau lebih, lalu Anda dapat membuat video baru."
   },
   "emails": {
     "magicLink": {

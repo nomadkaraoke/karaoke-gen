@@ -43,6 +43,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, EmailStr
 
 from backend.config import get_settings, is_production
+from backend.services.refund_stats import RefundStats, refund_stats_by_email, refund_stats_for
 from backend.services.fake_workers import fake_workers_enabled
 from backend.i18n import t, get_locale_from_request, get_full_locale_from_request
 from backend.services.email_validation_service import get_email_validation_service
@@ -2249,9 +2250,16 @@ def submit_user_feedback(
 # Admin Endpoints
 # =============================================================================
 
+class AdminUserPublic(UserPublic):
+    """A user row for admins: adds refund history, which users never see."""
+    refund_count: int = 0
+    refunded_credits: int = 0
+    repeat_refunder: bool = False
+
+
 class UserListResponsePaginated(BaseModel):
     """Paginated response for user list."""
-    users: list[UserPublic]
+    users: list[AdminUserPublic]
     total: int
     offset: int
     limit: int
@@ -2276,6 +2284,9 @@ class UserDetailResponse(BaseModel):
     total_jobs_created: int = 0
     total_jobs_completed: int = 0
     total_spent: int = 0
+    refund_count: int = 0
+    refunded_credits: int = 0
+    repeat_refunder: bool = False
     credit_transactions: list[dict] = []
     recent_jobs: list[dict] = []
     active_sessions_count: int = 0
@@ -2445,12 +2456,14 @@ def list_users(
     # Apply pagination manually (Firestore doesn't support offset well)
     paginated_docs = all_docs[offset:offset + limit]
 
+    refunds = refund_stats_by_email(db)
     users_public = []
     for doc in paginated_docs:
         data = doc.to_dict()
         created_at_val = data.get("created_at")
         last_login_val = data.get("last_login_at")
-        users_public.append(UserPublic(
+        users_public.append(AdminUserPublic(
+            **refunds.get((data.get("email") or "").lower(), RefundStats()).as_fields(),
             email=data.get("email", ""),
             role=data.get("role", UserRole.USER),
             credits=data.get("credits", 0),
@@ -2560,6 +2573,7 @@ def get_user_detail(
         total_jobs_created=user.total_jobs_created,
         total_jobs_completed=user.total_jobs_completed,
         total_spent=user.total_spent,
+        **refund_stats_for(db, email).as_fields(),
         credit_transactions=credit_transactions,
         recent_jobs=recent_jobs,
         active_sessions_count=active_sessions_count,

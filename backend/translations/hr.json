@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Nedovoljno kredita za ovu operaciju",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Tvoje stanje kredita je ispod nule ({balance}) jer je kupnja refundirana nakon što su krediti već iskorišteni. Kupi dovoljno kredita da dođeš na 1 ili više kako bi opet mogao stvarati nove videozapise."
   },
   "emails": {
     "magicLink": {

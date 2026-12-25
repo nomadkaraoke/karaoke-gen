@@ -407,7 +407,8 @@
     "continuePayment": "继续付款 — {price}",
     "selectPackage": "选择一个套餐",
     "promoBadge": "结账时将自动减免 {percent}%",
-    "promoExpires": "优惠截止时间：{time}"
+    "promoExpires": "优惠截止时间：{time}",
+    "negativeBalance": "由于一笔消费在点数使用后进行了退款，您的点数余额目前低于零（{balance}）。请购买足够的点数使其达到 1 点或以上，即可继续制作新视频。"
   },
   "feedback": {
     "thankYou": "谢谢！",

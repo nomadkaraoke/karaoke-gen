@@ -407,7 +407,8 @@
     "continuePayment": "Tovább a fizetéshez — {price}",
     "selectPackage": "Válassz egy csomagot",
     "promoBadge": "A(z) {percent}% kedvezményed a fizetéskor kerül érvényesítésre",
-    "promoExpires": "Az ajánlat lejár: {time}"
+    "promoExpires": "Az ajánlat lejár: {time}",
+    "negativeBalance": "A kreditegyenleged nulla alá került ({balance}), mert egy vásárlás azt követően lett visszatérítve, hogy a hozzá tartozó krediteket már felhasználtad. Vásárolj annyi kreditet, hogy az egyenleged legalább 1 legyen, és utána újra készíthetsz videókat."
   },
   "feedback": {
     "thankYou": "Köszönjük!",

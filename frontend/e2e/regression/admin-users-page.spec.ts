@@ -40,6 +40,9 @@ const mockUsersList = {
       total_jobs_created: 3,
       total_jobs_completed: 2,
       total_spent: 0,
+      refund_count: 2,
+      refunded_credits: 6,
+      repeat_refunder: true,
       created_at: '2026-01-20T08:00:00Z',
       last_login_at: null,
     },
@@ -63,6 +66,24 @@ const mockUsersList = {
 test.describe('Admin Users Page', () => {
   test.beforeEach(async ({ page }) => {
     await setAuthToken(page, 'mock-admin-token');
+  });
+
+  test('shows refunds and flags repeat refunders', async ({ page }) => {
+    await setupApiFixtures(page, {
+      mocks: [
+        { method: 'GET', path: '/api/users/me', response: { body: mockAdminUser } },
+        { method: 'GET', path: '/api/users/admin/users', response: { body: mockUsersList } },
+      ],
+    });
+
+    await page.goto('/admin/users');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('columnheader', { name: 'Refunds' })).toBeVisible();
+    const flagged = page.getByRole('row', { name: /user2@example.com/ });
+    await expect(flagged).toContainText('2 (6 credits)');
+    await expect(flagged).toContainText('Repeat refunds');
+    await expect(page.getByText('Repeat refunds')).toHaveCount(1);
   });
 
   test('renders all expected table columns', async ({ page }) => {
@@ -100,12 +121,12 @@ test.describe('Admin Users Page', () => {
 
     // User with no last_login should show "—"
     const user2Row = page.locator('tr').filter({ hasText: 'user2@example.com' });
-    await expect(user2Row.locator('td').nth(6)).toContainText('—');
+    await expect(user2Row.locator('td').nth(7)).toContainText('—');
 
     // Users with dates should show relative time (contains "ago" or "just now")
     const user1Row = page.locator('tr').filter({ hasText: 'user1@example.com' });
     // Created column should have some relative time text
-    await expect(user1Row.locator('td').nth(5)).not.toBeEmpty();
+    await expect(user1Row.locator('td').nth(6)).not.toBeEmpty();
   });
 
   test('clicking Email column header sorts by email', async ({ page }) => {

@@ -407,7 +407,8 @@
     "continuePayment": "Magpatuloy sa Pagbabayad — {price}",
     "selectPackage": "Pumili ng package",
     "promoBadge": "Awtomatikong mababawas ang iyong {percent}% diskwento sa checkout",
-    "promoExpires": "Magtatapos ang alok sa {time}"
+    "promoExpires": "Magtatapos ang alok sa {time}",
+    "negativeBalance": "Mas mababa sa zero ang iyong balance na credit ({balance}) dahil na-refund ang isang binili matapos magamit ang mga credit nito. Bumili ng sapat na credits para maging 1 o higit pa ito upang makagawa muli ng mga bagong video."
   },
   "feedback": {
     "thankYou": "Salamat!",

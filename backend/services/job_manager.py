@@ -17,6 +17,7 @@ from typing import Awaitable, Callable, Optional, Dict, Any, List, TypeVar
 
 from backend.config import settings
 from backend.exceptions import InvalidStateTransitionError, InsufficientCreditsError
+from backend.services.job_credits import credits_error
 from backend.models.job import Job, JobStatus, JobCreate, STATE_TRANSITIONS
 from backend.models.worker_log import WorkerLogEntry
 from backend.services.duration_reconciliation import reconcile_and_maybe_pause
@@ -256,11 +257,7 @@ class JobManager:
             user_service = get_user_service()
             credits_available = user_service.check_credits(job_create.user_email)
             if credits_available < credits_to_charge:
-                raise InsufficientCreditsError(
-                    message="You're out of credits. Buy more to continue creating karaoke videos.",
-                    credits_available=credits_available,
-                    credits_required=credits_to_charge,
-                )
+                raise credits_error(credits_available, credits_to_charge)
 
         # Enforce theme requirement - all jobs must have a theme
         # This prevents unstyled videos from ever being generated
@@ -349,7 +346,7 @@ class JobManager:
         if charge_credits:
             from backend.services.user_service import get_user_service
             user_service = get_user_service()
-            success, _remaining, deduct_msg = user_service.deduct_credits(
+            success, remaining, deduct_msg = user_service.deduct_credits(
                 job_create.user_email, job_id, amount=credits_to_charge, reason="job_creation",
                 count_as_job_creation=True,
             )
@@ -360,6 +357,8 @@ class JobManager:
                     self.firestore.delete_job(job_id)
                 except Exception:
                     logger.exception(f"Failed to delete job {job_id} after credit deduction failure")
+                if remaining < 0:
+                    raise credits_error(remaining, credits_to_charge)
                 raise InsufficientCreditsError(
                     message="Failed to deduct credit. Please try again.",
                     credits_available=0,

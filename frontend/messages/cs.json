@@ -407,7 +407,8 @@
     "continuePayment": "Pokračovat k platbě — {price}",
     "selectPackage": "Vyber si balíček",
     "promoBadge": "Tvoje sleva {percent} % se uplatní při placení",
-    "promoExpires": "Nabídka končí v {time}"
+    "promoExpires": "Nabídka končí v {time}",
+    "negativeBalance": "Tvůj zůstatek kreditů je v záporu ({balance}), protože platba byla vrácena poté, co už byly kredity využity. Kup si dostatek kreditů, aby byl tvůj zůstatek alespoň 1, a pak můžeš vytvářet nová videa."
   },
   "feedback": {
     "thankYou": "Děkujeme!",

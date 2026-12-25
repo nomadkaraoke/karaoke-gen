@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "Créditos insuficientes para esta operación",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "Tu saldo de créditos está por debajo de cero ({balance}) porque se reembolsó una compra después de haber usado sus créditos. Compra suficientes créditos para que tu saldo sea de 1 o más y así poder crear nuevos videos."
   },
   "emails": {
     "magicLink": {

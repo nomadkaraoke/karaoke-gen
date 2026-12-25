@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "この操作に必要なクレジットが不足しています",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "クレジットを使用した後に購入の返金が行われたため、クレジット残高がマイナス（{balance}）になっています。クレジットを追加購入して残高を1以上にすると、新しい動画を作成できるようになります。"
   },
   "emails": {
     "magicLink": {

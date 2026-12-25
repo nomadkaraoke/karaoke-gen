@@ -27,16 +27,7 @@ jest.mock("@/lib/api", () => ({
     createJobFromSearch: jest.fn(),
     validateJobUrl: jest.fn().mockResolvedValue({ supported: true, detail: null }),
   },
-  ApiError: class ApiError extends Error {
-    status: number
-    data?: any
-    constructor(message: string, status: number, data?: any) {
-      super(message)
-      this.name = "ApiError"
-      this.status = status
-      this.data = data
-    }
-  },
+  ApiError: jest.requireActual("@/lib/api-error").ApiError,
 }))
 
 // Mock BuyCreditsDialog
@@ -590,6 +581,15 @@ describe("AudioSourceStep", () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  it("explains a negative balance instead of 'out of credits'", async () => {
+    mockApi.searchStandalone.mockRejectedValue(
+      new ApiError("refused", 402, { error: "negative_credit_balance", credits_available: -1 })
+    )
+    render(<AudioSourceStep {...defaultProps} />)
+    expect(await screen.findByTestId("negative-balance-notice")).toHaveTextContent(/below zero \(-1\)/)
+    expect(screen.queryByText(/out of credits/i)).not.toBeInTheDocument()
   })
 
   it("does not retry 402 credit errors", async () => {

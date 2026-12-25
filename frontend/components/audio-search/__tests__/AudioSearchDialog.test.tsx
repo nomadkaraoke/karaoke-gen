@@ -22,6 +22,8 @@ jest.mock('@/lib/api', () => {
   }
 })
 
+jest.mock('@/components/credits/BuyCreditsDialog', () => ({ BuyCreditsDialog: () => null }))
+
 const mockApi = api as jest.Mocked<typeof api>
 
 const aResult = (index = 0) => ({

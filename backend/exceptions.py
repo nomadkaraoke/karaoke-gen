@@ -44,7 +44,10 @@ class InsufficientCreditsError(Exception):
         message: Human-readable error message
         credits_available: Number of credits the user currently has
         credits_required: Number of credits required (always 1 for now)
+        error_code: Stable code sent to clients as ``error`` in the 402 body
     """
+
+    error_code = "insufficient_credits"
 
     def __init__(
         self,
@@ -56,6 +59,24 @@ class InsufficientCreditsError(Exception):
         self.credits_available = credits_available
         self.credits_required = credits_required
         super().__init__(message)
+
+
+class NegativeBalanceError(InsufficientCreditsError):
+    """
+    Raised when the paying customer's credit balance is below zero: a purchase
+    was refunded after its credits were spent. They must buy credits before any
+    new work starts. Subclasses InsufficientCreditsError so every existing 402
+    path (and older clients) handles it.
+    """
+
+    error_code = "negative_credit_balance"
+
+    def __init__(self, credits_available: int, credits_required: int = 1):
+        super().__init__(
+            message=f"Credit balance is below zero ({credits_available}) after a refund.",
+            credits_available=credits_available,
+            credits_required=credits_required,
+        )
 
 
 class InvalidStateTransitionError(Exception):

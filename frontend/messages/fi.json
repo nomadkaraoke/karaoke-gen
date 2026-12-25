@@ -407,7 +407,8 @@
     "continuePayment": "Jatka maksuun — {price}",
     "selectPackage": "Valitse paketti",
     "promoBadge": "{percent} %:n alennus huomioidaan kassalla",
-    "promoExpires": "Tarjous päättyy {time}"
+    "promoExpires": "Tarjous päättyy {time}",
+    "negativeBalance": "Krediittisaldosi on miinuksella ({balance}), koska ostos hyvitettiin sen jälkeen, kun sen krediitit oli jo käytetty. Osta tarpeeksi krediittejä nostaaksesi saldon vähintään yhteen, niin voit luoda taas uusia videoita."
   },
   "feedback": {
     "thankYou": "Kiitos!",

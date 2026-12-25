@@ -211,7 +211,8 @@
   },
   "errors": {
     "insufficientCredits": "इस ऑपरेशन के लिए पर्याप्त क्रेडिट नहीं हैं",
-    "insufficientCreditsBuyUrl": "/#pricing"
+    "insufficientCreditsBuyUrl": "/#pricing",
+    "negativeBalance": "तुम्हारा क्रेडिट बैलेंस शून्य से कम ({balance}) है क्योंकि क्रेडिट इस्तेमाल होने के बाद खरीदारी रिफ़ंड कर दी गई थी। इसे 1 या उससे अधिक करने के लिए ज़रूरी क्रेडिट खरीदो, फिर तुम नए वीडियो बना सकते हो।"
   },
   "emails": {
     "magicLink": {

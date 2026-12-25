@@ -29,6 +29,8 @@ from backend.services.audio_search_service import (
 )
 from backend.services.job_manager import JobManager, with_notification_drain
 from backend.services.pricing import duration_to_credits, is_blocked
+from backend.exceptions import NegativeBalanceError
+from backend.services.job_credits import ensure_can_start_job
 from backend.services.user_service import get_user_service
 from backend.services.worker_service import get_worker_service
 
@@ -88,6 +90,13 @@ async def _auto_select(job, selection_index: int, selected: dict,
     # Track too long → defer to human (they may pick a different source).
     if duration is not None and is_blocked(duration):
         logger.info("[bulk] job %s auto-pick is over 60min; parking for selection", job_id)
+        return False
+
+    # A refund since the batch was submitted: park it; /select explains why.
+    try:
+        ensure_can_start_job(job)
+    except NegativeBalanceError:
+        logger.info("[bulk] job %s owner has a negative credit balance; parking", job_id)
         return False
 
     if not sd.get("select_charge_applied"):

@@ -2194,12 +2194,32 @@ When a user has insufficient credits, job creation or confirmation returns HTTP 
 
 ```json
 {
-  "detail": "You're out of credits. Buy more to continue creating karaoke videos.",
+  "detail": "Insufficient credits for this operation",
+  "error": "insufficient_credits",
   "credits_available": 0,
   "credits_required": 3,
   "buy_url": "/#pricing"
 }
 ```
+
+`error` is the stable code to branch on; `detail` is display text (en/es/de by `Accept-Language`).
+
+#### Negative balance (`error: "negative_credit_balance"`)
+
+A refund of credits that were already spent leaves the balance below zero. Until it is bought back
+up, new work is refused with the same 402 body, `error: "negative_credit_balance"`, the balance in
+`credits_available`, and a `detail` that explains the refund. A balance of exactly 0 is unaffected.
+
+- **New jobs**: every path, in `JobManager.create_job` (search-standalone and bulk submit refuse earlier).
+- **Existing jobs still waiting for their audio, or restarted from scratch**: `/select`, `/provide-url`,
+  `/attach-upload-url`, `/attach-upload-complete`, `/uploads-complete`, `/finalise-uploads-complete`,
+  `/choose-different-audio`, and `/retry` when it re-runs from the start or re-downloads the audio
+  (`job_credits.ensure_can_start_job`). Bulk auto-select parks the job instead.
+- **Not affected**: admins, tenant and made-for-you jobs (not billed in credits), and review, edits,
+  regenerates and retries of jobs past the audio stage.
+
+Store refunds and Stripe refunds issued from the admin payments page take the credits back. A refund
+issued in the Stripe dashboard, or a chargeback, only updates the payment record: the balance is unchanged.
 
 ### Stripe Webhook
 
@@ -2320,7 +2340,11 @@ Query parameters:
 - `search` - Email prefix search
 - `sort_by` / `sort_order` - Sorting
 
-Returns paginated user list with total count.
+Returns paginated user list with total count. Each user (here and in the detail below) has
+`refund_count` (refunded purchases, App Store / Google Play / Stripe), `refunded_credits` (credits those
+purchases bought; the matching share for a partial refund) and `repeat_refunder` (2 or more refunds).
+They are counted from the payment records (`backend/services/refund_stats.py`), so a replayed webhook
+can't count twice. Test and sandbox payments are left out.
 
 ### User Detail (Admin)
 

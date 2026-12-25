@@ -407,7 +407,8 @@
     "continuePayment": "Lanjutkan ke Pembayaran — {price}",
     "selectPackage": "Pilih paket",
     "promoBadge": "Diskon {percent}% Anda diterapkan saat checkout",
-    "promoExpires": "Penawaran berakhir {time}"
+    "promoExpires": "Penawaran berakhir {time}",
+    "negativeBalance": "Saldo kredit Anda di bawah nol ({balance}) karena dana pembelian dikembalikan setelah kreditnya digunakan. Beli kredit yang cukup agar saldo menjadi 1 atau lebih, lalu Anda dapat membuat video baru."
   },
   "feedback": {
     "thankYou": "Terima Kasih!",

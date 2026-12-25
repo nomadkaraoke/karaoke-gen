@@ -50,6 +50,7 @@ import {
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from "@/lib/auth"
+import { formatRefunds } from "@/lib/admin-refunds"
 
 function formatRelativeTime(dateStr?: string): string {
   if (!dateStr) return "—"
@@ -368,6 +369,7 @@ export default function AdminUsersPage() {
                 </span>
               </TableHead>
               <TableHead className="hidden lg:table-cell text-right">Spent</TableHead>
+              <TableHead className="hidden lg:table-cell text-right">Refunds</TableHead>
               <TableHead className="hidden md:table-cell text-right">Jobs</TableHead>
               <TableHead
                 className="hidden lg:table-cell cursor-pointer select-none"
@@ -395,13 +397,13 @@ export default function AdminUsersPage() {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8">
+                <TableCell colSpan={9} className="text-center py-8">
                   <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" />
                 </TableCell>
               </TableRow>
             ) : users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   No users found
                 </TableCell>
               </TableRow>
@@ -420,6 +422,7 @@ export default function AdminUsersPage() {
                         {user.email}
                       </span>
                     )}
+                    {user.repeat_refunder && <Badge variant="destructive">Repeat refunds</Badge>}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     <Badge variant={user.role === "admin" ? "default" : "secondary"}>
@@ -429,6 +432,9 @@ export default function AdminUsersPage() {
                   <TableCell className="text-right">{user.credits}</TableCell>
                   <TableCell className="hidden lg:table-cell text-right text-sm text-muted-foreground">
                     {(user.total_spent ?? 0) > 0 ? `$${((user.total_spent ?? 0) / 100).toFixed(2)}` : "—"}
+                  </TableCell>
+                  <TableCell className="hidden lg:table-cell text-right text-sm text-muted-foreground">
+                    {formatRefunds(user) ?? "—"}
                   </TableCell>
                   <TableCell className="hidden md:table-cell text-right">
                     {user.total_jobs_created ?? 0} / {user.total_jobs_completed ?? 0}
