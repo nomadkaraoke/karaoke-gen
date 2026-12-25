@@ -1933,8 +1933,10 @@ async def _prepare_distribution_directory(
         shutil.copy2(dest_path, root_path)
 
     # Reduced backing vocals (second pass): delivered only when the reviewer chose them
+    # (directly, or as the source of a level / mute-region mix)
+    from backend.services.backing_mix_service import backing_source_of
     if (
-        (job.state_data or {}).get('instrumental_selection') == REDUCED_BACKING
+        backing_source_of(job.state_data) == REDUCED_BACKING
         and stems.get('instrumental_reduced_backing')
     ):
         dest_path = os.path.join(stems_dir, f"{base_name} (Instrumental +BV Reduced).flac")

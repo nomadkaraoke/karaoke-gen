@@ -144,7 +144,8 @@ def test_materialize(state, builds):
     if builds:
         source, level = state["instrumental_selection"], state["backing_vocals_level"]
         assert build.call_args.args[1:4] == (source, level, [])
-        jm.update_state_data.assert_any_call("j", "backing_vocals_mix", {"source": source, "level": level, "ratio": 1.4})
+        jm.update_state_data.assert_any_call(
+            "j", "backing_vocals_mix", {"source": source, "level": level, "ratio": 1.4, "generated": True})
         jm.update_state_data.assert_called_with("j", "instrumental_selection", "custom")
 
 
@@ -240,3 +241,105 @@ def test_audio_proxy_serves_backing_only_stems():
     assert _PROXY_AUDIO_STEMS["backing_vocals"] == "backing_vocals"
     assert _PROXY_AUDIO_STEMS["backing_vocals_reduced"] == "backing_vocals_reduced"
     assert _PROXY_AUDIO_STEMS["with_backing"] == "instrumental_with_backing"
+
+
+# ---- review fixes: generated mixes, stale ratios, no 1:1 at render -------------------
+
+def test_render_never_mixes_one_to_one_without_a_ratio():
+    jm = MagicMock()
+    jm.get_job.return_value = _job(instrumental_selection="with_backing", backing_vocals_level=0.7)
+    with patch.object(svc, "get_backing_ratios", return_value={}), \
+            patch("karaoke_gen.instrumental_review.AudioEditor") as editor:
+        with pytest.raises(RuntimeError):
+            svc.materialize_backing_level("j", jm, MagicMock())
+    editor.assert_not_called()
+    assert not any(c.args[1] == "instrumental_selection" for c in jm.update_state_data.call_args_list)
+
+
+def test_materialized_mix_is_marked_generated():
+    jm = MagicMock()
+    jm.get_job.return_value = _job(instrumental_selection="with_backing", backing_vocals_level=0.7)
+    with patch.object(svc, "build_levelled_instrumental", return_value={"ratio": 1.1, "gcs_path": "p"}):
+        svc.materialize_backing_level("j", jm, MagicMock())
+    record = next(c.args[2] for c in jm.update_state_data.call_args_list if c.args[1] == "backing_vocals_mix")
+    assert record["generated"] is True
+
+
+@pytest.mark.parametrize("state,expected", [
+    ({"backing_vocals_mix": {"source": "with_backing", "generated": True}}, False),  # pipeline's own mix
+    ({"backing_vocals_mix": {"source": "with_backing", "mute_regions": 2}}, True),  # reviewer's edit
+    ({}, True),  # uploaded
+])
+def test_has_custom_instrumental_ignores_generated_mixes(state, expected):
+    from backend.services.auto_approval.instrumental import has_custom_instrumental
+
+    job = _job({**STEMS, "custom_instrumental": "jobs/j/stems/custom_instrumental.flac"}, **state)
+    assert has_custom_instrumental(job) is expected
+
+
+def test_user_supplied_instrumental_always_counts():
+    from backend.services.auto_approval.instrumental import has_custom_instrumental
+
+    job = _job(backing_vocals_mix={"generated": True})
+    job.existing_instrumental_gcs_path = "uploads/j/audio/existing_instrumental.flac"
+    assert has_custom_instrumental(job)
+
+
+@pytest.mark.parametrize("state,expected", [
+    ({"instrumental_selection": "reduced_backing"}, "reduced_backing"),
+    ({"instrumental_selection": "custom", "backing_vocals_mix": {"source": "reduced_backing"}}, "reduced_backing"),
+    ({"instrumental_selection": "custom"}, None),
+    ({"instrumental_selection": "clean", "backing_vocals_mix": {"source": "with_backing"}}, None),
+    (None, None),
+])
+def test_backing_source_of(state, expected):
+    assert svc.backing_source_of(state) == expected
+
+
+def test_new_stems_drop_a_generated_mix_and_restore_the_selection():
+    jm = MagicMock()
+    job = _job(
+        {**STEMS, "custom_instrumental": "c"}, instrumental_selection="custom", backing_vocals_level=0.6,
+        backing_mix_ratios={"with_backing": 1.1}, backing_vocals_mix={"source": "reduced_backing", "generated": True},
+    )
+    svc.forget_mix_for_new_stems(job, jm)
+    _, update = jm.update_job.call_args.args
+    assert list(update) == ["file_urls.stems.custom_instrumental"]
+    jm.delete_state_data_keys.assert_called_once_with("j", ["backing_mix_ratios", "backing_vocals_mix"])
+    jm.update_state_data.assert_called_once_with("j", "instrumental_selection", "reduced_backing")
+
+
+def test_new_stems_keep_a_persons_custom_instrumental():
+    jm = MagicMock()
+    job = _job({**STEMS, "custom_instrumental": "c"}, instrumental_selection="custom",
+               backing_mix_ratios={"with_backing": 1.1}, backing_vocals_mix={"source": "with_backing", "mute_regions": 1})
+    svc.forget_mix_for_new_stems(job, jm)
+    jm.update_job.assert_not_called()
+    jm.update_state_data.assert_not_called()
+    jm.delete_state_data_keys.assert_called_once_with("j", ["backing_mix_ratios"])
+
+
+def test_new_stems_with_nothing_cached_write_nothing():
+    jm = MagicMock()
+    svc.forget_mix_for_new_stems(_job(), jm)
+    assert not jm.method_calls
+
+
+def test_audio_worker_forgets_the_mix_before_uploading_new_stems():
+    from backend.workers.audio_worker import upload_separation_results
+
+    jm = MagicMock()
+    jm.get_job.return_value = _job(backing_mix_ratios={"with_backing": 1.1})
+    asyncio.run(upload_separation_results("j", {}, MagicMock(), jm))
+    jm.delete_state_data_keys.assert_any_call("j", ["backing_mix_ratios"])
+
+
+def test_encoder_prefers_the_stored_custom_instrumental(tmp_path):
+    from backend.services.gce_encoding.main import resolve_instrumental
+
+    (tmp_path / "uploads").mkdir()
+    (tmp_path / "stems").mkdir()
+    (tmp_path / "uploads" / "custom_instrumental_source.flac").write_bytes(b"u")
+    (tmp_path / "stems" / "custom_instrumental.flac").write_bytes(b"m")
+    found = resolve_instrumental(tmp_path, {"instrumental_selection": "custom"})
+    assert found == tmp_path / "stems" / "custom_instrumental.flac"

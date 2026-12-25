@@ -1484,6 +1484,9 @@ async def _store_custom_instrumental(
             os.unlink(flac_path)
 
     job_manager.update_file_url(job_id, 'stems', 'custom_instrumental', output_path)
+    # The user's own file now: it is no longer a mix of the backing vocals.
+    from backend.services.backing_mix_service import MIX_RECORD_KEY
+    job_manager.delete_state_data_keys(job_id, [MIX_RECORD_KEY])
     logger.info(f"Job {job_id}: Custom instrumental uploaded ({upload_duration:.1f}s) to {output_path}")
 
     # Playback URL for the review UI (non-fatal: the selection still works without it)

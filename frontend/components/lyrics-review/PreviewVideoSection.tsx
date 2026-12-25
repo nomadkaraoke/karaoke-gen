@@ -91,6 +91,9 @@ interface PreviewVideoSectionProps {
   translationLanguage?: string | null
   /** When set and its source is the selected option, the stem plays at the chosen level. */
   backingPreview?: BackingPreview | null
+  /** Every option that plays at a live level (through the clean stem), so an audition
+   *  can tell before the selection changes which stem it will play. */
+  levelPreviewIds?: string[]
 }
 
 type PreviewState =
@@ -112,6 +115,7 @@ function PreviewVideoSection(
     onTimeUpdate,
     translationLanguage = null,
     backingPreview = null,
+    levelPreviewIds = [],
   }: PreviewVideoSectionProps,
   ref: React.Ref<PreviewVideoHandle>
 ) {
@@ -534,7 +538,7 @@ function PreviewVideoSection(
         const wasPlaying = !audio.paused
         // A backing option with a live level plays the clean stem (+ the slaved backing).
         const nextUrl =
-          (backingPreview?.source === id ? cleanOption?.audio_url : undefined) ??
+          (levelPreviewIds.includes(id) ? cleanOption?.audio_url : undefined) ??
           options.find((o) => o.id === id && o.audio_url)?.audio_url ?? instrumentalUrl
         if (nextUrl === instrumentalUrl) {
           if (seekTo != null) audio.currentTime = seekTo
@@ -556,7 +560,7 @@ function PreviewVideoSection(
         }
       },
     }),
-    [instrumentalOptions, instrumentalUrl, options, onPlayRejected, backingPreview, cleanOption]
+    [instrumentalOptions, instrumentalUrl, options, onPlayRejected, levelPreviewIds, cleanOption]
   )
 
   if (!apiClient) return null

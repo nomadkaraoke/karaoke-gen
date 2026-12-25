@@ -153,6 +153,8 @@ export default function ReviewChangesModal({
   const levelSource =
     !reviewInstrumentalAnyway && selected !== 'clean' ? backingMix?.sources[selected as BackingSource] : undefined
   const showLevelControl = showChoiceBlock && !!levelSource && !!onBackingLevelChange
+  const levelPreviewIds =
+    showChoiceBlock && !reviewInstrumentalAnyway && onBackingLevelChange ? Object.keys(backingMix?.sources ?? {}) : []
   const backingPreview = showLevelControl && levelSource
     ? { source: selected, level: backingLevel, ratio: levelSource.ratio, backingUrl: levelSource.backing_audio_url }
     : null
@@ -219,6 +221,7 @@ export default function ReviewChangesModal({
           autoSelection={selected}
           onTimeUpdate={setPreviewTime}
           backingPreview={backingPreview}
+          levelPreviewIds={levelPreviewIds}
         />
 
         {/* No lyrics warning */}

@@ -604,6 +604,8 @@ class TestUploadInstrumentalEndpoint:
             "job-abc", "stems", "custom_instrumental",
             "jobs/job-abc/stems/custom_instrumental.flac",
         )
+        # The user's own file replaces any backing-level mix stored there.
+        mock_job_manager.delete_state_data_keys.assert_called_with("job-abc", ["backing_vocals_mix"])
 
     def test_non_flac_upload_converted_to_flac(
         self, review_job, mock_job_manager, mock_worker_service, patched_client, upload_headers

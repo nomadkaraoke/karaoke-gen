@@ -101,9 +101,15 @@ def get_backing_ratios(job, storage=None, job_manager=None) -> Dict[str, float]:
     return cached
 
 
-def build_levelled_instrumental(job, source: str, level: float, mute_regions, storage, job_manager) -> dict:
+def build_levelled_instrumental(
+    job, source: str, level: float, mute_regions, storage, job_manager, allow_unity_fallback: bool = True,
+) -> dict:
     """Mix clean + backing (``source``'s stem, ``mute_regions`` silenced) at ``level`` into
-    ``stems/custom_instrumental.flac``. Returns ``{"gcs_path", "ratio", "result"}``. Blocking."""
+    ``stems/custom_instrumental.flac``. Returns ``{"gcs_path", "ratio", "result"}``. Blocking.
+
+    Without a natural ratio it mixes 1:1 (a reviewer's mute edit must not fail), unless
+    ``allow_unity_fallback`` is False, when it raises instead.
+    """
     from karaoke_gen.instrumental_review import AudioEditor
 
     try:
@@ -112,6 +118,8 @@ def build_levelled_instrumental(job, source: str, level: float, mute_regions, st
         logger.warning(f"Job {job.job_id}: fitting the natural backing level failed: {e}")
         ratio = None
     if not ratio:
+        if not allow_unity_fallback:
+            raise RuntimeError(f"No natural backing level for {source}")
         # No fit (silent backing, or no mixed stem to fit against): mix 1:1, as before levels.
         logger.warning(f"Job {job.job_id}: no natural backing level for {source}, mixing 1:1")
         ratio = 1.0
@@ -152,10 +160,51 @@ def materialize_backing_level(job_id: str, job_manager, storage) -> bool:
     if abs(float(level) - 1.0) < _UNITY_TOLERANCE:
         return False
 
-    built = build_levelled_instrumental(job, selection, float(level), [], storage, job_manager)
-    job_manager.update_state_data(
-        job_id, MIX_RECORD_KEY, {"source": selection, "level": float(level), "ratio": built["ratio"]}
+    built = build_levelled_instrumental(
+        job, selection, float(level), [], storage, job_manager, allow_unity_fallback=False,
     )
+    # "generated": made by the pipeline, not supplied or edited by a person, so it is never
+    # mistaken for the user's own instrumental (has_custom_instrumental) and is dropped when
+    # the stems change.
+    job_manager.update_state_data(job_id, MIX_RECORD_KEY, {
+        "source": selection, "level": float(level), "ratio": built["ratio"], "generated": True,
+    })
     job_manager.update_state_data(job_id, "instrumental_selection", "custom")
     logger.info(f"Job {job_id}: built {selection} instrumental at backing level {float(level):.0%}")
     return True
+
+
+def is_generated_mix(state_data: Optional[dict]) -> bool:
+    """True when ``stems/custom_instrumental`` is a level mix the pipeline made (not the user's)."""
+    return bool(((state_data or {}).get(MIX_RECORD_KEY) or {}).get("generated"))
+
+
+def backing_source_of(state_data: Optional[dict]) -> Optional[str]:
+    """Which version of the backing vocals the chosen instrumental uses: the selection itself,
+    or for a custom instrumental mixed from a backing version, that version. None otherwise."""
+    state = state_data or {}
+    selection = state.get("instrumental_selection")
+    if selection in BACKING_VOCALS_KEY_BY_SELECTION:
+        return selection
+    if selection == "custom":
+        source = (state.get(MIX_RECORD_KEY) or {}).get("source")
+        return source if source in BACKING_VOCALS_KEY_BY_SELECTION else None
+    return None
+
+
+def forget_mix_for_new_stems(job, job_manager) -> None:
+    """The stems were (re)separated: cached ratios no longer apply, and a generated level mix
+    was made from the old stems, so drop both. A selection that pointed at the generated mix
+    goes back to its backing version (the level is kept), so the next render mixes the new
+    stems. A person's own custom instrumental stays."""
+    state = job.state_data or {}
+    stale = [RATIOS_KEY] if state.get(RATIOS_KEY) else []
+    if is_generated_mix(state):
+        from google.cloud.firestore_v1 import DELETE_FIELD
+
+        job_manager.update_job(job.job_id, {"file_urls.stems.custom_instrumental": DELETE_FIELD})
+        stale.append(MIX_RECORD_KEY)
+        if state.get("instrumental_selection") == "custom":
+            job_manager.update_state_data(job.job_id, "instrumental_selection", state[MIX_RECORD_KEY]["source"])
+    if stale:
+        job_manager.delete_state_data_keys(job.job_id, stale)
