@@ -86,18 +86,19 @@ Set `CREDIT_EVAL_ENABLED=false` in Cloud Run environment variables. This immedia
 ## What Gemini sees (privacy)
 
 The prompt holds **no personal data** (App Store guideline 5.1.2(i): personal data may only go to a third-party AI with
-explicit permission). Emails, IP addresses, device fingerprints, user agents, city, network owner and feedback text never
+explicit permission). Emails, IP addresses, device fingerprints, user agents, city, internet provider and feedback text never
 leave gen. `_build_user_prompt` works out what they would show and sends only that:
 
 - other accounts as "Account 1", "Account 2", with job count, spend and same / different device
 - how far apart the accounts were made ("42 seconds before this user")
-- how the addresses relate ("same address written differently", "same name, mistyped domain", "similar name", "unrelated")
-- whether an account is one of our own staff or test accounts
-- country and internet provider, account age, and feedback rating with word counts
+- how the addresses relate ("same address written differently", "same name, mistyped domain, never signed in", "similar name", "unrelated")
+- whether an account is one of our own
+- country, account age, and feedback rating with word counts
 
-Admin emails and the audit trail still have the raw signals. `test_nothing_identifying_reaches_the_ai` guards this: a new
+Admin emails still have the raw signals. The audit trail keeps the user's IP and fingerprint, which find the matched
+accounts again. `test_nothing_identifying_reaches_the_ai` guards this: a new
 signal must be added in derived form. When it shipped (2026-12-25), a replay of 42 real AI decisions kept all 12 grants and
-25 of 30 denials; the other 5 became grants (paying customer, typo corrections, a different device).
+28 of 30 denials; the other 2 became grants (a paying customer and a typo correction).
 
 ## Audit Trail
 

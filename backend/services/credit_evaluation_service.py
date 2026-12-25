@@ -15,7 +15,7 @@ from difflib import SequenceMatcher
 from typing import Optional
 
 from backend.config import get_settings
-from backend.utils.test_data import is_internal_or_test_email
+from backend.utils.test_data import is_internal_email, is_internal_or_test_email
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +46,8 @@ Your job: Given the signals below, decide whether to GRANT or DENY free credits 
 - There's a clear pattern of account creation from the same device/network to farm free credits
 
 **GRANT if:**
-- It is one of our own staff or test accounts
-- The other account has the same name with a mistyped domain, was made just before this one, and has no jobs: that is a real person correcting a typo at sign-up, even though the device matches
+- It is one of our own staff accounts
+- The other account has the same name with a mistyped domain, never signed in, and has no jobs: that is a real person correcting a typo at sign-up, even though the device matches
 - This appears to be a genuine new user with no suspicious correlations
 - The IP match is explainable (e.g., different fingerprints suggest different actual users on a shared network like a school or office)
 - There's insufficient evidence to confidently flag abuse
@@ -62,16 +62,20 @@ Respond with ONLY a JSON object, no other text:
 
 
 def _canonical_email(email: Optional[str]) -> str:
-    """The address without the parts people vary to sign up twice (case, dots, +tag)."""
+    """The address without what people vary to sign up twice (case, +tag, and Gmail's meaningless dots)."""
     local, _, domain = (email or "").strip().lower().rpartition("@")
-    local = local.split("+", 1)[0].replace(".", "")
-    if domain == "googlemail.com":
-        domain = "gmail.com"
+    local = local.split("+", 1)[0]
+    if domain in ("gmail.com", "googlemail.com"):
+        local, domain = local.replace(".", ""), "gmail.com"
     return f"{local}@{domain}" if local else ""
 
 
-def _email_relation(email: Optional[str], other: Optional[str]) -> str:
-    """How another account's address relates to this user's, in words that reveal neither."""
+def _email_relation(email: Optional[str], other: Optional[str], other_signed_in: bool) -> str:
+    """How another account's address relates to this user's, in words that reveal neither.
+
+    "Mistyped domain" needs an account that never signed in: a mistyped address can't receive
+    its sign-in code, whereas x@mail.com and x@gmail.com may both be working inboxes.
+    """
     if _canonical_email(email) and _canonical_email(email) == _canonical_email(other):
         return "same address written differently"
     local, _, domain = _canonical_email(email).rpartition("@")
@@ -79,10 +83,13 @@ def _email_relation(email: Optional[str], other: Optional[str]) -> str:
     if not local or not other_local:
         return "unrelated"
     if local == other_local:
-        typo = SequenceMatcher(None, domain, other_domain).ratio() >= 0.85
-        return "same name, mistyped domain" if typo else "same name at another provider"
-    shorter = min(len(local), len(other_local))
-    if shorter >= 5 and SequenceMatcher(None, local, other_local).ratio() >= 0.7:
+        looks_mistyped = SequenceMatcher(None, domain, other_domain).ratio() >= 0.8
+        if looks_mistyped and not other_signed_in:
+            return "same name, mistyped domain, never signed in"
+        return "same name at another provider"
+    # Variants of one name (wren.finch / wrenfinch2), not merely alike: family share surnames.
+    a, b = sorted((local.replace(".", ""), other_local.replace(".", "")), key=len)
+    if len(a) >= 5 and b.startswith(a):
         return "similar name"
     return "unrelated"
 
@@ -142,10 +149,11 @@ def _build_user_prompt(
     """Build the user prompt from the abuse signals, without personal data.
 
     The prompt goes to a third-party AI (App Store guideline 5.1.2(i)), so emails, IP
-    addresses, device fingerprints, user agents, city, network owner and feedback text stay
+    addresses, device fingerprints, user agents, city, internet provider and feedback text stay
     here. Whatever they would tell the model is worked out in this function and sent as
     counts, ages and "same / different" facts; other accounts are "Account 1", "Account 2".
-    Admins still see the raw signals (``CreditEvaluation.signals`` and the audit log).
+    Admins still get the raw signals (``CreditEvaluation.signals``), and the audit log keeps the
+    user's own IP and fingerprint, which find the matched accounts again.
     """
     now = now or datetime.now(timezone.utc)
     device = user_data.get("device_fingerprint")
@@ -156,7 +164,7 @@ def _build_user_prompt(
         parts = [label]
         if same_device:
             parts.append(f"Device: {same_device}")
-        parts.append(f"Email: {_email_relation(email, match.get('email'))}")
+        parts.append(f"Email: {_email_relation(email, match.get('email'), bool(match.get('signed_in')))}")
         if is_internal_or_test_email(match.get("email") or ""):
             parts.append("Our own test account")
         parts += [
@@ -175,7 +183,7 @@ def _build_user_prompt(
     lines = [
         "## Credit Grant Request",
         f"- **Grant type:** {grant_type} credits",
-        f"- **Our own staff or test account:** {'yes' if is_internal_or_test_email(email) else 'no'}",
+        f"- **Our own staff account:** {'yes' if is_internal_email(email) else 'no'}",
         f"- **Account age:** {_age(user_data.get('created_at'), now)}",
         f"- **Jobs created:** {user_data.get('total_jobs_created', 0)}",
         f"- **Jobs completed:** {user_data.get('total_jobs_completed', 0)}",
@@ -188,7 +196,6 @@ def _build_user_prompt(
         lines.extend([
             "## Network",
             f"- **Country:** {ip_geo.get('country', 'unknown')}",
-            f"- **Internet provider:** {ip_geo.get('isp', 'unknown')}",
             "",
         ])
 
@@ -306,6 +313,7 @@ class CreditEvaluationService:
                     "total_jobs_created": u.total_jobs_created,
                     "total_spent": u.total_spent,
                     "created_at": str(u.created_at),
+                    "signed_in": bool(u.last_login_at),
                 }
                 for u in fp_users if u.email != email
             ]
@@ -321,6 +329,7 @@ class CreditEvaluationService:
                     "total_jobs_created": u.total_jobs_created,
                     "total_spent": u.total_spent,
                     "created_at": str(u.created_at),
+                    "signed_in": bool(u.last_login_at),
                 }
                 for u in ip_users if u.email != email
             ]

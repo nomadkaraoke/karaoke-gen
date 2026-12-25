@@ -46,7 +46,7 @@ class TestBuildUserPrompt:
             ip_matches=[
                 {"email": "juno.vale@example.org", "device_fingerprint": "fp-secret-123",
                  "total_jobs_created": 5, "total_spent": 0, "created_at": "2026-12-22 12:00:00+00:00"},
-                {"email": "WrenFinch+free@example.com", "device_fingerprint": "fp-other-456",
+                {"email": "Wren.Finch+free@example.com", "device_fingerprint": "fp-other-456",
                  "total_jobs_created": 1, "total_spent": 999, "created_at": "2026-12-20 12:00:00+00:00"},
                 {"email": "quill@example.net", "device_fingerprint": None,
                  "total_jobs_created": 0, "total_spent": 0, "created_at": None},
@@ -63,7 +63,7 @@ class TestBuildUserPrompt:
 
     @pytest.mark.parametrize("private", [
         "wren", "finch", "juno", "vale", "quill", "example", "@",
-        "fp-secret", "fp-other", "203.0.113", "Portland", "11:00",
+        "fp-secret", "fp-other", "203.0.113", "Portland", "Comcast", "11:00",
     ])
     def test_nothing_identifying_reaches_the_ai(self, private):
         assert private.lower() not in self._prompt().lower()
@@ -90,7 +90,7 @@ class TestBuildUserPrompt:
         assert "**New accounts from same IP:** 3" in prompt
         assert "**New accounts from same fingerprint:** 2" in prompt
         assert "**Account age:** 1 hour" in prompt
-        assert "United States" in prompt and "Comcast" in prompt
+        assert "United States" in prompt
 
     def test_the_same_account_has_one_label_in_both_lists(self):
         prompt = self._prompt()
@@ -101,27 +101,47 @@ class TestBuildUserPrompt:
         assert "Account 3 | Device: unknown" in by_ip
 
     def test_flags_a_variant_of_the_same_address(self):
-        """wren.finch@ and WrenFinch+free@ are one person: worked out here, only the answer is sent."""
+        """wren.finch@ and Wren.Finch+free@ are one person: worked out here, only the answer is sent."""
         line = next(x for x in self._prompt().splitlines() if x.startswith("- Account 2 |"))
         assert "Email: same address written differently" in line
         other = next(x for x in self._prompt().splitlines() if x.startswith("- Account 3 |"))
         assert "Email: unrelated" in other
 
-    def _line_for(self, match_email, created_at="2026-12-25 10:59:18+00:00", **over):
+    def _line_for(self, match_email, created_at="2026-12-25 10:59:18+00:00", signed_in=False, **over):
         prompt = self._prompt(
             fingerprint_matches=[{"email": match_email, "total_jobs_created": 0, "total_spent": 0,
-                                  "created_at": created_at}], ip_matches=[], **over)
+                                  "created_at": created_at, "signed_in": signed_in}], ip_matches=[], **over)
         return next(x for x in prompt.splitlines() if x.startswith("- Account 1 |"))
 
     @pytest.mark.parametrize("other,relation", [
-        ("wren.finch@example.con", "same name, mistyped domain"),
-        ("wren.finch@exmple.com", "same name, mistyped domain"),
+        ("wren.finch@example.con", "same name, mistyped domain, never signed in"),
+        ("wren.finch@exmple.com", "same name, mistyped domain, never signed in"),
         ("wren.finch@another-host.org", "same name at another provider"),
         ("wren.finch2108@example.com", "similar name"),
         ("totally.unrelated@example.com", "unrelated"),
+        ("robin.finch@example.com", "unrelated"),  # family: same surname, another first name
+        ("wrenfinch@example.com", "similar name"),  # dots only mean nothing at Gmail
     ])
     def test_says_how_the_other_address_relates(self, other, relation):
         assert f"Email: {relation}" in self._line_for(other)
+
+    @pytest.mark.parametrize("other,relation", [
+        # A mistyped address can't receive its sign-in code, so an account that signed in is no typo.
+        ("wren@mail.com", "same name at another provider"),
+        ("wren@ymail.com", "same name at another provider"),
+    ])
+    def test_an_account_that_signed_in_is_never_a_typo(self, other, relation):
+        line = self._line_for(other, email="wren@gmail.com", signed_in=True)
+        assert f"Email: {relation}" in line and "mistyped" not in line
+
+    def test_short_domain_typos_count(self):
+        assert "mistyped domain" in self._line_for("wren@me.con", email="wren@me.com")
+
+    def test_gmail_dots_are_the_same_inbox(self):
+        assert "same address written differently" in self._line_for("w.ren+x@googlemail.com", email="wren@gmail.com")
+
+    def test_an_outside_testmail_address_is_not_our_staff(self):
+        assert "Our own staff account:** no" in self._prompt(email="someone.tag@inbox.testmail.app")
 
     def test_short_names_are_not_called_similar(self):
         assert "Email: unrelated" in self._line_for("al@example.com", email="alma@example.com")
@@ -137,11 +157,11 @@ class TestBuildUserPrompt:
         assert f"Created: {gap}" in self._line_for("quill@example.net", created_at=created)
 
     def test_our_own_accounts_are_marked(self):
-        assert "Our own staff or test account:** yes" in self._prompt(email="check@nomadkaraoke.com")
-        assert "Our own staff or test account:** no" in self._prompt()
+        assert "Our own staff account:** yes" in self._prompt(email="check@nomadkaraoke.com")
+        assert "Our own staff account:** no" in self._prompt()
         assert "Our own test account" in self._line_for("x1.abc@inbox.testmail.app")
         # A lookalike domain is not ours.
-        assert "Our own staff or test account:** no" in self._prompt(email="a@notnomadkaraoke.com")
+        assert "Our own staff account:** no" in self._prompt(email="a@notnomadkaraoke.com")
 
     def test_unknown_device_never_counts_as_the_same_device(self):
         prompt = self._prompt(user_data={"device_fingerprint": None}, fingerprint_matches=[])
