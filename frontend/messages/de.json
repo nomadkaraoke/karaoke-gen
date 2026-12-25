@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} wurde hochgeladen. Es ist jetzt als dein Instrumental ausgewählt.",
     "twoVersions": "Es gibt zwei Versionen des Hintergrundgesangs. In der reduzierten Version wurden in einem zweiten Trennungsdurchgang einige Gesangsteile entfernt. Das kann übrig gebliebenen Hauptgesang beseitigen, aber auch Harmonien entfernen, die du behalten möchtest. Vergleiche sie mit den Audio-Buttons; die Wellenform wechselt entsprechend mit.",
     "waveformShowsBacking": "Wellenform: Hintergrundgesang",
-    "waveformShowsReduced": "Wellenform: reduzierter Hintergrundgesang"
+    "waveformShowsReduced": "Wellenform: reduzierter Hintergrundgesang",
+    "backingLevel": {
+      "help": "Ziehe am Regler, um den Unterschied zu hören. 100 % ist so laut wie im Originalsong.",
+      "label": "Lautstärke des Hintergrundgesangs"
+    }
   },
   "referrals": {
     "title": "Empfehlungen",

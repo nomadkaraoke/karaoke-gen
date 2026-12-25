@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Đã tải lên {filename}. Tệp này hiện đã được chọn làm nhạc beat của bạn.",
     "twoVersions": "Có hai phiên bản giọng bè. Ở phiên bản giảm bớt, lượt tách âm thứ hai đã loại bớt giọng hát. Thao tác này có thể giúp loại bỏ giọng hát chính còn sót lại, nhưng cũng có thể làm mất đi phần hòa âm mà bạn muốn giữ. Hãy so sánh bằng các nút âm thanh; dạng sóng âm sẽ chuyển đổi tương ứng.",
     "waveformShowsBacking": "Dạng sóng âm: giọng bè",
-    "waveformShowsReduced": "Dạng sóng âm: giọng bè giảm bớt"
+    "waveformShowsReduced": "Dạng sóng âm: giọng bè giảm bớt",
+    "backingLevel": {
+      "help": "Kéo để nghe sự khác biệt. 100% là âm lượng to như trong bài hát gốc.",
+      "label": "Âm lượng giọng bè"
+    }
   },
   "referrals": {
     "title": "Giới thiệu",

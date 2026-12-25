@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Soubor {filename} byl nahrán a je vybrán jako tvoje instrumentální stopa.",
     "twoVersions": "K dispozici jsou dvě verze doprovodných vokálů. V redukované verzi odstranil druhý průchod separace část vokálů. To může odstranit zbytky hlavního hlasu, ale může to také odebrat harmonie, které si chceš nechat. Porovnej si je pomocí tlačítek zvuku; křivka se přepíná spolu s nimi.",
     "waveformShowsBacking": "Křivka: doprovodné vokály",
-    "waveformShowsReduced": "Křivka: redukované doprovodné vokály"
+    "waveformShowsReduced": "Křivka: redukované doprovodné vokály",
+    "backingLevel": {
+      "help": "Posunutím uslyšíš rozdíl. 100 % odpovídá hlasitosti v originální skladbě.",
+      "label": "Hlasitost doprovodných vokálů"
+    }
   },
   "referrals": {
     "title": "Doporučení",

@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} ladattu. Se on nyt valittu taustaraidaksi.",
     "twoVersions": "Taustalauluista on kaksi versiota. Vähennetyssä versiossa toinen erottelukierros poisti osan laulusta. Tämä voi poistaa jäljelle jääneen päälaulun rippeet, mutta se voi myös viedä mukanaan stemmoja, jotka haluaisit säilyttää. Vertaile niitä äänipainikkeilla – aaltomuoto vaihtuu niiden mukana.",
     "waveformShowsBacking": "Aaltomuoto: taustalaulu",
-    "waveformShowsReduced": "Aaltomuoto: vähennetty taustalaulu"
+    "waveformShowsReduced": "Aaltomuoto: vähennetty taustalaulu",
+    "backingLevel": {
+      "help": "Vedä liukusäädintä kuullaksesi eron. 100 % vastaa alkuperäisen kappaleen voimakkuutta.",
+      "label": "Taustalaulun äänenvoimakkuus"
+    }
   },
   "referrals": {
     "title": "Suosittelut",

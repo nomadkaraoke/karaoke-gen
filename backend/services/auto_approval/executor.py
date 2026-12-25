@@ -298,6 +298,8 @@ async def maybe_auto_complete_review(job_id: str, trigger: str) -> Dict[str, Any
         # (or the user's backing_preference) picks the separated stem.
         selection = decision["selection"] or ("with_backing" if keep_backing else "clean")
         job_manager.update_state_data(job_id, "instrumental_selection", selection)
+        from backend.services.backing_mix_service import save_selection_level
+        save_selection_level(job_manager, job_id, selection, None)  # nobody chose: the default level
 
         # Clear worker progress keys so downstream workers run fresh (mirrors
         # complete_review — idempotency keys would otherwise skip re-runs).

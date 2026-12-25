@@ -1668,7 +1668,11 @@
     "uploadDurationMismatch": "This file is {uploaded} long but the song is {expected}. Your instrumental needs to be the same length (within half a second) so the lyrics stay in sync.",
     "waveformShowsBacking": "Waveform: backing vocals",
     "waveformShowsReduced": "Waveform: reduced backing vocals",
-    "twoVersions": "There are two versions of the backing vocals. In the reduced version, a second separation pass took some vocals out. That can remove a leftover lead voice, but it can also remove harmonies you want to keep. Compare them with the audio buttons; the waveform switches with them."
+    "twoVersions": "There are two versions of the backing vocals. In the reduced version, a second separation pass took some vocals out. That can remove a leftover lead voice, but it can also remove harmonies you want to keep. Compare them with the audio buttons; the waveform switches with them.",
+    "backingLevel": {
+      "label": "Backing vocals volume",
+      "help": "Drag to hear the difference. 100% is as loud as in the original song."
+    }
   },
   "referrals": {
     "title": "Referrals",

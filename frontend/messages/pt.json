@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Upload de {filename} concluído. Agora ele está selecionado como seu instrumental.",
     "twoVersions": "Existem duas versões dos vocais de apoio. Na versão reduzida, uma segunda etapa de separação removeu alguns vocais. Isso pode eliminar resquícios da voz principal, mas também pode remover harmonias que você queira manter. Compare-as usando os botões de áudio; a forma de onda muda junto com eles.",
     "waveformShowsBacking": "Forma de onda: vocais de apoio",
-    "waveformShowsReduced": "Forma de onda: vocais de apoio reduzidos"
+    "waveformShowsReduced": "Forma de onda: vocais de apoio reduzidos",
+    "backingLevel": {
+      "help": "Arraste para ouvir a diferença. 100% é tão alto quanto na música original.",
+      "label": "Volume dos vocais de apoio"
+    }
   },
   "referrals": {
     "title": "Indicações",

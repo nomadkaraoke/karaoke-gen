@@ -13,6 +13,7 @@ from typing import List, Optional
 
 from pydub import AudioSegment
 
+from .backing_mix import mix_backing
 from .models import CustomInstrumentalResult, MuteRegion
 
 
@@ -61,6 +62,7 @@ class AudioEditor:
         backing_vocals_path: str,
         mute_regions: List[MuteRegion],
         output_path: str,
+        backing_gain: float = 1.0,
     ) -> CustomInstrumentalResult:
         """
         Create a custom instrumental by muting regions of backing vocals.
@@ -76,6 +78,8 @@ class AudioEditor:
             backing_vocals_path: Path to the backing vocals audio file
             mute_regions: List of regions to mute in the backing vocals
             output_path: Path where the output file should be saved
+            backing_gain: Linear gain on the backing vocals before mixing
+                (``level * ratio``, see ``backing_mix``)
         
         Returns:
             CustomInstrumentalResult containing the output path and statistics
@@ -128,9 +132,8 @@ class AudioEditor:
             backing_vocals, normalized_regions
         )
         
-        # Combine: clean instrumental + edited backing vocals
-        # The backing vocals are mixed on top of the clean instrumental
-        combined = clean_instrumental.overlay(edited_backing)
+        # Combine: clean instrumental + edited backing vocals at the chosen gain
+        combined = mix_backing(clean_instrumental, edited_backing, backing_gain)
         
         # Ensure output directory exists
         output_dir = Path(output_path).parent

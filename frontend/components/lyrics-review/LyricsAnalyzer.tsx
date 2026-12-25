@@ -27,7 +27,7 @@ import {
   AddLyricsResult,
 } from '@/lib/lyrics-review/types'
 import type { EditLog, EditLogEntry, EditFeedbackReason } from '@/lib/lyrics-review/types'
-import type { BackingSource, InstrumentalSelectionType, LyricsReviewApiClient } from '@/lib/api'
+import type { BackingMixInfo, BackingSource, InstrumentalSelectionType, LyricsReviewApiClient } from '@/lib/api'
 import type { InstrumentalChoice } from './PreviewVideoSection'
 import { lyricsReviewApi, getAccessToken } from '@/lib/api'
 import { useEncodingWorkerKeepAlive } from '@/lib/lyrics-review/hooks/useEncodingWorkerKeepAlive'
@@ -118,6 +118,8 @@ interface ApiClient {
   getWaveformData?: (numPoints?: number, source?: BackingSource) => Promise<{ amplitudes: number[]; duration_seconds?: number; duration?: number }>
   // Optional: separation-status poll for stems that land after page load (cloud mode).
   getInstrumentalState?: LyricsReviewApiClient['getInstrumentalState']
+  // Optional: live backing-level preview info (cloud mode).
+  getBackingMix?: LyricsReviewApiClient['getBackingMix']
   setSyncReference?: LyricsReviewApiClient['setSyncReference']
   completeReview: () => Promise<{ status: string; job_status: string; message: string }>
   // Review session methods (optional - available in cloud mode)
@@ -374,6 +376,32 @@ export default function LyricsAnalyzer({
         ? 'with_backing'
         : rawRecommended
   const currentInstrumental: InstrumentalChoice = instrumentalChoice ?? recommendedInstrumental
+
+  // Backing vocals level for a backing selection. Loaded in the background once the
+  // review audio is ready (the first load fits the natural level server-side, which
+  // takes a few seconds), so the finish modal's level control is there when it opens.
+  const [backingMix, setBackingMix] = useState<BackingMixInfo | null>(null)
+  const [backingLevel, setBackingLevel] = useState<number | null>(null)
+  const getBackingMix = apiClient?.getBackingMix
+  useEffect(() => {
+    if (!offerInlineInstrumentalChoice || !reviewAudioReady || backingMix || !getBackingMix) return
+    let cancelled = false
+    getBackingMix()
+      .then((info) => {
+        if (cancelled) return
+        setBackingMix(info)
+        setBackingLevel((level) => level ?? info.saved_level ?? info.default_level)
+      })
+      .catch(() => {}) // no control: the server applies its default level
+    return () => {
+      cancelled = true
+    }
+  }, [offerInlineInstrumentalChoice, reviewAudioReady, backingMix, getBackingMix])
+  // The level to submit: only when the reviewer could see the control for this selection.
+  const submittedBackingLevel =
+    currentInstrumental !== 'clean' && backingMix?.sources[currentInstrumental as BackingSource]
+      ? backingLevel
+      : null
 
   // Close the run modal once suggestions arrive (panel takes over)
   useEffect(() => {
@@ -1235,7 +1263,10 @@ export default function LyricsAnalyzer({
         )
         try {
           const correctionData = await lyricsReviewApi.getCorrectionData(jobId)
-          await lyricsReviewApi.completeReview(jobId, correctionData, selection, isDuet)
+          await lyricsReviewApi.completeReview(
+            jobId, correctionData, selection, isDuet,
+            offerInlineInstrumentalChoice ? submittedBackingLevel : null,
+          )
           setShowSuccess(true)
           setCountdown(3)
         } catch (err) {
@@ -1271,7 +1302,7 @@ export default function LyricsAnalyzer({
       toast.error('Failed to submit corrections. Please try again.')
       setIsSubmitting(false) // Reset on error so user can retry
     }
-  }, [apiClient, data, timingOffsetMs, editLog, isLocalMode, jobId, hasExistingInstrumental, isDuet, autoInstrumentalConfident, offerInlineInstrumentalChoice, currentInstrumental, reviewInstrumentalAnyway, t])
+  }, [apiClient, data, timingOffsetMs, editLog, isLocalMode, jobId, hasExistingInstrumental, isDuet, autoInstrumentalConfident, offerInlineInstrumentalChoice, currentInstrumental, submittedBackingLevel, reviewInstrumentalAnyway, t])
 
   // Play segment handler
   const handlePlaySegment = useCallback(
@@ -1977,6 +2008,9 @@ export default function LyricsAnalyzer({
           onSelectInstrumental={setInstrumentalChoice}
           reviewInstrumentalAnyway={reviewInstrumentalAnyway}
           onToggleReviewInstrumental={setReviewInstrumentalAnyway}
+          backingMix={backingMix}
+          backingLevel={backingLevel ?? backingMix?.default_level ?? 1}
+          onBackingLevelChange={setBackingLevel}
         />
 
         <AddLyricsModal

@@ -16,7 +16,10 @@ import {
   type MuteRegion,
   type InstrumentalSelectionType,
   type BackingSource,
+  type BackingMixInfo,
 } from "@/lib/api"
+import { useBackingMixPreview } from "@/hooks/useBackingMixPreview"
+import { BackingLevelControl } from "./BackingLevelControl"
 import { hasMultipleSingers } from "@/lib/lyrics-review/duet"
 import { StemComparison, type AudioType } from "./StemComparison"
 import { WaveformViewer } from "./WaveformViewer"
@@ -61,6 +64,8 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
   const t = useTranslations('instrumentalReview')
   const tUpload = useTranslations('upload')
   const audioRef = useRef<HTMLAudioElement>(null)
+  // Backing-only stem, slaved to audioRef, for the live backing-level preview.
+  const backingAudioRef = useRef<HTMLAudioElement>(null)
 
   // Data state
   const [analysisData, setAnalysisData] = useState<InstrumentalAnalysis | null>(null)
@@ -142,6 +147,41 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       cancelled = true
     }
   }, [hasReducedBacking, job.job_id])
+
+  // Backing vocals level (1 = natural). Cloud only: the server fits the natural level.
+  const [backingMix, setBackingMix] = useState<BackingMixInfo | null>(null)
+  const [backingLevel, setBackingLevel] = useState(0.7)
+  useEffect(() => {
+    if (isLocalMode || isLoading || !hasWithBacking) return
+    let cancelled = false
+    lyricsReviewApi
+      .getBackingMix(job.job_id)
+      .then((info) => {
+        if (cancelled) return
+        setBackingMix(info)
+        setBackingLevel(info.saved_level ?? info.default_level)
+      })
+      .catch(() => {}) // no level control: the server applies its default
+    return () => {
+      cancelled = true
+    }
+  }, [isLocalMode, isLoading, hasWithBacking, job.job_id])
+  // While a backing mix is playing and its level can be previewed, the player plays the
+  // clean stem and the backing-only stem side by side.
+  const levelPreview =
+    activeAudio === "with_backing" || activeAudio === "reduced_backing"
+      ? backingMix?.sources[activeAudio]
+      : undefined
+  const cleanUrl = analysisData?.audio_urls.clean
+  const levelPreviewActive = !!levelPreview && !!cleanUrl
+  useBackingMixPreview(
+    audioRef,
+    backingAudioRef,
+    levelPreviewActive,
+    backingLevel,
+    levelPreview?.ratio ?? 1,
+    levelPreview?.backing_audio_url,
+  )
 
   const highlightedTimeRange = useMemo(() => {
     if (!hoveredItem) return null
@@ -329,6 +369,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     // For local mode, use the API stream endpoint
     if (!isLocalMode && analysisData?.audio_urls) {
       const urls = analysisData.audio_urls
+      if (levelPreviewActive) return urls.clean || ""
       switch (activeAudio) {
         case "clean": return urls.clean || ""
         case "with_backing": return urls.with_backing || ""
@@ -342,7 +383,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     // Local mode: use API stream endpoint
     const stemType = STEM_TYPE_MAP[activeAudio]
     return api.getAudioStreamUrl(job.job_id, stemType)
-  }, [job.job_id, activeAudio, isLocalMode, analysisData, customAudioUrl, uploadedAudioUrl])
+  }, [job.job_id, activeAudio, isLocalMode, analysisData, customAudioUrl, uploadedAudioUrl, levelPreviewActive])
 
   // Handle audio type change
   const handleAudioChange = useCallback(
@@ -369,7 +410,9 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       } else if (!isLocalMode && analysisData?.audio_urls) {
         // Cloud mode: use signed URLs from analysis data
         const urls = analysisData.audio_urls
-        switch (type) {
+        const previewable =
+          (type === "with_backing" || type === "reduced_backing") && !!backingMix?.sources[type] && !!urls.clean
+        switch (previewable ? "clean" : type) {
           case "clean": audioUrl = urls.clean || ""; break
           case "with_backing": audioUrl = urls.with_backing || ""; break
           case "reduced_backing": audioUrl = urls.reduced_backing || ""; break
@@ -404,7 +447,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       audio.addEventListener("loadeddata", handleLoaded, { once: true })
       audio.addEventListener("error", handleError, { once: true })
     },
-    [job.job_id, isLocalMode, analysisData, customAudioUrl, uploadedAudioUrl]
+    [job.job_id, isLocalMode, analysisData, customAudioUrl, uploadedAudioUrl, backingMix]
   )
 
   // Seek to time
@@ -468,7 +511,8 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       const result = await api.createCustomInstrumental(
         job.job_id,
         muteRegions,
-        showsReduced ? "reduced_backing" : "with_backing"
+        showsReduced ? "reduced_backing" : "with_backing",
+        backingMix ? backingLevel : null
       )
       const audioUrl = result.audio_url || api.getAudioStreamUrl(job.job_id, "custom_instrumental")
       setCustomAudioUrl(audioUrl)
@@ -506,7 +550,31 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
     } finally {
       setIsCreatingCustom(false)
     }
-  }, [job.job_id, muteRegions, isPlaying, currentTime, showsReduced, backingSource])
+  }, [job.job_id, muteRegions, isPlaying, currentTime, showsReduced, backingSource, backingMix, backingLevel])
+
+  // The level control applies to the backing version being chosen (or that the custom
+  // mix is built from). A custom mix has its level baked in, so changing the level
+  // invalidates it, like editing a region does.
+  const levelSource: BackingSource | null =
+    selectedOption === "with_backing" || selectedOption === "reduced_backing"
+      ? selectedOption
+      : selectedOption === "custom"
+        ? customSource
+        : null
+  const showLevelControl = !isReadOnly && !!levelSource && !!backingMix?.sources[levelSource]
+  const handleBackingLevelChange = useCallback(
+    (level: number) => {
+      setBackingLevel(level)
+      if (!levelSource) return
+      if (hasCustom) {
+        setHasCustom(false)
+        setSelectedOption((prev) => (prev === "custom" ? levelSource : prev))
+      }
+      // Dragging is listening: play the mix whose level is changing.
+      if (activeAudio !== levelSource) handleAudioChange(levelSource)
+    },
+    [levelSource, hasCustom, activeAudio, handleAudioChange]
+  )
 
   // Upload custom instrumental (direct to GCS via signed URL, with progress modal)
   const handleUpload = useCallback(
@@ -582,7 +650,11 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       // mode) fall back to the segment data: any singer≠1 means a duet.
       const isDuet =
         (correctionData as any).is_duet ?? hasMultipleSingers(correctionData.corrected_segments ?? [])
-      await lyricsReviewApi.completeReview(job.job_id, correctionData, apiSelection, isDuet)
+      const level =
+        (apiSelection === "with_backing" || apiSelection === "reduced_backing") && backingMix?.sources[apiSelection]
+          ? backingLevel
+          : null
+      await lyricsReviewApi.completeReview(job.job_id, correctionData, apiSelection, isDuet, level)
 
       // Show success screen in both modes
       setShowSuccess(true)
@@ -591,7 +663,7 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
       toast.error(err instanceof Error ? err.message : "Failed to complete review")
       setIsSubmitting(false)
     }
-  }, [job.job_id, selectedOption, isLocalMode])
+  }, [job.job_id, selectedOption, isLocalMode, backingMix, backingLevel])
 
   // Countdown effect for success screen
   useEffect(() => {
@@ -840,6 +912,9 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
 
       {/* Hidden audio element */}
       <audio ref={audioRef} src={getAudioUrl()} className="hidden" />
+      {levelPreviewActive && levelPreview && (
+        <audio ref={backingAudioRef} src={levelPreview.backing_audio_url} preload="auto" className="hidden" />
+      )}
 
       {/* Bottom section */}
       <div className="flex flex-col lg:flex-row gap-2 md:gap-3 flex-shrink-0">
@@ -906,6 +981,14 @@ export function InstrumentalSelector({ job, isLocalMode = false, isReadOnly = fa
             muteRegionsCount={customRegionCount}
             backingVocalAnalysis={analysisData?.analysis}
           />
+          {showLevelControl && backingMix && (
+            <BackingLevelControl
+              level={backingLevel}
+              maxLevel={backingMix.max_level}
+              onChange={handleBackingLevelChange}
+              disabled={isCreatingCustom}
+            />
+          )}
           {isReadOnly ? (
             <div className="mt-auto w-full rounded-md border border-border bg-muted/40 px-3 py-2 text-center text-sm">
               Replay — chosen instrumental: <code className="font-semibold">{selectedOption}</code>

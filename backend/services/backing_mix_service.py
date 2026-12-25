@@ -1,0 +1,161 @@
+"""The backing-vocals level a reviewer chooses, and the instrumental mixed at that level.
+
+See docs/BACKING-VOCALS-LEVEL.md. In short:
+
+- ``state_data.backing_vocals_level``: gain on the backing vocals relative to the natural mix
+  (1.0 = the separated "with backing" stem). Saved with every with-backing / reduced-backing
+  selection; absent on jobs approved before levels existed (they render unchanged).
+- ``state_data.backing_mix_ratios[source]``: the backing stem's natural level relative to the
+  stored clean instrumental, fitted from the stems once and cached.
+- Before the final encode, ``materialize_backing_level`` mixes the instrumental at the chosen
+  level into ``stems/custom_instrumental.flac`` and switches the selection to ``custom``, which
+  the encoder, storage retention and re-renders already handle.
+"""
+import logging
+import os
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from typing import Dict, Optional
+
+from backend.utils.instrumental_stems import BACKING_VOCALS_KEY_BY_SELECTION, STEM_KEY_BY_SELECTION
+from karaoke_gen.instrumental_review.backing_mix import (
+    DEFAULT_BACKING_LEVEL,
+    MAX_BACKING_LEVEL,
+    clamp_backing_level,
+    decode_mono,
+    fit_backing_ratio,
+)
+
+logger = logging.getLogger(__name__)
+
+LEVEL_KEY = "backing_vocals_level"
+RATIOS_KEY = "backing_mix_ratios"
+MIX_RECORD_KEY = "backing_vocals_mix"
+CUSTOM_INSTRUMENTAL_PATH = "jobs/{job_id}/stems/custom_instrumental.flac"
+
+# Levels this close to 1.0 keep the separated stem as it is.
+_UNITY_TOLERANCE = 0.005
+
+
+def backing_level_for_selection(selection: Optional[str], requested: Optional[float]) -> Optional[float]:
+    """The level to save with ``selection``: the requested one (clamped) or the default for a
+    selection that includes backing vocals, None for any other selection."""
+    if selection not in BACKING_VOCALS_KEY_BY_SELECTION:
+        return None
+    if requested is None:
+        return DEFAULT_BACKING_LEVEL
+    return clamp_backing_level(float(requested))
+
+
+def save_selection_level(job_manager, job_id: str, selection: Optional[str], requested: Optional[float]) -> Optional[float]:
+    """Store ``backing_vocals_level`` alongside a saved instrumental selection (None clears it)."""
+    level = backing_level_for_selection(selection, requested)
+    job_manager.update_state_data(job_id, LEVEL_KEY, level)
+    return level
+
+
+def get_backing_ratios(job, storage=None, job_manager=None) -> Dict[str, float]:
+    """Natural backing level for each backing source the job has, keyed by selection id.
+
+    Cached values come from ``state_data``; missing ones are fitted from the review transcodes
+    (small OGGs, usually already made) and cached when ``job_manager`` is given. Blocking.
+    """
+    cached = dict((job.state_data or {}).get(RATIOS_KEY) or {})
+    stems = (job.file_urls or {}).get("stems", {})
+    clean_path = stems.get(STEM_KEY_BY_SELECTION["clean"])
+    todo = [
+        source for source, backing_key in BACKING_VOCALS_KEY_BY_SELECTION.items()
+        if source not in cached and clean_path
+        and stems.get(STEM_KEY_BY_SELECTION[source]) and stems.get(backing_key)
+    ]
+    if not todo:
+        return cached
+
+    from backend.services.audio_transcoding_service import AudioTranscodingService
+    from backend.services.storage_service import StorageService
+
+    transcoding = AudioTranscodingService(storage_service=storage or StorageService())
+    paths = {clean_path}
+    for source in todo:
+        paths |= {stems[STEM_KEY_BY_SELECTION[source]], stems[BACKING_VOCALS_KEY_BY_SELECTION[source]]}
+
+    def _decode(path):
+        return path, decode_mono(transcoding.get_review_audio_bytes(path)[0])
+
+    with ThreadPoolExecutor(max_workers=len(paths)) as pool:
+        audio = dict(pool.map(_decode, paths))
+
+    for source in todo:
+        ratio = fit_backing_ratio(
+            audio[stems[STEM_KEY_BY_SELECTION[source]]],
+            audio[clean_path],
+            audio[stems[BACKING_VOCALS_KEY_BY_SELECTION[source]]],
+        )
+        if ratio is None:
+            logger.warning(f"Job {job.job_id}: could not fit the natural backing level for {source}")
+            continue
+        cached[source] = round(ratio, 5)
+        logger.info(f"Job {job.job_id}: natural backing level for {source} = {ratio:.4f}")
+        if job_manager is not None:
+            job_manager.update_state_data(job.job_id, f"{RATIOS_KEY}.{source}", cached[source])
+    return cached
+
+
+def build_levelled_instrumental(job, source: str, level: float, mute_regions, storage, job_manager) -> dict:
+    """Mix clean + backing (``source``'s stem, ``mute_regions`` silenced) at ``level`` into
+    ``stems/custom_instrumental.flac``. Returns ``{"gcs_path", "ratio", "result"}``. Blocking."""
+    from karaoke_gen.instrumental_review import AudioEditor
+
+    try:
+        ratio = get_backing_ratios(job, storage, job_manager).get(source)
+    except Exception as e:  # noqa: BLE001 - never block the reviewer's edit on the fit
+        logger.warning(f"Job {job.job_id}: fitting the natural backing level failed: {e}")
+        ratio = None
+    if not ratio:
+        # No fit (silent backing, or no mixed stem to fit against): mix 1:1, as before levels.
+        logger.warning(f"Job {job.job_id}: no natural backing level for {source}, mixing 1:1")
+        ratio = 1.0
+    stems = job.file_urls.get("stems", {})
+    output_path = CUSTOM_INSTRUMENTAL_PATH.format(job_id=job.job_id)
+    with tempfile.TemporaryDirectory() as tmp:
+        clean = os.path.join(tmp, "clean.flac")
+        backing = os.path.join(tmp, "backing.flac")
+        out = os.path.join(tmp, "custom_instrumental.flac")
+        storage.download_file(stems[STEM_KEY_BY_SELECTION["clean"]], clean)
+        storage.download_file(stems[BACKING_VOCALS_KEY_BY_SELECTION[source]], backing)
+        result = AudioEditor(output_format="flac").create_custom_instrumental(
+            clean_instrumental_path=clean,
+            backing_vocals_path=backing,
+            mute_regions=mute_regions,
+            output_path=out,
+            backing_gain=level * ratio,
+        )
+        storage.upload_file(out, output_path)
+    job_manager.update_file_url(job.job_id, "stems", "custom_instrumental", output_path)
+    from backend.services.audio_transcoding_service import AudioTranscodingService
+    AudioTranscodingService(storage_service=storage).invalidate_cache(output_path)
+    return {"gcs_path": output_path, "ratio": ratio, "result": result}
+
+
+def materialize_backing_level(job_id: str, job_manager, storage) -> bool:
+    """Before the final encode: if the job's selection has a level other than 100%, build the
+    instrumental at that level and switch the selection to ``custom``. Returns True when it did.
+
+    Idempotent (after it runs the selection is ``custom``). Blocking.
+    """
+    job = job_manager.get_job(job_id)
+    state = (job.state_data or {}) if job else {}
+    selection = state.get("instrumental_selection")
+    level = state.get(LEVEL_KEY)
+    if selection not in BACKING_VOCALS_KEY_BY_SELECTION or level is None:
+        return False
+    if abs(float(level) - 1.0) < _UNITY_TOLERANCE:
+        return False
+
+    built = build_levelled_instrumental(job, selection, float(level), [], storage, job_manager)
+    job_manager.update_state_data(
+        job_id, MIX_RECORD_KEY, {"source": selection, "level": float(level), "ratio": built["ratio"]}
+    )
+    job_manager.update_state_data(job_id, "instrumental_selection", "custom")
+    logger.info(f"Job {job_id}: built {selection} instrumental at backing level {float(level):.0%}")
+    return True

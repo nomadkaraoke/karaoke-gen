@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} yüklendi. Artık enstrümantal parçan olarak seçildi.",
     "twoVersions": "Geri vokallerin iki versiyonu var. Azaltılmış versiyonda, ikinci bir ayrıştırma taraması bazı vokalleri çıkardı. Bu, geriye kalan ana vokali ortadan kaldırabilir ancak saklamak istediğin armonileri de silebilir. Bunları ses butonlarıyla karşılaştırabilirsin; dalga biçimi de bunlarla birlikte değişir.",
     "waveformShowsBacking": "Dalga biçimi: geri vokaller",
-    "waveformShowsReduced": "Dalga biçimi: azaltılmış geri vokaller"
+    "waveformShowsReduced": "Dalga biçimi: azaltılmış geri vokaller",
+    "backingLevel": {
+      "help": "Farkı duymak için sürükle. %100, orijinal şarkıdakiyle aynı ses seviyesindedir.",
+      "label": "Geri vokal ses seviyesi"
+    }
   },
   "referrals": {
     "title": "Referanslar",

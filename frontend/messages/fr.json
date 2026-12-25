@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} a bien été téléversé. Il est désormais sélectionné comme instrumental.",
     "twoVersions": "Il existe deux versions des chœurs. Dans la version réduite, une deuxième passe de séparation a retiré certaines voix. Cela permet d'éliminer des résidus de voix principale, mais peut aussi supprimer des harmonies que tu souhaites garder. Compare-les avec les boutons audio ; la forme d'onde s'adapte en conséquence.",
     "waveformShowsBacking": "Forme d'onde : chœurs",
-    "waveformShowsReduced": "Forme d'onde : chœurs réduits"
+    "waveformShowsReduced": "Forme d'onde : chœurs réduits",
+    "backingLevel": {
+      "help": "Fais glisser pour entendre la différence. 100 % correspond au volume du morceau d'origine.",
+      "label": "Volume des chœurs"
+    }
   },
   "referrals": {
     "title": "Parrainages",

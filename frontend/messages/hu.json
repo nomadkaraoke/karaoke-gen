@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} feltöltve. Mostantól ez van kiválasztva instrumentális sávként.",
     "twoVersions": "A háttérvokálnak két változata van. A csökkentett verzióban egy második szétválasztási lépés eltávolított némi énekhangot. Ez eltüntetheti a megmaradt vezető éneket, de olyan harmóniákat is törölhet, amelyeket meg szeretnél tartani. Hasonlítsd össze őket a hanggombokkal; a hullámforma ezekkel együtt vált.",
     "waveformShowsBacking": "Hullámforma: háttérvokál",
-    "waveformShowsReduced": "Hullámforma: csökkentett háttérvokál"
+    "waveformShowsReduced": "Hullámforma: csökkentett háttérvokál",
+    "backingLevel": {
+      "help": "Húzd el a csúszkát a különbség meghallgatásához. A 100% olyan hangos, mint az eredeti dalban.",
+      "label": "Háttérvokál hangereje"
+    }
   },
   "referrals": {
     "title": "Ajánlások",

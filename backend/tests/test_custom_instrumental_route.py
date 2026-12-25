@@ -3,7 +3,7 @@ Unit tests for the create-custom-instrumental and upload-instrumental endpoints,
 reference_lyrics stripping in submit_corrections, and the ffprobe duration helper.
 
 Tests the route logic in backend/api/routes/jobs.py by mocking
-the service layer (JobManager, AudioEditingService, StorageService).
+the service layer (JobManager, backing_mix_service, StorageService).
 """
 import asyncio
 import json
@@ -142,8 +142,10 @@ class TestCreateCustomInstrumentalEndpoint:
         mock_result = MagicMock()
         mock_result.total_muted_duration_seconds = 5.0
 
-        mock_editing_service = MagicMock()
-        mock_editing_service.create_custom_instrumental.return_value = mock_result
+        mock_result.mute_regions_applied = [MagicMock()]
+        mock_build = MagicMock(return_value={
+            "gcs_path": "jobs/job-abc/stems/custom_instrumental.flac", "ratio": 1.25, "result": mock_result,
+        })
 
         mock_transcoding = MagicMock()
         mock_transcoding.get_review_audio_url_async = AsyncMock(
@@ -151,8 +153,7 @@ class TestCreateCustomInstrumentalEndpoint:
         )
 
         with patch(
-            "backend.services.audio_editing_service.AudioEditingService",
-            return_value=mock_editing_service,
+            "backend.services.backing_mix_service.build_levelled_instrumental", mock_build,
         ), patch(
             "backend.services.audio_transcoding_service.AudioTranscodingService",
             return_value=mock_transcoding,
@@ -187,8 +188,10 @@ class TestCreateCustomInstrumentalEndpoint:
         mock_result = MagicMock()
         mock_result.total_muted_duration_seconds = 3.0
 
-        mock_editing_service = MagicMock()
-        mock_editing_service.create_custom_instrumental.return_value = mock_result
+        mock_result.mute_regions_applied = [MagicMock()]
+        mock_build = MagicMock(return_value={
+            "gcs_path": "jobs/job-abc/stems/custom_instrumental.flac", "ratio": 1.25, "result": mock_result,
+        })
 
         mock_transcoding = MagicMock()
         mock_transcoding.get_review_audio_url_async = AsyncMock(
@@ -196,8 +199,7 @@ class TestCreateCustomInstrumentalEndpoint:
         )
 
         with patch(
-            "backend.services.audio_editing_service.AudioEditingService",
-            return_value=mock_editing_service,
+            "backend.services.backing_mix_service.build_levelled_instrumental", mock_build,
         ), patch(
             "backend.services.audio_transcoding_service.AudioTranscodingService",
             return_value=mock_transcoding,
@@ -281,8 +283,10 @@ class TestCreateCustomInstrumentalEndpoint:
         mock_result = MagicMock()
         mock_result.total_muted_duration_seconds = 2.0
 
-        mock_editing_service = MagicMock()
-        mock_editing_service.create_custom_instrumental.return_value = mock_result
+        mock_result.mute_regions_applied = [MagicMock()]
+        mock_build = MagicMock(return_value={
+            "gcs_path": "jobs/job-abc/stems/custom_instrumental.flac", "ratio": 1.25, "result": mock_result,
+        })
 
         mock_transcoding = MagicMock()
         mock_transcoding.get_review_audio_url_async = AsyncMock(
@@ -290,8 +294,7 @@ class TestCreateCustomInstrumentalEndpoint:
         )
 
         with patch(
-            "backend.services.audio_editing_service.AudioEditingService",
-            return_value=mock_editing_service,
+            "backend.services.backing_mix_service.build_levelled_instrumental", mock_build,
         ), patch(
             "backend.services.audio_transcoding_service.AudioTranscodingService",
             return_value=mock_transcoding,
@@ -305,11 +308,44 @@ class TestCreateCustomInstrumentalEndpoint:
                 headers=auth_headers,
             )
 
-        # Verify file URL was stored
-        mock_job_manager.update_file_url.assert_called_once_with(
-            "job-abc", "stems", "custom_instrumental",
-            "jobs/job-abc/stems/custom_instrumental.flac",
+        # Built from the with-backing stem at the default level (no level sent)
+        job, source, level, regions = mock_build.call_args.args[:4]
+        assert (source, level, len(regions)) == ("with_backing", 0.7, 1)
+        mock_job_manager.update_state_data.assert_any_call("job-abc", "backing_vocals_mix", {
+            "source": "with_backing", "level": 0.7, "ratio": 1.25, "mute_regions": 1,
+        })
+
+    def test_uses_requested_level_and_source(
+        self, review_job, mock_job_manager, mock_worker_service, patched_client, auth_headers
+    ):
+        review_job.file_urls["stems"]["backing_vocals_reduced"] = "jobs/job-abc/stems/backing_vocals_reduced.flac"
+        mock_job_manager.get_job.return_value = review_job
+        mock_result = MagicMock(total_muted_duration_seconds=0.0, mute_regions_applied=[])
+        mock_build = MagicMock(return_value={"gcs_path": "p", "ratio": 1.0, "result": mock_result})
+        mock_transcoding = MagicMock()
+        mock_transcoding.get_review_audio_url_async = AsyncMock(return_value="u")
+        with patch("backend.services.backing_mix_service.build_levelled_instrumental", mock_build), patch(
+            "backend.services.audio_transcoding_service.AudioTranscodingService", return_value=mock_transcoding,
+        ), patch("backend.api.routes.jobs.StorageService", return_value=MagicMock()):
+            response = patched_client.post(
+                "/api/jobs/job-abc/create-custom-instrumental",
+                json={"mute_regions": [{"start_seconds": 1.0, "end_seconds": 2.0}],
+                      "backing_source": "reduced_backing", "backing_vocals_level": 1.2},
+                headers=auth_headers,
+            )
+        assert response.status_code == 200
+        assert mock_build.call_args.args[1:3] == ("reduced_backing", 1.2)
+
+    def test_level_out_of_range_returns_422(
+        self, review_job, mock_job_manager, mock_worker_service, patched_client, auth_headers
+    ):
+        mock_job_manager.get_job.return_value = review_job
+        response = patched_client.post(
+            "/api/jobs/job-abc/create-custom-instrumental",
+            json={"mute_regions": [{"start_seconds": 1.0, "end_seconds": 2.0}], "backing_vocals_level": 3},
+            headers=auth_headers,
         )
+        assert response.status_code == 422
 
     def test_service_error_returns_500(
         self, review_job, mock_job_manager, mock_worker_service, patched_client, auth_headers
@@ -317,14 +353,10 @@ class TestCreateCustomInstrumentalEndpoint:
         """Returns 500 when the editing service raises an exception."""
         mock_job_manager.get_job.return_value = review_job
 
-        mock_editing_service = MagicMock()
-        mock_editing_service.create_custom_instrumental.side_effect = RuntimeError(
-            "FFmpeg failed"
-        )
+        mock_build = MagicMock(side_effect=RuntimeError("FFmpeg failed"))
 
         with patch(
-            "backend.services.audio_editing_service.AudioEditingService",
-            return_value=mock_editing_service,
+            "backend.services.backing_mix_service.build_levelled_instrumental", mock_build,
         ), patch(
             "backend.api.routes.jobs.StorageService",
             return_value=MagicMock(),

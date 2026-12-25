@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "S-a încărcat {filename}. Acum este selectat drept negativul tău.",
     "twoVersions": "Există două versiuni pentru vocile secundare. În versiunea redusă, o a doua etapă de separare a eliminat o parte din voci. Acest lucru poate elimina urmele lăsate de vocea principală, dar poate elimina și armonii pe care ai vrea să le păstrezi. Compară-le folosind butoanele audio; forma de undă se schimbă odată cu ele.",
     "waveformShowsBacking": "Formă de undă: voci secundare",
-    "waveformShowsReduced": "Formă de undă: voci secundare reduse"
+    "waveformShowsReduced": "Formă de undă: voci secundare reduse",
+    "backingLevel": {
+      "help": "Trage glisorul pentru a auzi diferența. 100% este la fel de tare ca în melodia originală.",
+      "label": "Volum backing vocals"
+    }
   },
   "referrals": {
     "title": "Recomandări",

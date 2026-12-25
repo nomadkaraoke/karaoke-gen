@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Na-upload na ang {filename}. Napili na ito bilang iyong instrumental.",
     "twoVersions": "May dalawang bersyon ang backing vocals. Sa bawas na bersyon, may ilang boses na inalis sa pangalawang separation pass. Maaari nitong maalis ang natitirang lead vocal, ngunit maaari ring maalis ang mga harmony na gusto mong panatilihin. Paghambingin ang mga ito gamit ang audio buttons; lilipat din ang waveform kasabay ng mga ito.",
     "waveformShowsBacking": "Waveform: backing vocals",
-    "waveformShowsReduced": "Waveform: bawas na backing vocals"
+    "waveformShowsReduced": "Waveform: bawas na backing vocals",
+    "backingLevel": {
+      "help": "I-drag para marinig ang pagkakaiba. Ang 100% ay kasinglakas ng orihinal na kanta.",
+      "label": "Volume ng backing vocals"
+    }
   },
   "referrals": {
     "title": "Mga Referral",

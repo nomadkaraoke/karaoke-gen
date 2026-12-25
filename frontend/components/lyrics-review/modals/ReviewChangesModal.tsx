@@ -10,7 +10,8 @@ import PreviewVideoSection, { InstrumentalChoice, PreviewVideoHandle } from '../
 import BackingVocalsWaveform from '../BackingVocalsWaveform'
 import type { LateInstrumentalStatus } from '@/lib/lyrics-review/hooks/useLateInstrumentalStems'
 import { useAuth } from '@/lib/auth'
-import type { BackingSource } from '@/lib/api'
+import type { BackingMixInfo, BackingSource } from '@/lib/api'
+import { BackingLevelControl } from '@/components/instrumental-review/BackingLevelControl'
 
 interface WaveformDataResult {
   amplitudes: number[]
@@ -72,6 +73,11 @@ interface ReviewChangesModalProps {
   /** Whether the reviewer opted into the full instrumental screen ("Advanced mode"). */
   reviewInstrumentalAnyway?: boolean
   onToggleReviewInstrumental?: (val: boolean) => void
+  /** Live backing-level preview info; the level control shows only once it has loaded. */
+  backingMix?: BackingMixInfo | null
+  /** Backing vocals level for a backing selection (1 = natural). */
+  backingLevel?: number
+  onBackingLevelChange?: (level: number) => void
 }
 
 export default function ReviewChangesModal({
@@ -94,6 +100,9 @@ export default function ReviewChangesModal({
   onSelectInstrumental,
   reviewInstrumentalAnyway = false,
   onToggleReviewInstrumental,
+  backingMix = null,
+  backingLevel = 1,
+  onBackingLevelChange,
 }: ReviewChangesModalProps) {
   const t = useTranslations('lyricsReview.modals.reviewChanges')
   // Instrumental variant labels are shared with the preview toggle.
@@ -139,6 +148,14 @@ export default function ReviewChangesModal({
   // they'd be discarding, rather than accepting the clean default sight-unseen.
   const showBackingWaveform =
     !reviewInstrumentalAnyway && hasBackingStem && !!getWaveformData
+
+  // The backing level control + live preview: for a backing selection whose ratio loaded.
+  const levelSource =
+    !reviewInstrumentalAnyway && selected !== 'clean' ? backingMix?.sources[selected as BackingSource] : undefined
+  const showLevelControl = showChoiceBlock && !!levelSource && !!onBackingLevelChange
+  const backingPreview = showLevelControl && levelSource
+    ? { source: selected, level: backingLevel, ratio: levelSource.ratio, backingUrl: levelSource.backing_audio_url }
+    : null
 
   const chooseInstrumental = (choice: InstrumentalChoice) => {
     onToggleReviewInstrumental?.(false)
@@ -201,6 +218,7 @@ export default function ReviewChangesModal({
           instrumentalOptions={instrumentalOptions}
           autoSelection={selected}
           onTimeUpdate={setPreviewTime}
+          backingPreview={backingPreview}
         />
 
         {/* No lyrics warning */}
@@ -311,6 +329,18 @@ export default function ReviewChangesModal({
                 </span>
               </label>
             </div>
+
+            {showLevelControl && onBackingLevelChange && (
+              <BackingLevelControl
+                level={backingLevel}
+                maxLevel={backingMix?.max_level ?? 1.5}
+                onChange={(level) => {
+                  onBackingLevelChange(level)
+                  // Dragging is listening: make sure the preview plays the instrumental.
+                  previewRef.current?.auditionInstrumental(selected)
+                }}
+              />
+            )}
 
             {/* Context for the current choice */}
             {!reviewInstrumentalAnyway && (

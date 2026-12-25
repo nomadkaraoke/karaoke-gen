@@ -1358,39 +1358,34 @@ async def create_custom_instrumental(
         )
 
     try:
-        from backend.services.audio_editing_service import AudioEditingService
+        from backend.services.backing_mix_service import (
+            MIX_RECORD_KEY, backing_level_for_selection, build_levelled_instrumental,
+        )
         from karaoke_gen.instrumental_review import MuteRegion
 
         storage = StorageService()
-        editing_service = AudioEditingService(storage_service=storage)
 
         # Convert request mute regions to domain model
         mute_regions = [
             MuteRegion(start_seconds=r.start_seconds, end_seconds=r.end_seconds)
             for r in request.mute_regions
         ]
+        level = backing_level_for_selection(request.backing_source, request.backing_vocals_level)
 
-        # Create custom instrumental and upload to GCS (offload blocking IO to thread)
-        output_path = f"jobs/{job_id}/stems/custom_instrumental.flac"
-        result = await asyncio.get_event_loop().run_in_executor(
-            None,
-            lambda: editing_service.create_custom_instrumental(
-                gcs_clean_instrumental_path=clean_path,
-                gcs_backing_vocals_path=backing_path,
-                mute_regions=mute_regions,
-                gcs_output_path=output_path,
-                job_id=job_id,
-            )
+        # Mix clean + muted backing at the chosen level, upload to stems/custom_instrumental.flac
+        # (offload blocking IO to a thread)
+        built = await asyncio.to_thread(
+            build_levelled_instrumental, job, request.backing_source, level, mute_regions, storage, job_manager
         )
+        result = built["result"]
+        output_path = built["gcs_path"]
+        job_manager.update_state_data(job_id, MIX_RECORD_KEY, {
+            "source": request.backing_source, "level": level, "ratio": built["ratio"],
+            "mute_regions": len(result.mute_regions_applied),
+        })
 
-        # Store the custom instrumental path in job file_urls
-        job_manager.update_file_url(job_id, 'stems', 'custom_instrumental', output_path)
-
-        # Generate signed URL for playback (overwrote the stem in place — drop any
-        # cached transcode of a previous custom/uploaded instrumental first)
         from backend.services.audio_transcoding_service import AudioTranscodingService
         transcoding = AudioTranscodingService(storage_service=storage)
-        await asyncio.to_thread(transcoding.invalidate_cache, output_path)
         audio_url = await transcoding.get_review_audio_url_async(output_path, expiration_minutes=120)
 
         logger.info(f"Job {job_id}: Custom instrumental created with {len(mute_regions)} mute regions")
@@ -1747,6 +1742,10 @@ def complete_review(
             logger.info(f"Job {job_id}: Defaulting instrumental selection to 'custom' (existing instrumental provided)")
         if instrumental_selection:
             job_manager.update_state_data(job_id, 'instrumental_selection', instrumental_selection)
+            from backend.services.backing_mix_service import save_selection_level
+            save_selection_level(
+                job_manager, job_id, instrumental_selection, body.backing_vocals_level if body else None
+            )
             logger.info(f"Job {job_id}: Stored instrumental selection: {instrumental_selection}")
 
         # Transition to REVIEW_COMPLETE
@@ -1817,6 +1816,8 @@ def select_instrumental(
 
     try:
         job_manager.update_state_data(job_id, "instrumental_selection", selection.selection)
+        from backend.services.backing_mix_service import save_selection_level
+        save_selection_level(job_manager, job_id, selection.selection, selection.backing_vocals_level)
 
         # Transition to INSTRUMENTAL_SELECTED
         job_manager.transition_to_state(

@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Se subió {filename}. Ahora está seleccionado como tu instrumental.",
     "twoVersions": "Hay dos versiones de los coros. En la versión reducida, una segunda pasada de separación eliminó algunas voces. Esto puede quitar restos de la voz principal, pero también puede eliminar armonías que quieras conservar. Compáralas con los botones de audio; la forma de onda cambiará con ellos.",
     "waveformShowsBacking": "Forma de onda: coros",
-    "waveformShowsReduced": "Forma de onda: coros reducidos"
+    "waveformShowsReduced": "Forma de onda: coros reducidos",
+    "backingLevel": {
+      "help": "Arrastra para escuchar la diferencia. El 100 % suena tan fuerte como en la canción original.",
+      "label": "Volumen de los coros"
+    }
   },
   "referrals": {
     "title": "Referencias",

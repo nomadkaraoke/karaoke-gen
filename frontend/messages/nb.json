@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "Lastet opp {filename}. Den er nå valgt som instrumentalsporet ditt.",
     "twoVersions": "Det finnes to versjoner av korvokalen. I den reduserte versjonen fjernet en ekstra separeringsrunde noe vokal. Det kan fjerne rester av hovedvokalen, men det kan også fjerne harmonier du gjerne vil beholde. Sammenlign dem med lydknappene; bølgeformen endrer seg i takt med dem.",
     "waveformShowsBacking": "Bølgeform: korvokal",
-    "waveformShowsReduced": "Bølgeform: redusert korvokal"
+    "waveformShowsReduced": "Bølgeform: redusert korvokal",
+    "backingLevel": {
+      "help": "Dra for å høre forskjellen. 100 % er like høyt som i originalsangen.",
+      "label": "Volum for korstemmer"
+    }
   },
   "referrals": {
     "title": "Henvisninger",

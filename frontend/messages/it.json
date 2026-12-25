@@ -1652,7 +1652,11 @@
     "uploadSucceeded": "{filename} caricato. Ora è selezionato come base strumentale.",
     "twoVersions": "Ci sono due versioni dei cori. Nella versione ridotta, un secondo passaggio di separazione ha rimosso alcune voci. Questo può eliminare residui della voce principale, ma può anche togliere armonie che vorresti mantenere. Confrontale usando i pulsanti audio; la forma d'onda cambierà insieme a essi.",
     "waveformShowsBacking": "Forma d'onda: cori",
-    "waveformShowsReduced": "Forma d'onda: cori ridotti"
+    "waveformShowsReduced": "Forma d'onda: cori ridotti",
+    "backingLevel": {
+      "help": "Trascina per sentire la differenza. Il 100% corrisponde al volume del brano originale.",
+      "label": "Volume dei cori"
+    }
   },
   "referrals": {
     "title": "Inviti",

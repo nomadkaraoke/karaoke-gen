@@ -635,6 +635,8 @@ def _dev_audio_url(job_id: str, gcs_path: Optional[str], base_url: str = "") -> 
 # Used both when building instrumental_options and when the byte-proxy endpoint
 # resolves an option id back to its GCS stem path (server-side, never client-supplied).
 _INSTRUMENTAL_OPTION_STEMS = STEM_KEY_BY_SELECTION
+# The proxy also serves the backing-vocals-only stems (live preview of the backing level).
+_PROXY_AUDIO_STEMS = {**STEM_KEY_BY_SELECTION, **{v: v for v in BACKING_VOCALS_KEY_BY_SELECTION.values()}}
 
 
 def _instrumental_proxy_path(job_id: str, option_id: str) -> str:
@@ -1312,7 +1314,7 @@ async def get_instrumental_audio(
     resolved SERVER-SIDE from ``option_id``, so a client can only ever fetch this job's own
     instrumental stems, never an arbitrary blob.
     """
-    stem_key = _INSTRUMENTAL_OPTION_STEMS.get(option_id)
+    stem_key = _PROXY_AUDIO_STEMS.get(option_id)
     if not stem_key:
         raise HTTPException(status_code=404, detail=t("en", "review.audioNotFound"))
 
@@ -1339,6 +1341,57 @@ async def get_instrumental_audio(
     except Exception as e:
         logger.error(f"Job {job_id}: error proxying instrumental audio {option_id}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=t("en", "review.audioServeError", error=str(e)))
+
+
+@router.get("/{job_id}/backing-mix")
+async def get_backing_mix(
+    job_id: str,
+    request: Request,
+    auth_info: Tuple[str, str] = Depends(require_review_auth),
+):
+    """What the review UI needs to preview the backing vocals at any level.
+
+    For each version of the backing vocals: ``ratio`` (the natural backing level against the
+    clean instrumental, so the browser plays ``clean + level * ratio * backing``) and the
+    backing-only stem's audio URL (same proxy as the instrumental options). Fitting a ratio the
+    first time decodes three small review transcodes (a few seconds); it is then cached.
+    """
+    from backend.services.backing_mix_service import (
+        DEFAULT_BACKING_LEVEL, LEVEL_KEY, MAX_BACKING_LEVEL, MIX_RECORD_KEY, get_backing_ratios,
+    )
+
+    job = await asyncio.to_thread(JobManager().get_job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=t("en", "review.jobNotFound"))
+    try:
+        ratios = await asyncio.to_thread(get_backing_ratios, job, StorageService(), JobManager())
+    except Exception as e:  # noqa: BLE001 - the UI falls back to the fixed stems
+        logger.warning(f"Job {job_id}: could not work out the natural backing level: {e}")
+        ratios = {}
+
+    stems = job.file_urls.get("stems", {}) if job.file_urls else {}
+    sources = {}
+    for source, backing_key in BACKING_VOCALS_KEY_BY_SELECTION.items():
+        backing_path = stems.get(backing_key)
+        if not (ratios.get(source) and backing_path):
+            continue
+        sources[source] = {
+            "ratio": ratios[source],
+            "backing_audio_url": (
+                _dev_audio_url(job_id, backing_path, str(request.base_url))
+                if _dev_audio_proxy_enabled() else _instrumental_proxy_path(job_id, backing_key)
+            ),
+        }
+    state = job.state_data or {}
+    saved = state.get(LEVEL_KEY)
+    if saved is None:
+        saved = (state.get(MIX_RECORD_KEY) or {}).get("level")
+    return {
+        "default_level": DEFAULT_BACKING_LEVEL,
+        "max_level": MAX_BACKING_LEVEL,
+        "saved_level": saved,
+        "sources": sources,
+    }
 
 
 @router.post("/{job_id}/complete")
@@ -1497,6 +1550,15 @@ def _save_review_completion(job_id: str, updated_data: Dict[str, Any]) -> str:
             detail=t("en", "review.invalidInstrumentalSelection", valid_selections=valid_selections)
         )
 
+    from backend.services.backing_mix_service import MAX_BACKING_LEVEL, save_selection_level
+
+    backing_level = updated_data.get("backing_vocals_level")
+    if backing_level is not None and (
+        isinstance(backing_level, bool) or not isinstance(backing_level, (int, float))
+        or not 0 <= backing_level <= MAX_BACKING_LEVEL
+    ):
+        raise HTTPException(status_code=400, detail="backing_vocals_level must be a number from 0 to 1.5")
+
     # === is_duet flag (optional) — latch-up-only ===
     # InstrumentalSelector may send is_duet=False on the complete call when
     # correctionData.is_duet is undefined (the flag doesn't round-trip through
@@ -1512,7 +1574,7 @@ def _save_review_completion(job_id: str, updated_data: Dict[str, Any]) -> str:
     try:
         # Remove instrumental_selection and is_duet from updated_data before saving corrections
         # (they're stored separately in state_data)
-        excluded_fields = {"instrumental_selection", "is_duet"}
+        excluded_fields = {"instrumental_selection", "is_duet", "backing_vocals_level"}
         corrections_to_save = {k: v for k, v in updated_data.items() if k not in excluded_fields}
 
         # Only write corrections_updated.json if there's actual correction data.
@@ -1529,7 +1591,8 @@ def _save_review_completion(job_id: str, updated_data: Dict[str, Any]) -> str:
         # === Store instrumental selection in state_data ===
         # This will be used by render_video_worker to skip AWAITING_INSTRUMENTAL_SELECTION
         job_manager.update_state_data(job_id, 'instrumental_selection', instrumental_selection)
-        logger.info(f"Job {job_id}: Stored instrumental selection: {instrumental_selection}")
+        level = save_selection_level(job_manager, job_id, instrumental_selection, backing_level)
+        logger.info(f"Job {job_id}: Stored instrumental selection: {instrumental_selection} (backing level {level})")
 
         # Store duet flag so render worker knows to use multi-singer styles.
         # Latch-up-only: True overwrites; False is ignored if a prior submit
