@@ -20,6 +20,7 @@ from backend.services.error_monitor.frontend_ingestion import (
     build_pattern_data,
     is_bot_user_agent,
     is_host_app_injection_error,
+    is_injected_rpc_error,
     is_opaque_script_error,
     sanitize_url,
 )
@@ -99,6 +100,15 @@ def report_client_error(payload: ClientErrorPayload, request: Request) -> Client
             payload.source,
         )
         return ClientErrorResponse(pattern_id="host-app-injection-ignored", is_new=False)
+
+    # An unhandled rejection from a script injected into the page, not our code.
+    if is_injected_rpc_error(payload.message):
+        logger.info(
+            "frontend_crash_ignored_injected_rpc_error url=%s source=%s",
+            sanitize_url(payload.url),
+            payload.source,
+        )
+        return ClientErrorResponse(pattern_id="injected-rpc-ignored", is_new=False)
 
     report = FrontendErrorReport(
         message=payload.message,
