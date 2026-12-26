@@ -88,6 +88,23 @@ def is_host_app_injection_error(message: str | None, user_agent: str | None) -> 
     return bool(_HOST_APP_INJECTION_RE.search(message) and _ZALO_UA_RE.search(user_agent))
 
 
+# A script injected into the page by something outside our bundle (a browser
+# extension or automation harness) reports `Object Not Found Matching Id:<n>,
+# MethodName:<m>, ParamCount:<k>` as an unhandled rejection. The string is in
+# neither our source nor our dependencies, it carries no stack, and the first
+# reports (2026-12-26) came from two tabs with impossible navigator.deviceMemory
+# values (24 and 32 GB; Chrome caps it at 8), i.e. a spoofed or automated browser.
+# The whole message must match, so a real error that merely mentions it still reports.
+_INJECTED_RPC_ERROR_RE = re.compile(
+    r"^(?:Error:\s*)?Object Not Found Matching Id:\s*\d+,\s*MethodName:\s*\w+,\s*ParamCount:\s*\d+$"
+)
+
+
+def is_injected_rpc_error(message: str | None) -> bool:
+    """True for the page-injected "Object Not Found Matching Id" RPC rejection."""
+    return bool(message) and bool(_INJECTED_RPC_ERROR_RE.match(message.strip()))
+
+
 # A chunk-load failure is a tab running an old build after a deploy: the client
 # auto-reloads (frontend/lib/version-check.ts), so one report is not actionable.
 # Mirrors isChunkLoadError() there. Reports collapse into one pattern per build

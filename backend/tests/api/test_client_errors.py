@@ -171,3 +171,20 @@ def test_zalo_message_from_another_browser_is_persisted(client):
     resp = client.post("/api/client-errors", json=_payload(message=ZALO_MESSAGE))
     assert resp.status_code == 202
     client.fake_adapter.upsert_pattern.assert_called_once()
+
+
+RPC_MESSAGE = "Error: Object Not Found Matching Id:2, MethodName:update, ParamCount:4"
+
+
+@pytest.mark.parametrize("message", [RPC_MESSAGE, "Object Not Found Matching Id:1, MethodName:update, ParamCount:4"])
+def test_injected_rpc_error_is_accepted_but_not_persisted(client, message):
+    resp = client.post("/api/client-errors", json=_payload(message=message, source="unhandledrejection"))
+    assert resp.status_code == 202
+    assert resp.json()["is_new"] is False
+    client.fake_adapter.upsert_pattern.assert_not_called()
+
+
+def test_message_that_only_mentions_the_rpc_error_is_persisted(client):
+    resp = client.post("/api/client-errors", json=_payload(message=f"upload failed: {RPC_MESSAGE} while saving"))
+    assert resp.status_code == 202
+    client.fake_adapter.upsert_pattern.assert_called_once()
