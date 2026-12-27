@@ -58,9 +58,42 @@ describe('useBackingMixPreview', () => {
     backing.currentTime = 5.02
     main.dispatchEvent(new Event('timeupdate'))
     expect(backing.currentTime).toBe(5.02)
+    // Firefox lands a seeked element ~80 ms behind; re-seeking on that looped forever
+    // (a seek every timeupdate = choppy audio), so drift that small is left alone too.
+    backing.currentTime = 4.92
+    main.dispatchEvent(new Event('timeupdate'))
+    expect(backing.currentTime).toBe(4.92)
     backing.currentTime = 5.3
     main.dispatchEvent(new Event('timeupdate'))
     expect(backing.currentTime).toBe(5)
+  })
+
+  it('does not re-seek the backing while its previous seek is still in flight', () => {
+    const { main, backing, mainRef, backingRef } = elements()
+    renderHook(() => useBackingMixPreview(mainRef, backingRef, true, 1, 1))
+    let seeking = true
+    Object.defineProperty(backing, 'seeking', { get: () => seeking })
+    main.currentTime = 20
+    backing.currentTime = 10
+    main.dispatchEvent(new Event('timeupdate'))
+    expect(backing.currentTime).toBe(10)
+    seeking = false
+    main.dispatchEvent(new Event('timeupdate'))
+    expect(backing.currentTime).toBe(20)
+  })
+
+  it('catches up after a skipped sync once the backing seek lands while paused', () => {
+    const { main, backing, mainRef, backingRef } = elements()
+    renderHook(() => useBackingMixPreview(mainRef, backingRef, true, 1, 1))
+    let seeking = true
+    Object.defineProperty(backing, 'seeking', { get: () => seeking })
+    backing.currentTime = 10
+    main.currentTime = 30
+    main.dispatchEvent(new Event('seeked'))
+    expect(backing.currentTime).toBe(10)
+    seeking = false
+    backing.dispatchEvent(new Event('seeked'))
+    expect(backing.currentTime).toBe(30)
   })
 
   it('restores the main volume and stops following when disabled', () => {

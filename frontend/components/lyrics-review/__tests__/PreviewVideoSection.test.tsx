@@ -787,6 +787,26 @@ describe('PreviewVideoSection', () => {
       expect(audio.currentTime).toBe(0)
     })
 
+    it('waits for an in-flight stem seek to land before correcting drift again', async () => {
+      const ref = renderWithCountdown()
+      await flush()
+      act(() => {
+        ref.current!.auditionInstrumental('with_backing')
+      })
+      await flush()
+      const video = document.querySelector('video') as HTMLVideoElement
+      const audio = document.querySelector('audio') as HTMLAudioElement
+      let seeking = true
+      Object.defineProperty(audio, 'seeking', { configurable: true, get: () => seeking })
+      audio.currentTime = 1
+      video.currentTime = 13
+      fireEvent.timeUpdate(video)
+      expect(audio.currentTime).toBe(1)
+      seeking = false
+      fireEvent.timeUpdate(video)
+      expect(audio.currentTime).toBe(10)
+    })
+
     it('uses no offset when the backend reports no countdown', async () => {
       const onTimeUpdate = jest.fn()
       render(

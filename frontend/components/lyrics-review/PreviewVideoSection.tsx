@@ -435,7 +435,9 @@ function PreviewVideoSection(
         if (audio.currentTime !== 0) audio.currentTime = 0
         return
       }
-      if (forceSeek || Math.abs(audio.currentTime - target) > AUDIO_SYNC_TOLERANCE_S) {
+      // A drift check mid-seek reads a stale position and would restart the seek
+      // (a stall each time); wait for it to land.
+      if (forceSeek || (!audio.seeking && Math.abs(audio.currentTime - target) > AUDIO_SYNC_TOLERANCE_S)) {
         audio.currentTime = target
       }
       if (!video.paused && audio.paused) audio.play()?.catch(() => {})
