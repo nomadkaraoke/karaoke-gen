@@ -6,6 +6,14 @@ Key insights for future AI agents working on this codebase.
 
 ---
 
+## Re-syncing one `<audio>` to another with a tight tolerance makes Firefox play choppy (Dec 2026, v0.308.2)
+
+The backing-level preview kept a backing-only `<audio>` on the clean stem by seeking it whenever drift passed
+40 ms, checked on every `timeupdate`. Firefox lands a seeked element ~80 ms behind, so each correction caused the
+next: 51 seeks (each a `waiting` stall) in 15 s. When slaving media elements, use a tolerance of ~100 ms or more and
+never check drift while the slaved element is still `seeking`. After one settled seek, two elements playing at the
+same rate stay within a few ms on their own. Rate nudging (`playbackRate` ≈1.0x) was worse in Firefox: every rate change
+added its own lag. Repro harness: two `<audio>` tags, log drift + `seeking` count in Playwright Firefox.
 
 ## `pulumi.FileArchive` packed `__pycache__`, so every checkout saw phantom drift (Nov 2026, v0.297.4)
 
