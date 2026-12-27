@@ -82,6 +82,20 @@ describe('useBackingMixPreview', () => {
     expect(backing.currentTime).toBe(20)
   })
 
+  it('catches up after a skipped sync once the backing seek lands while paused', () => {
+    const { main, backing, mainRef, backingRef } = elements()
+    renderHook(() => useBackingMixPreview(mainRef, backingRef, true, 1, 1))
+    let seeking = true
+    Object.defineProperty(backing, 'seeking', { get: () => seeking })
+    backing.currentTime = 10
+    main.currentTime = 30
+    main.dispatchEvent(new Event('seeked'))
+    expect(backing.currentTime).toBe(10)
+    seeking = false
+    backing.dispatchEvent(new Event('seeked'))
+    expect(backing.currentTime).toBe(30)
+  })
+
   it('restores the main volume and stops following when disabled', () => {
     const { main, backing, play, pause, mainRef, backingRef } = elements()
     const { rerender } = renderHook(

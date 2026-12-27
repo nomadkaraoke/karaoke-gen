@@ -84,8 +84,16 @@ export function useBackingMixPreview(
       ['volumechange', onVolume],
     ]
     listeners.forEach(([event, fn]) => main.addEventListener(event, fn))
+    // A main seek that landed while the backing was still seeking was skipped above; if main
+    // is paused no timeupdate follows, so catch up once the backing's seek lands. Not while
+    // playing: timeupdate covers that, and a seek-on-seeked chain could loop on a laggy device.
+    const onBackingSeeked = () => {
+      if (main.paused) syncTime()
+    }
+    backing.addEventListener('seeked', onBackingSeeked)
     return () => {
       listeners.forEach(([event, fn]) => main.removeEventListener(event, fn))
+      backing.removeEventListener('seeked', onBackingSeeked)
       backing.pause()
     }
   }, [mainRef, backingRef, enabled, backingSrc])
