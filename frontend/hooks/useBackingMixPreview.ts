@@ -1,7 +1,11 @@
 import { useEffect, type RefObject } from 'react'
 
-/** Keep the backing-only audio within this many seconds of the clean instrumental. */
-const DRIFT_TOLERANCE_S = 0.04
+/**
+ * Keep the backing-only audio within this many seconds of the clean instrumental.
+ * Not tighter: Firefox lands a seeked element ~80 ms behind, so a 40 ms tolerance
+ * re-seeked on every timeupdate (each seek a stall), which played back choppy.
+ */
+const DRIFT_TOLERANCE_S = 0.1
 
 /**
  * Element volumes that play `clean + level * ratio * backing`. `<audio>.volume` stops at 1,
@@ -49,6 +53,8 @@ export function useBackingMixPreview(
     if (!enabled || !main || !backing) return
 
     const syncTime = () => {
+      // A seek still in flight reports a stale position; seeking again would only restart it.
+      if (backing.seeking) return
       if (Math.abs(backing.currentTime - main.currentTime) > DRIFT_TOLERANCE_S) {
         backing.currentTime = main.currentTime
       }
