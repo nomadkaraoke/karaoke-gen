@@ -80,117 +80,62 @@ class TestCountdownStateSchema:
 
 class TestRenderVideoWorkerWriterContract:
     """
-    WRITER CONTRACT: render_video_worker must update job state when countdown is added.
-
-    When CountdownProcessor.process() returns padding_added=True:
-    - render_video_worker MUST call job_manager.update_state_data to set
-      lyrics_metadata.has_countdown_padding = True
-      lyrics_metadata.countdown_padding_seconds = <padding_seconds>
+    WRITER CONTRACT: render_video_worker records, after every render, whether that
+    render padded the audio with a countdown. The flag must follow the render in
+    both directions: set when padding was added, cleared when a re-render no
+    longer needs it.
     """
 
-    def test_render_video_updates_state_when_countdown_added(self):
-        """
-        WRITER CONTRACT TEST: When countdown is added, state MUST be updated.
+    @staticmethod
+    def _record(lyrics_metadata, padding_added, padding_seconds):
+        from backend.workers.render_video_worker import _record_countdown_padding
 
-        This test verifies the state update logic that should execute in render_video_worker
-        after CountdownProcessor adds padding. We test the logic directly to avoid the
-        complexity of mocking the full worker function.
+        job = MagicMock()
+        job.state_data = {} if lyrics_metadata is None else {'lyrics_metadata': lyrics_metadata}
+        job_manager = MagicMock()
+        _record_countdown_padding(job_manager, job, "job123", padding_added, padding_seconds)
+        return job_manager
 
-        The actual code in render_video_worker.py should look like:
-            if padding_added:
-                existing_lyrics_metadata = job.state_data.get('lyrics_metadata', {})
-                existing_lyrics_metadata['has_countdown_padding'] = True
-                existing_lyrics_metadata['countdown_padding_seconds'] = padding_seconds
-                job_manager.update_state_data(job_id, 'lyrics_metadata', existing_lyrics_metadata)
-        """
-        # Simulate the inputs from CountdownProcessor
-        padding_added = True
-        padding_seconds = 3.0
-
-        # Simulate existing job state
-        existing_state_data = {
-            'lyrics_metadata': {
-                'has_countdown_padding': False,
-                'countdown_padding_seconds': 0.0
-            }
-        }
-
-        # This is the exact logic that should be in render_video_worker.py
-        if padding_added:
-            existing_lyrics_metadata = existing_state_data.get('lyrics_metadata', {})
-            existing_lyrics_metadata['has_countdown_padding'] = True
-            existing_lyrics_metadata['countdown_padding_seconds'] = padding_seconds
-
-        # Verify the state was updated correctly
-        assert existing_lyrics_metadata['has_countdown_padding'] is True, (
-            "WRITER CONTRACT: has_countdown_padding must be True when countdown added"
+    def test_sets_flag_when_countdown_added(self):
+        job_manager = self._record(
+            {'has_countdown_padding': False, 'countdown_padding_seconds': 0.0, 'segment_count': 5}, True, 3.0
         )
-        assert existing_lyrics_metadata['countdown_padding_seconds'] == 3.0, (
-            f"WRITER CONTRACT: countdown_padding_seconds must match padding_seconds"
+        job_manager.update_state_data.assert_called_once_with(
+            "job123",
+            'lyrics_metadata',
+            {'has_countdown_padding': True, 'countdown_padding_seconds': 3.0, 'segment_count': 5},
         )
 
-    def test_render_video_worker_source_contains_state_update(self):
-        """
-        WRITER CONTRACT TEST: Verify the state update code exists in render_video_worker.py.
+    def test_sets_flag_when_no_lyrics_metadata_yet(self):
+        job_manager = self._record(None, True, 3.0)
+        job_manager.update_state_data.assert_called_once_with(
+            "job123", 'lyrics_metadata', {'has_countdown_padding': True, 'countdown_padding_seconds': 3.0}
+        )
 
-        This is a source code inspection test that ensures the critical state update
-        code is present and hasn't been accidentally removed or refactored incorrectly.
-        """
+    def test_clears_stale_flag_when_rerender_needs_no_countdown(self):
+        """Regression (job 7eb2ae76): the first render added a 3s countdown; an edit
+        then deleted the early lyrics, so the re-render had no countdown. The flag
+        stayed True and video_worker delayed the instrumental by 3s."""
+        job_manager = self._record(
+            {'has_countdown_padding': True, 'countdown_padding_seconds': 3.0, 'segment_count': 5}, False, 0.0
+        )
+        job_manager.update_state_data.assert_called_once_with(
+            "job123",
+            'lyrics_metadata',
+            {'has_countdown_padding': False, 'countdown_padding_seconds': 0.0, 'segment_count': 5},
+        )
+
+    def test_no_write_when_countdown_never_needed(self):
+        job_manager = self._record({'has_countdown_padding': False, 'countdown_padding_seconds': 0.0}, False, 0.0)
+        job_manager.update_state_data.assert_not_called()
+
+    def test_both_render_paths_use_the_helper(self):
+        """The GCE path and the in-process path must both record the flag."""
         import inspect
         from backend.workers import render_video_worker
 
-        # Get the source code of the module
-        source = inspect.getsource(render_video_worker)
-
-        # Verify the critical state update patterns exist
-        assert "existing_lyrics_metadata['has_countdown_padding'] = True" in source, (
-            "WRITER CONTRACT VIOLATION: render_video_worker.py must contain "
-            "code to set has_countdown_padding=True when countdown is added"
-        )
-
-        assert "existing_lyrics_metadata['countdown_padding_seconds']" in source, (
-            "WRITER CONTRACT VIOLATION: render_video_worker.py must contain "
-            "code to set countdown_padding_seconds when countdown is added"
-        )
-
-        assert "job_manager.update_state_data(job_id, 'lyrics_metadata'" in source, (
-            "WRITER CONTRACT VIOLATION: render_video_worker.py must call "
-            "job_manager.update_state_data to persist countdown state"
-        )
-
-    def test_render_video_no_state_update_when_countdown_not_needed(self):
-        """
-        When countdown is NOT needed, state should NOT be updated to True.
-
-        This ensures we don't incorrectly set has_countdown_padding when
-        the song starts after 3 seconds and doesn't need countdown.
-        """
-        # Simulate the inputs when countdown is NOT needed
-        padding_added = False
-        padding_seconds = 0.0
-
-        # Simulate existing job state
-        existing_state_data = {
-            'lyrics_metadata': {
-                'has_countdown_padding': False,
-                'countdown_padding_seconds': 0.0
-            }
-        }
-
-        # The logic should NOT update state when padding_added is False
-        if padding_added:
-            existing_lyrics_metadata = existing_state_data.get('lyrics_metadata', {})
-            existing_lyrics_metadata['has_countdown_padding'] = True
-            existing_lyrics_metadata['countdown_padding_seconds'] = padding_seconds
-
-        # Verify state was NOT changed
-        lyrics_metadata = existing_state_data.get('lyrics_metadata', {})
-        assert lyrics_metadata.get('has_countdown_padding') is False, (
-            "State should remain False when countdown not added"
-        )
-        assert lyrics_metadata.get('countdown_padding_seconds') == 0.0, (
-            "countdown_padding_seconds should remain 0 when countdown not added"
-        )
+        source = inspect.getsource(render_video_worker.process_render_video)
+        assert source.count("_record_countdown_padding(job_manager, job, job_id, padding_added, padding_seconds)") == 2
 
 
 class TestVideoWorkerReaderContract:

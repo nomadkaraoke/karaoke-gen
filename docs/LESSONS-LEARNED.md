@@ -1128,6 +1128,8 @@ After calling async functions that update the database, re-fetch objects before 
 ### Cross-Worker State Communication
 When deferring processing from one worker to another, you MUST update the job state to communicate what was done. The countdown padding bug regressed multiple times because `render_video_worker` added countdown padding to vocals/audio but didn't update `lyrics_metadata.has_countdown_padding`, so `video_worker` didn't know to pad the instrumental, causing audio desync. **Pattern**: If Worker A performs an action that Worker B must know about, Worker A MUST write that info to `job.state_data` immediately after the action. Don't rely on implicit assumptions between workers.
 
+**The flag has to be cleared too (2026-12-28, job 7eb2ae76).** `render_video_worker` only ever wrote `has_countdown_padding=True`. A job whose first render needed the 3s countdown was edited, the early lyrics were deleted, and the re-render needed no countdown. The flag from the first render stayed set, `video_worker` delayed the instrumental by 3s against an unpadded video, and the published final was 3s out of sync (the With Vocals video was fine, since it never uses the instrumental). `_record_countdown_padding` now writes the flag after every render, in both directions. **Pattern**: state that describes "what the last run did" must be rewritten by every run, not only set when the answer is yes.
+
 ### Google Drive Query Escaping
 Escape special chars in Google Drive API queries: `'` → `\'`, `\` → `\\\\`.
 

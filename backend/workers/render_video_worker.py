@@ -391,12 +391,8 @@ async def process_render_video(job_id: str) -> bool:
                     # Handle countdown padding metadata
                     padding_added = metadata.get("countdown_padding_added", False)
                     padding_seconds = metadata.get("countdown_padding_seconds", 0)
-                    if padding_added:
-                        existing_lyrics_metadata = job.state_data.get('lyrics_metadata', {})
-                        existing_lyrics_metadata['has_countdown_padding'] = True
-                        existing_lyrics_metadata['countdown_padding_seconds'] = padding_seconds
-                        job_manager.update_state_data(job_id, 'lyrics_metadata', existing_lyrics_metadata)
-                        job_log.info(f"Countdown padding: {padding_seconds}s")
+                    _record_countdown_padding(job_manager, job, job_id, padding_added, padding_seconds)
+                    job_log.info(f"Countdown padding: {padding_seconds if padding_added else 0}s")
 
                     # Store render timing
                     job_manager.update_processing_metadata(job_id, "rendering", {
@@ -584,12 +580,8 @@ async def process_render_video(job_id: str) -> bool:
 
                         # Update lyrics_metadata with countdown info so video_worker knows to pad instrumental
                         # This is critical for audio sync - without this, instrumental won't match padded vocals
-                        if padding_added:
-                            existing_lyrics_metadata = job.state_data.get('lyrics_metadata', {})
-                            existing_lyrics_metadata['has_countdown_padding'] = True
-                            existing_lyrics_metadata['countdown_padding_seconds'] = padding_seconds
-                            job_manager.update_state_data(job_id, 'lyrics_metadata', existing_lyrics_metadata)
-                            job_log.info(f"Updated lyrics_metadata: has_countdown_padding=True, countdown_padding_seconds={padding_seconds}")
+                        _record_countdown_padding(job_manager, job, job_id, padding_added, padding_seconds)
+                        job_log.info(f"Updated lyrics_metadata: has_countdown_padding={padding_added}")
 
                         # Read is_duet from state_data (set by review completion endpoint)
                         is_duet = bool(job.state_data.get("is_duet", False))
@@ -849,6 +841,25 @@ async def process_render_video(job_id: str) -> bool:
         # render is still in flight and try to park the (already-completed)
         # job, which would produce a no-op transition + warning log spam.
         await worker_registry.unregister(job_id, "render-video")
+
+
+def _record_countdown_padding(job_manager, job, job_id: str, padding_added: bool, padding_seconds) -> None:
+    """Record whether THIS render padded the audio with a countdown intro.
+
+    video_worker pads the instrumental whenever lyrics_metadata.has_countdown_padding
+    is set, so the flag has to follow every render in both directions. A job
+    re-rendered after an edit can stop needing the countdown (the early lyrics were
+    deleted); leaving the flag from the first render in place then delays the
+    instrumental by the padding while the video has none, and the final video is
+    out of sync (job 7eb2ae76).
+    """
+    lyrics_metadata = dict((job.state_data or {}).get('lyrics_metadata') or {})
+    had_padding = bool(lyrics_metadata.get('has_countdown_padding'))
+    if not padding_added and not had_padding:
+        return
+    lyrics_metadata['has_countdown_padding'] = bool(padding_added)
+    lyrics_metadata['countdown_padding_seconds'] = padding_seconds if padding_added else 0.0
+    job_manager.update_state_data(job_id, 'lyrics_metadata', lyrics_metadata)
 
 
 def _park_job_for_capacity_retry(
