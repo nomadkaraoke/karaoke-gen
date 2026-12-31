@@ -18,7 +18,7 @@ karaoke. Now whoever reviews a job sets the level, hearing the result live, and 
 |---|---|
 | Level saved with the selection (`state_data.backing_vocals_level`, 1.0 = natural, None for clean/custom) | `backend/services/backing_mix_service.save_selection_level`: review complete, `complete-review`, `select-instrumental`, auto-approval |
 | Default 0.7, range 0–1.5 | `karaoke_gen/instrumental_review/backing_mix.py` |
-| Natural ratio per backing version (`state_data.backing_mix_ratios`) | `get_backing_ratios`: least-squares fit of the stored +BV mix against the clean and backing stems, from the review OGGs, cached |
+| Natural ratio per backing version (`state_data.backing_mix_ratios`) | `get_backing_ratios`: least-squares fit of the stored +BV mix against the clean and backing stems, from the review OGGs, cached. The audio is streamed from ffmpeg through running sums (`MixFit`), so memory doesn't depend on song length, and one fit runs at a time per instance |
 | Preview info | `GET /api/review/{job_id}/backing-mix`; backing-only audio through `/instrumental-audio/backing_vocals[_reduced]` |
 | Live preview | `frontend/hooks/useBackingMixPreview.ts`: clean stem + slaved backing-only `<audio>` at `level × ratio` |
 | Final audio | `materialize_backing_level`, run by the video worker after the stems-ready check |

@@ -71,8 +71,13 @@ def _patch_decoding(audio):
     transcoding.get_review_audio_bytes.side_effect = lambda path: (path, "audio/ogg")
     return (
         patch("backend.services.audio_transcoding_service.AudioTranscodingService", return_value=transcoding),
-        patch.object(svc, "decode_mono", side_effect=lambda path: audio[path]),
+        patch.object(svc, "iter_mono_chunks", side_effect=lambda path: _chunks(audio[path])),
     )
+
+
+def _chunks(samples, size=5000):
+    for start in range(0, len(samples), size):
+        yield samples[start:start + size]
 
 
 def test_ratios_are_fitted_per_version_and_cached():
@@ -87,9 +92,57 @@ def test_ratios_are_fitted_per_version_and_cached():
 
 def test_cached_ratios_are_not_refitted():
     job = _job(backing_mix_ratios={"with_backing": 1.1})
-    with patch.object(svc, "decode_mono") as decode:
+    with patch.object(svc, "iter_mono_chunks") as decode:
         assert svc.get_backing_ratios(job) == {"with_backing": 1.1}
     decode.assert_not_called()
+    assert svc.sources_to_fit(job) == []
+    assert svc.sources_to_fit(_job({**STEMS, **REDUCED})) == ["with_backing", "reduced_backing"]
+
+
+def test_fit_decodes_in_chunks_and_never_whole_files():
+    """The whole-file decode of up to five stems at once is what ran instances out of memory."""
+    job = _job({**STEMS, **REDUCED})
+    a, b = _patch_decoding(_fake_audio({"with_backing": 1.6, "reduced_backing": 1.3}))
+    with a, b as chunked, patch.object(svc, "decode_mono") as whole:
+        svc.get_backing_ratios(job, MagicMock(), None)
+    whole.assert_not_called()
+    assert chunked.call_count == 5  # each stem once: clean, and a mix and a backing stem per version
+
+
+def test_one_job_is_fitted_at_a_time():
+    """Review pages opening together must not stack their decodes on one instance."""
+    import threading
+    import time
+
+    from itertools import groupby
+
+    audio = _fake_audio({"with_backing": 1.6, "reduced_backing": 1.3})
+    fetched, results = [], []  # list.append is atomic
+
+    def fetch(path):  # paths are jobs/<job id>/stems/...
+        fetched.append(path.split("/")[1])
+        time.sleep(0.02)
+        return path, "audio/ogg"
+
+    def run(job_id):
+        job = _job({key: path.replace("jobs/j/", f"jobs/{job_id}/") for key, path in {**STEMS, **REDUCED}.items()})
+        job.job_id = job_id
+        results.append(svc.get_backing_ratios(job, MagicMock(), None))
+
+    transcoding = MagicMock()
+    transcoding.get_review_audio_bytes.side_effect = fetch
+    decode = lambda path: _chunks(audio["jobs/j/" + path.split("/", 2)[2]])  # noqa: E731
+    with patch("backend.services.audio_transcoding_service.AudioTranscodingService", return_value=transcoding), \
+            patch.object(svc, "iter_mono_chunks", side_effect=decode):
+        threads = [threading.Thread(target=run, args=(f"j{i}",)) for i in range(4)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=30)
+    assert len(results) == 4
+    assert all(r == pytest.approx({"with_backing": 1.6, "reduced_backing": 1.3}) for r in results)
+    # Each job's five stems are fetched in one unbroken run: no other job started in between.
+    assert len(fetched) == 20 and len([job_id for job_id, _ in groupby(fetched)]) == 4
 
 
 def test_no_ratio_without_the_mixed_stem():
@@ -223,6 +276,50 @@ def test_backing_mix_endpoint():
         "with_backing": {"ratio": 1.2, "backing_audio_url": "/api/review/j/instrumental-audio/backing_vocals"},
         "reduced_backing": {"ratio": 1.1, "backing_audio_url": "/api/review/j/instrumental-audio/backing_vocals_reduced"},
     }
+
+
+def test_backing_mix_endpoint_fits_one_job_at_a_time():
+    """Cold requests queue on the event loop; each re-reads the job once it's its turn."""
+    import time
+
+    from backend.api.routes import review
+
+    running, most = [0], []
+
+    def slow_fit(job, storage, job_manager):
+        running[0] += 1
+        most.append(running[0])
+        time.sleep(0.05)
+        running[0] -= 1
+        return {"with_backing": 1.2}
+
+    async def burst():
+        with patch.object(review, "_backing_fit_semaphore", asyncio.Semaphore(1)):
+            return await asyncio.gather(*(
+                review.get_backing_mix("j", MagicMock(base_url="http://test/"), ("t", "u")) for _ in range(4)))
+
+    with patch("backend.api.routes.review.JobManager") as jm, patch("backend.api.routes.review.StorageService"), \
+            patch("backend.api.routes.review._dev_audio_proxy_enabled", return_value=False), \
+            patch.object(svc, "get_backing_ratios", side_effect=slow_fit):
+        jm.return_value.get_job.return_value = _job({**STEMS, **REDUCED})
+        bodies = asyncio.run(burst())
+    assert max(most) == 1 and len(most) == 4
+    assert all(body["sources"]["with_backing"]["ratio"] == 1.2 for body in bodies)
+    assert jm.return_value.get_job.call_count == 8  # once to look, once more after waiting
+
+
+def test_backing_mix_endpoint_skips_the_queue_when_ratios_are_cached():
+    from backend.api.routes import review
+
+    job = _job({**STEMS}, backing_mix_ratios={"with_backing": 1.4})
+    with patch("backend.api.routes.review.JobManager") as jm, patch("backend.api.routes.review.StorageService"), \
+            patch("backend.api.routes.review._dev_audio_proxy_enabled", return_value=False), \
+            patch.object(review, "_backing_fit_semaphore") as semaphore:
+        jm.return_value.get_job.return_value = job
+        body = asyncio.run(review.get_backing_mix("j", MagicMock(base_url="http://test/"), ("t", "u")))
+    assert body["sources"]["with_backing"]["ratio"] == 1.4
+    semaphore.__aenter__.assert_not_called()
+    assert jm.return_value.get_job.call_count == 1
 
 
 def test_backing_mix_endpoint_survives_a_failed_fit():
