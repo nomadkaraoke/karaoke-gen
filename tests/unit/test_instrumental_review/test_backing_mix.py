@@ -17,6 +17,7 @@ from karaoke_gen.instrumental_review.backing_mix import (
     clamp_backing_level,
     decode_mono,
     fit_backing_ratio,
+    fit_many_from_chunks,
     fit_mix_coefficients,
     fit_mix_coefficients_from_chunks,
     iter_mono_chunks,
@@ -163,6 +164,37 @@ def test_fit_from_chunks_stops_at_the_shortest_stream_and_closes_all(lengths):
     assert all(stream.closed for stream in streams)
 
 
+def test_several_fits_share_one_pass_over_the_clean_stem():
+    rng = np.random.default_rng(11)
+    clean, backing, reduced = (rng.normal(0, 0.1, 7300) for _ in range(3))
+    arrays = {
+        "clean": clean,
+        "backing": backing,
+        "mix": 0.5 * clean + 0.9 * backing + rng.normal(0, 0.01, 7300),
+        "reduced": reduced[:4100],  # this version's stems are shorter: its fit stops early
+        "reduced_mix": (0.5 * clean + 0.6 * reduced)[:4250],
+    }
+    streams = {key: _Stream(samples, 1000) for key, samples in arrays.items()}
+    got = fit_many_from_chunks(streams, {
+        "with_backing": ("mix", "clean", "backing"),
+        "reduced_backing": ("reduced_mix", "clean", "reduced"),
+    })
+    assert got["with_backing"] == pytest.approx(
+        tuple(_lstsq(arrays["mix"], clean, backing)), rel=1e-9)
+    assert got["reduced_backing"] == pytest.approx(
+        tuple(_lstsq(arrays["reduced_mix"], clean, arrays["reduced"])), rel=1e-9)
+    assert all(stream.closed for stream in streams.values())
+
+
+def test_a_fit_with_an_empty_stream_is_none_and_the_others_still_run():
+    clean, backing = _signals(3000)
+    streams = {"clean": _Stream(clean, 1000), "backing": _Stream(backing, 1000),
+               "mix": _Stream(clean + 2 * backing, 1000), "empty": _Stream(np.array([]), 1000)}
+    got = fit_many_from_chunks(streams, {"ok": ("mix", "clean", "backing"), "none": ("empty", "clean", "backing")})
+    assert got["none"] is None
+    assert got["ok"] == pytest.approx((1.0, 2.0), rel=1e-9)
+
+
 def test_fit_from_chunks_closes_the_streams_when_one_fails():
     def failing():
         yield np.ones(10)
@@ -221,22 +253,47 @@ def test_chunked_decode_raises_on_undecodable_input():
         list(iter_mono_chunks(b"this is not audio" * 100))
 
 
-@needs_ffmpeg
-def test_closing_a_chunked_decode_early_stops_ffmpeg(monkeypatch):
-    started = []
+@pytest.fixture
+def started(monkeypatch):
+    """The ffmpeg processes the chunked decodes start."""
+    processes = []
     real_popen = subprocess.Popen
 
     def popen(*args, **kwargs):
-        started.append(real_popen(*args, **kwargs))
-        return started[-1]
+        processes.append(real_popen(*args, **kwargs))
+        return processes[-1]
 
     monkeypatch.setattr(backing_mix.subprocess, "Popen", popen)
-    # Far more audio than the pipe buffers hold, so ffmpeg is still running after one chunk.
-    stream = iter_mono_chunks(_wav_bytes(np.tile(_tone(), 300)), chunk_samples=1000)
+    return processes
+
+
+def _long_audio():
+    # Far more audio than the pipe buffers hold, so ffmpeg can't finish until it is read.
+    return _wav_bytes(np.tile(_tone(), 300))
+
+
+@needs_ffmpeg
+def test_closing_a_chunked_decode_early_stops_ffmpeg(started):
+    stream = iter_mono_chunks(_long_audio(), chunk_samples=1000)
     assert len(next(stream)) == 1000
     assert started[0].poll() is None
     stream.close()
     assert started[0].poll() is not None
+    assert list(stream) == []
+    stream.close()  # closing twice is fine
+
+
+@needs_ffmpeg
+def test_chunked_decodes_start_together_and_stop_when_dropped(started):
+    """Streams made together decode side by side; one that is never read doesn't leak ffmpeg."""
+    import gc
+
+    data = _long_audio()
+    streams = [iter_mono_chunks(data, chunk_samples=1000) for _ in range(3)]
+    assert len(started) == 3 and all(process.poll() is None for process in started)
+    del streams
+    gc.collect()
+    assert all(process.poll() is not None for process in started)
 
 
 def _segment(samples, width=2, rate=44100):

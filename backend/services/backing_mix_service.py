@@ -24,7 +24,7 @@ from karaoke_gen.instrumental_review.backing_mix import (
     MAX_BACKING_LEVEL,
     clamp_backing_level,
     decode_mono,
-    fit_mix_coefficients_from_chunks,
+    fit_many_from_chunks,
     iter_mono_chunks,
     ratio_from_coefficients,
 )
@@ -39,8 +39,8 @@ CUSTOM_INSTRUMENTAL_PATH = "jobs/{job_id}/stems/custom_instrumental.flac"
 # Levels this close to 1.0 keep the separated stem as it is.
 _UNITY_TOLERANCE = 0.005
 
-# One ratio fit at a time per instance. A fit runs three ffmpeg decodes, and several review
-# pages opening at once used to stack them until the instance ran out of memory.
+# One job's ratio fit at a time per instance. A fit runs up to five ffmpeg decodes, and several
+# review pages opening at once used to stack them until the instance ran out of memory.
 _fit_lock = threading.Lock()
 
 
@@ -79,8 +79,8 @@ def get_backing_ratios(job, storage=None, job_manager=None) -> Dict[str, float]:
     Cached values come from ``state_data``; missing ones are fitted from the review transcodes
     (small OGGs, usually already made) and cached when ``job_manager`` is given. Blocking.
 
-    The fit streams the decoded audio through running sums, one source at a time, so its
-    memory is a few ffmpeg processes plus the encoded OGGs, whatever the length of the song.
+    The fit streams the decoded audio through running sums, so its memory is a few ffmpeg
+    processes plus the encoded OGGs, whatever the length of the song.
     """
     cached = dict((job.state_data or {}).get(RATIOS_KEY) or {})
     todo = sources_to_fit(job)
@@ -106,12 +106,16 @@ def get_backing_ratios(job, storage=None, job_manager=None) -> Dict[str, float]:
         with ThreadPoolExecutor(max_workers=len(paths)) as pool:
             encoded = dict(pool.map(_fetch, paths))
 
+        # One pass: every stem is decoded once, a chunk at a time, into the fits that use it.
+        coefficients = fit_many_from_chunks(
+            {path: iter_mono_chunks(data) for path, data in encoded.items()},
+            {
+                source: (stems[STEM_KEY_BY_SELECTION[source]], clean_path, stems[BACKING_VOCALS_KEY_BY_SELECTION[source]])
+                for source in todo
+            },
+        )
         for source in todo:
-            ratio = ratio_from_coefficients(fit_mix_coefficients_from_chunks(
-                iter_mono_chunks(encoded[stems[STEM_KEY_BY_SELECTION[source]]]),
-                iter_mono_chunks(encoded[clean_path]),
-                iter_mono_chunks(encoded[stems[BACKING_VOCALS_KEY_BY_SELECTION[source]]]),
-            ))
+            ratio = ratio_from_coefficients(coefficients[source])
             if ratio is None:
                 logger.warning(f"Job {job.job_id}: could not fit the natural backing level for {source}")
                 continue

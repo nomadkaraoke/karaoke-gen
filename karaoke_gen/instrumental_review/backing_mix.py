@@ -9,7 +9,7 @@ import logging
 import subprocess
 import tempfile
 import threading
-from typing import Iterable, Iterator, Optional
+from typing import Dict, Hashable, Iterable, Iterator, Optional, Tuple
 
 import numpy as np
 from pydub import AudioSegment
@@ -52,61 +52,113 @@ def decode_mono(source, sample_rate: int = _FIT_SAMPLE_RATE) -> np.ndarray:
     return np.frombuffer(result.stdout, dtype=np.float32)
 
 
+def _feed_stdin(stdin, data) -> None:
+    """Write ``data`` to a process's stdin and close it. Runs in a thread that must not hold
+    the stream, or a stream nobody reads would never be collected."""
+    try:
+        stdin.write(data)
+    except OSError:  # ffmpeg exited or was stopped before reading all its input
+        pass
+    finally:
+        try:
+            stdin.close()
+        except OSError:
+            pass
+
+
+class MonoChunkStream:
+    """``decode_mono`` a chunk at a time: an iterator of float32 arrays of ``chunk_samples``
+    (the last one may be shorter) that holds one chunk in memory.
+
+    ffmpeg starts when the stream is created, so several streams made together decode side by
+    side, and it only decodes as fast as the chunks are read. ``close()`` stops it early;
+    reading to the end, an error and garbage collection all close the stream too.
+    """
+
+    def __init__(self, source, sample_rate: int = _FIT_SAMPLE_RATE, chunk_samples: int = _FIT_CHUNK_SAMPLES):
+        is_bytes = isinstance(source, (bytes, bytearray))
+        cmd = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            "-i", "pipe:0" if is_bytes else str(source),
+            "-ac", "1", "-ar", str(sample_rate), "-f", "f32le", "pipe:1",
+        ]
+        self._chunk_bytes = chunk_samples * 4
+        self._closed = False
+        self._feeder = None
+        self._watchdog = None
+        self._stderr = tempfile.TemporaryFile()
+        try:
+            self._proc = subprocess.Popen(
+                cmd, stdin=subprocess.PIPE if is_bytes else subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=self._stderr,
+            )
+        except BaseException:
+            self._stderr.close()
+            self._closed = True
+            raise
+        try:
+            self._watchdog = threading.Timer(_DECODE_TIMEOUT_SECONDS, self._proc.kill)
+            self._watchdog.daemon = True
+            self._watchdog.start()
+            if is_bytes:
+                self._feeder = threading.Thread(target=_feed_stdin, args=(self._proc.stdin, source), daemon=True)
+                self._feeder.start()
+        except BaseException:
+            self.close()
+            raise
+
+    def __iter__(self):
+        return self
+
+    def __next__(self) -> np.ndarray:
+        if self._closed:
+            raise StopIteration
+        try:
+            data = self._proc.stdout.read(self._chunk_bytes)  # blocks until a full chunk or the end
+            if data:
+                return np.frombuffer(data[:len(data) - len(data) % 4], dtype=np.float32)
+            returncode = self._proc.wait()
+            if returncode != 0:  # negative: killed, by the watchdog when a decode takes too long
+                self._stderr.seek(0)
+                detail = self._stderr.read(2000).decode(errors="replace")[:500]
+                raise RuntimeError(f"ffmpeg decode failed (exit {returncode}): {detail}")
+        except BaseException:
+            self.close()
+            raise
+        self.close()
+        raise StopIteration
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        if self._watchdog:
+            self._watchdog.cancel()
+        if self._proc.poll() is None:
+            self._proc.kill()
+        self._proc.stdout.close()
+        self._proc.wait()
+        if self._feeder and self._feeder.ident is not None:  # started
+            self._feeder.join()
+        elif self._proc.stdin:
+            try:
+                self._proc.stdin.close()
+            except OSError:
+                pass
+        self._stderr.close()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:  # noqa: BLE001 - nothing useful to do while being collected
+            pass
+
+
 def iter_mono_chunks(
     source, sample_rate: int = _FIT_SAMPLE_RATE, chunk_samples: int = _FIT_CHUNK_SAMPLES,
 ) -> Iterator[np.ndarray]:
-    """Like ``decode_mono``, but yields the audio in float32 arrays of ``chunk_samples`` (the
-    last one may be shorter), holding one chunk at a time. ffmpeg only decodes as fast as the
-    chunks are consumed. Closing the generator early stops ffmpeg."""
-    is_bytes = isinstance(source, (bytes, bytearray))
-    cmd = [
-        "ffmpeg", "-hide_banner", "-loglevel", "error",
-        "-i", "pipe:0" if is_bytes else str(source),
-        "-ac", "1", "-ar", str(sample_rate), "-f", "f32le", "pipe:1",
-    ]
-    chunk_bytes = chunk_samples * 4
-    with tempfile.TemporaryFile() as stderr:
-        proc = subprocess.Popen(
-            cmd, stdin=subprocess.PIPE if is_bytes else subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=stderr,
-        )
-
-        def _feed():
-            try:
-                proc.stdin.write(source)
-            except OSError:  # ffmpeg exited or was stopped before reading all its input
-                pass
-            finally:
-                try:
-                    proc.stdin.close()
-                except OSError:
-                    pass
-
-        feeder = threading.Thread(target=_feed, daemon=True) if is_bytes else None
-        watchdog = threading.Timer(_DECODE_TIMEOUT_SECONDS, proc.kill)
-        watchdog.daemon = True
-        try:
-            if feeder:
-                feeder.start()
-            watchdog.start()
-            while True:
-                data = proc.stdout.read(chunk_bytes)  # blocks until a full chunk or the end
-                if not data:
-                    break
-                yield np.frombuffer(data[:len(data) - len(data) % 4], dtype=np.float32)
-            returncode = proc.wait()
-            if returncode != 0:  # negative: killed, by the watchdog when a decode takes too long
-                stderr.seek(0)
-                detail = stderr.read(2000).decode(errors="replace")[:500]
-                raise RuntimeError(f"ffmpeg decode failed (exit {returncode}): {detail}")
-        finally:
-            watchdog.cancel()
-            if proc.poll() is None:
-                proc.kill()
-            proc.stdout.close()
-            proc.wait()
-            if feeder and feeder.ident is not None:  # started
-                feeder.join()
+    """Decode a file path or encoded bytes like ``decode_mono``, as a ``MonoChunkStream``."""
+    return MonoChunkStream(source, sample_rate, chunk_samples)
 
 
 class MixFit:
@@ -160,25 +212,44 @@ def fit_mix_coefficients(mix: np.ndarray, clean: np.ndarray, backing: np.ndarray
     return fit.coefficients()
 
 
-def fit_mix_coefficients_from_chunks(
-    mix_chunks: Iterable[np.ndarray], clean_chunks: Iterable[np.ndarray], backing_chunks: Iterable[np.ndarray],
-) -> Optional[tuple]:
-    """``fit_mix_coefficients`` for audio that arrives in chunks (``iter_mono_chunks``).
+def fit_many_from_chunks(
+    streams: Dict[Hashable, Iterable[np.ndarray]], fits: Dict[Hashable, Tuple[Hashable, Hashable, Hashable]],
+) -> Dict[Hashable, Optional[tuple]]:
+    """Several ``fit_mix_coefficients`` in one pass over audio that arrives in chunks.
 
-    The three streams must be cut the same way: equal-sized chunks, apart from each one's last.
-    Stops at the end of the shortest stream and closes all three.
+    ``streams`` are chunked decodes (``iter_mono_chunks``) by key; each entry of ``fits`` names
+    the ``(mix, clean, backing)`` streams of one fit, and a stream may serve several fits (the
+    clean stem does). All streams are read side by side, one chunk each per round, so they
+    must be cut the same way: equal-sized chunks, apart from each one's last. A fit stops when
+    the shortest of its three streams ends. Every stream is closed at the end.
     """
-    streams = (mix_chunks, clean_chunks, backing_chunks)
-    fit = MixFit()
+    iterators = {key: iter(stream) for key, stream in streams.items()}
+    running = {name: MixFit() for name in fits}
+    results: Dict[Hashable, Optional[tuple]] = {}
     try:
-        for mix, clean, backing in zip(*streams):
-            fit.add(mix, clean, backing)
+        while running:
+            needed = {key for name in running for key in fits[name]}
+            chunks = {key: next(iterators[key], None) for key in needed}
+            for name in list(running):
+                mix, clean, backing = (chunks[key] for key in fits[name])
+                if mix is None or clean is None or backing is None:
+                    results[name] = running.pop(name).coefficients()
+                else:
+                    running[name].add(mix, clean, backing)
     finally:
-        for stream in streams:
+        for stream in list(iterators.values()) + list(streams.values()):
             close = getattr(stream, "close", None)
             if close:
                 close()
-    return fit.coefficients()
+    return {name: results[name] for name in fits}
+
+
+def fit_mix_coefficients_from_chunks(
+    mix_chunks: Iterable[np.ndarray], clean_chunks: Iterable[np.ndarray], backing_chunks: Iterable[np.ndarray],
+) -> Optional[tuple]:
+    """``fit_mix_coefficients`` for audio that arrives in chunks (see ``fit_many_from_chunks``)."""
+    streams = {"mix": mix_chunks, "clean": clean_chunks, "backing": backing_chunks}
+    return fit_many_from_chunks(streams, {"fit": ("mix", "clean", "backing")})["fit"]
 
 
 def ratio_from_coefficients(coefficients: Optional[tuple]) -> Optional[float]:

@@ -106,7 +106,7 @@ def test_fit_decodes_in_chunks_and_never_whole_files():
     with a, b as chunked, patch.object(svc, "decode_mono") as whole:
         svc.get_backing_ratios(job, MagicMock(), None)
     whole.assert_not_called()
-    assert chunked.call_count == 6  # mix, clean and backing for each of the two versions
+    assert chunked.call_count == 5  # each stem once: clean, and a mix and a backing stem per version
 
 
 def test_one_job_is_fitted_at_a_time():
