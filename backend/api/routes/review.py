@@ -1343,6 +1343,13 @@ async def get_instrumental_audio(
         raise HTTPException(status_code=500, detail=t("en", "review.audioServeError", error=str(e)))
 
 
+# One cold backing-ratio fit at a time on an instance: each one runs ffmpeg decodes, and the
+# review page asks for it in the same burst as the waveform and audio requests. Requests wait
+# here on the event loop, not in a worker thread. (Two instances were OOM-killed on review
+# open before the fit was bounded, 2026-12-28 and 2026-12-31.)
+_backing_fit_semaphore = asyncio.Semaphore(1)
+
+
 @router.get("/{job_id}/backing-mix")
 async def get_backing_mix(
     job_id: str,
@@ -1354,17 +1361,25 @@ async def get_backing_mix(
     For each version of the backing vocals: ``ratio`` (the natural backing level against the
     clean instrumental, so the browser plays ``clean + level * ratio * backing``) and the
     backing-only stem's audio URL (same proxy as the instrumental options). Fitting a ratio the
-    first time decodes three small review transcodes (a few seconds); it is then cached.
+    first time decodes three small review transcodes (a few seconds), one fit at a time on an
+    instance; it is then cached.
     """
     from backend.services.backing_mix_service import (
         DEFAULT_BACKING_LEVEL, LEVEL_KEY, MAX_BACKING_LEVEL, MIX_RECORD_KEY, get_backing_ratios,
+        sources_to_fit,
     )
 
     job = await asyncio.to_thread(JobManager().get_job, job_id)
     if not job:
         raise HTTPException(status_code=404, detail=t("en", "review.jobNotFound"))
     try:
-        ratios = await asyncio.to_thread(get_backing_ratios, job, StorageService(), JobManager())
+        if sources_to_fit(job):
+            async with _backing_fit_semaphore:
+                # A request ahead of this one may have fitted and cached the ratios meanwhile.
+                job = await asyncio.to_thread(JobManager().get_job, job_id) or job
+                ratios = await asyncio.to_thread(get_backing_ratios, job, StorageService(), JobManager())
+        else:
+            ratios = get_backing_ratios(job)  # all cached: no I/O
     except Exception as e:  # noqa: BLE001 - the UI falls back to the fixed stems
         logger.warning(f"Job {job_id}: could not work out the natural backing level: {e}")
         ratios = {}
