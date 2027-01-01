@@ -1,4 +1,6 @@
+import os
 import re
+import shlex
 
 # =============================================================================
 # Text Normalization
@@ -152,6 +154,17 @@ def normalize_text(text: str) -> str:
     text = text.strip()
 
     return text
+
+
+def split_command(command):
+    """
+    Split a base command string such as "ffmpeg -hide_banner" into an argument list.
+
+    File names must be appended to the list, not put into the string: they come from
+    track names, which a shell would expand.
+    """
+    # Non-POSIX mode keeps the backslashes of the bundled ffmpeg.exe path on Windows
+    return shlex.split(command, posix=os.name != "nt")
 
 
 def sanitize_filename(filename):

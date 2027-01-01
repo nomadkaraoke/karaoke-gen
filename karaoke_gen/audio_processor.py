@@ -4,12 +4,14 @@ import json
 import logging
 import glob
 import shutil
+import subprocess
 import tempfile
 import time
 import fcntl
 import errno
 import psutil
 from datetime import datetime
+from .utils import split_command
 
 # audio_separator (and its torch/onnxruntime/librosa graph, ~3s) and pydub are
 # imported lazily so that merely importing this module stays cheap — the backend
@@ -986,14 +988,16 @@ class AudioProcessor:
             combined_path = os.path.join(track_output_dir, f"{artist_title} (Instrumental +BV {model}).{self.lossless_output_format}")
 
             if not self._file_exists(combined_path):
-                ffmpeg_command = (
-                    f'{self.ffmpeg_base_command} -i "{instrumental_path}" -i "{backing_vocals_path}" '
-                    f'-filter_complex "[0:a][1:a]amix=inputs=2:duration=longest:weights=1 1" '
-                    f'-c:a {self.lossless_output_format.lower()} "{combined_path}"'
-                )
+                ffmpeg_command = split_command(self.ffmpeg_base_command) + [
+                    "-i", instrumental_path,
+                    "-i", backing_vocals_path,
+                    "-filter_complex", "[0:a][1:a]amix=inputs=2:duration=longest:weights=1 1",
+                    "-c:a", self.lossless_output_format.lower(),
+                    combined_path,
+                ]
 
                 self.logger.debug(f"Running command: {ffmpeg_command}")
-                os.system(ffmpeg_command)
+                subprocess.run(ffmpeg_command)
 
             result[model] = combined_path
         return result

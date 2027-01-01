@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from PIL import Image, ImageDraw, ImageFont
 
+from karaoke_gen.utils import split_command
 from karaoke_gen.utils.font_fallback import font_covers_text, resolve_font_for_text
 
 
@@ -471,17 +472,15 @@ class VideoGenerator:
 
     def _create_video_from_image(self, image_path, video_path, duration, resolution=(3840, 2160)):
         """Create a video from a static image."""
-        import subprocess as _subprocess
-
-        ffmpeg_command = (
-            f'{self.ffmpeg_base_command} -y -loop 1 -framerate 30 -i "{image_path}" '
-            f"-f lavfi -i anullsrc -c:v libx264 -r 30 -t {duration} -pix_fmt yuv420p "
-            f'-vf scale={resolution[0]}:{resolution[1]} -c:a aac -shortest "{video_path}"'
-        )
+        ffmpeg_command = split_command(self.ffmpeg_base_command) + [
+            "-y", "-loop", "1", "-framerate", "30", "-i", image_path,
+            "-f", "lavfi", "-i", "anullsrc", "-c:v", "libx264", "-r", "30", "-t", str(duration), "-pix_fmt", "yuv420p",
+            "-vf", f"scale={resolution[0]}:{resolution[1]}", "-c:a", "aac", "-shortest", video_path,
+        ]
 
         self.logger.info("Generating video...")
         self.logger.debug(f"Running command: {ffmpeg_command}")
-        result = _subprocess.run(ffmpeg_command, shell=True, capture_output=True, text=True, timeout=300)
+        result = subprocess.run(ffmpeg_command, capture_output=True, text=True, timeout=300)
         if result.returncode != 0:
             self.logger.error(f"FFmpeg video generation failed: {result.stderr}")
             raise RuntimeError(f"Failed to create video from image: {result.stderr}")

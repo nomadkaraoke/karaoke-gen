@@ -2,8 +2,9 @@ import os
 import glob
 import logging
 import shutil
+import subprocess
 import tempfile
-from .utils import sanitize_filename
+from .utils import sanitize_filename, split_command
 
 try:
     import yt_dlp
@@ -266,9 +267,11 @@ class FileHandler:
     def extract_still_image_from_video(self, input_filename, output_filename_no_extension):
         output_filename = output_filename_no_extension + ".png"
         self.logger.info(f"Extracting still image from position 30s input media")
-        ffmpeg_command = f'{self.ffmpeg_base_command} -i "{input_filename}" -ss 00:00:30 -vframes 1 "{output_filename}"'
+        ffmpeg_command = split_command(self.ffmpeg_base_command) + [
+            "-i", input_filename, "-ss", "00:00:30", "-vframes", "1", output_filename
+        ]
         self.logger.debug(f"Running command: {ffmpeg_command}")
-        os.system(ffmpeg_command)
+        subprocess.run(ffmpeg_command)
         return output_filename
 
     def convert_to_wav(self, input_filename, output_filename_no_extension):
@@ -281,18 +284,21 @@ class FileHandler:
             raise Exception(f"Input audio file is empty: {input_filename}")
 
         # Validate input file format using ffprobe
-        probe_command = f'ffprobe -v error -show_entries stream=codec_type -of default=noprint_wrappers=1 "{input_filename}"'
-        probe_output = os.popen(probe_command).read()
+        probe_command = [
+            "ffprobe", "-v", "error", "-show_entries", "stream=codec_type",
+            "-of", "default=noprint_wrappers=1", input_filename
+        ]
+        probe_output = subprocess.run(probe_command, stdout=subprocess.PIPE, text=True).stdout
 
         if "codec_type=audio" not in probe_output:
             raise Exception(f"No valid audio stream found in file: {input_filename}")
 
         output_filename = output_filename_no_extension + ".wav"
         self.logger.info(f"Converting input media to audio WAV file")
-        ffmpeg_command = f'{self.ffmpeg_base_command} -n -i "{input_filename}" "{output_filename}"'
+        ffmpeg_command = split_command(self.ffmpeg_base_command) + ["-n", "-i", input_filename, output_filename]
         self.logger.debug(f"Running command: {ffmpeg_command}")
         if not self.dry_run:
-            os.system(ffmpeg_command)
+            subprocess.run(ffmpeg_command)
         return output_filename
 
     def setup_output_paths(self, output_dir, artist, title):

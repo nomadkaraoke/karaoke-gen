@@ -85,16 +85,18 @@ class TestFileOperations:
         input_filename = "input.mp4"
         output_filename = "output"
         
-        # Patch os.system directly within this test
-        with patch('os.system') as mock_os_system:
+        # Patch subprocess.run directly within this test
+        with patch('subprocess.run') as mock_run:
             result = basic_karaoke_gen.file_handler.extract_still_image_from_video(input_filename, output_filename)
             
             # Verify the correct file path was returned
             assert result == output_filename + ".png"
             
-            # Verify os.system was called with correct arguments
-            expected_command = f'{basic_karaoke_gen.file_handler.ffmpeg_base_command} -i "{input_filename}" -ss 00:00:30 -vframes 1 "{output_filename}.png"'
-            mock_os_system.assert_called_once_with(expected_command)
+            # Verify ffmpeg was called with correct arguments
+            expected_command = basic_karaoke_gen.file_handler.ffmpeg_base_command.split() + [
+                "-i", input_filename, "-ss", "00:00:30", "-vframes", "1", f"{output_filename}.png"
+            ]
+            mock_run.assert_called_once_with(expected_command)
     
     def test_convert_to_wav_success(self, basic_karaoke_gen, temp_dir):
         """Test converting input audio to WAV format successfully."""
@@ -106,22 +108,46 @@ class TestFileOperations:
         # Mock os.path.isfile and os.path.getsize
         with patch('os.path.isfile', return_value=True), \
              patch('os.path.getsize', return_value=100), \
-             patch('os.popen') as mock_popen:
-            
-            # Mock the ffprobe output
-            mock_popen.return_value.read.return_value = "codec_type=audio"
+             patch('subprocess.run', return_value=MagicMock(stdout="codec_type=audio")) as mock_run:
             
             output_filename = os.path.join(temp_dir, "output")
+            result = basic_karaoke_gen.file_handler.convert_to_wav(input_filename, output_filename)
             
-            # Patch os.system directly
-            with patch('os.system') as mock_os_system:
-                result = basic_karaoke_gen.file_handler.convert_to_wav(input_filename, output_filename)
-                
-                # Verify the correct file path was returned
-                assert result == output_filename + ".wav"
-                
-                # Verify os.system was called
-                mock_os_system.assert_called_once()
+            # Verify the correct file path was returned
+            assert result == output_filename + ".wav"
+            
+            # Verify ffprobe and then ffmpeg were called
+            assert [c.args[0][0] for c in mock_run.call_args_list] == ["ffprobe", "ffmpeg"]
+    
+    def test_track_names_are_not_run_by_a_shell(self, basic_karaoke_gen, temp_dir):
+        """A track name with shell syntax must reach ffmpeg as it is, and never run (#1288)."""
+        name = os.path.join(temp_dir, "Artist - Intro $(touch marker) & 'A$AP'; x")
+        source, backing = name + " (Original).flac", name + " (Backing).flac"
+        with open(source, "w") as f:
+            f.write("test audio content")
+        
+        with patch('os.system') as mock_system, \
+             patch('os.popen') as mock_popen, \
+             patch('subprocess.run', return_value=MagicMock(stdout="codec_type=audio", returncode=0)) as mock_run:
+            basic_karaoke_gen.file_handler.convert_to_wav(source, name)
+            basic_karaoke_gen.file_handler.extract_still_image_from_video(source, name)
+            basic_karaoke_gen.video_generator._create_video_from_image(name + ".png", name + ".mov", 5)
+            basic_karaoke_gen.audio_processor._generate_combined_instrumentals(
+                source, {"model": {"backing_vocals": backing}}, os.path.basename(name), temp_dir
+            )
+        
+        mock_system.assert_not_called()
+        mock_popen.assert_not_called()
+        commands = [c.args[0] for c in mock_run.call_args_list]
+        assert all(isinstance(c, list) for c in commands)
+        assert not any(c.kwargs.get("shell") for c in mock_run.call_args_list)
+        assert [[a for a in c if a.startswith(name)] for c in commands] == [
+            [source],
+            [source, name + ".wav"],
+            [source, name + ".png"],
+            [name + ".png", name + ".mov"],
+            [source, backing, f"{name} (Instrumental +BV model).{basic_karaoke_gen.lossless_output_format}"],
+        ]
     
     def test_convert_to_wav_file_not_found(self, basic_karaoke_gen):
         """Test converting input audio when the file is not found."""
@@ -149,13 +175,10 @@ class TestFileOperations:
         input_filename = "no_audio.mp4"
         output_filename = "output"
         
-        # Mock os.path.isfile, os.path.getsize, and os.popen
+        # Mock os.path.isfile, os.path.getsize, and ffprobe output without an audio stream
         with patch('os.path.isfile', return_value=True), \
              patch('os.path.getsize', return_value=100), \
-             patch('os.popen') as mock_popen:
-            
-            # Mock the ffprobe output to indicate no audio stream
-            mock_popen.return_value.read.return_value = "codec_type=video"
+             patch('subprocess.run', return_value=MagicMock(stdout="codec_type=video")):
             
             with pytest.raises(Exception, match=f"No valid audio stream found in file: {input_filename}"):
                 basic_karaoke_gen.file_handler.convert_to_wav(input_filename, output_filename)
